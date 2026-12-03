@@ -2646,7 +2646,7 @@ function drawEstudosAdm() {
 function dlgEstudo(e) {
   var _a;
   const tipos = ["Esboço de pregação", "Estudo", "Revista", "Escola Dominical", "Apostila"];
-  modal(`<h3>${e ? "Editar estudo" : "Novo estudo"}</h3>
+  modal(`<h3>${(e == null ? void 0 : e.id) ? "Editar estudo" : (e == null ? void 0 : e.tipo) === "Escola Dominical" ? "Nova lição da Escola Bíblica Dominical" : "Novo estudo"}</h3>
     <label for="esTipo">Tipo</label><select id="esTipo">${tipos.map((t) => `<option ${(e == null ? void 0 : e.tipo) === t ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label for="esTit">Título</label><input id="esTit" value="${esc((e == null ? void 0 : e.titulo) || "")}">
     <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc((e == null ? void 0 : e.descricao) || "")}</textarea>
@@ -2687,7 +2687,7 @@ function drawMural() {
 function dlgMural(m) {
   const tipos = ["Aviso", "Anúncio", "Depoimento", "Lançamento", "Áudio", "Podcast", "Enquete", "Pergunta e resposta", "Desafio bíblico", "Pedido de oração", "Evento", "Concluinte"];
   const muLs = etuOpcoes((m == null ? void 0 : m.texto) || ""), muNiv = (muLs.find((x) => x.startsWith("#")) || "#Básico").slice(1), muDt = (muLs.find((x) => x.startsWith("@")) || "@").slice(1);
-  modal(`<h3>${m ? "Editar item do mural" : "Novo item do mural"}</h3>
+  modal(`<h3>${(m == null ? void 0 : m.id) ? "Editar item do mural" : (m == null ? void 0 : m.tipo) === "Anúncio" ? "Novo vídeo para todos (cole o link do YouTube)" : "Novo item do mural"}</h3>
     <label for="muTipo">Tipo</label><select id="muTipo">${tipos.map((t) => `<option ${(m == null ? void 0 : m.tipo) === t ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label for="muTit">Título</label><input id="muTit" value="${esc((m == null ? void 0 : m.titulo) || "")}">
     <label for="muTxt">Texto</label><textarea id="muTxt" rows="3">${esc(etuTextoSem((m == null ? void 0 : m.texto) || ""))}</textarea>
@@ -3825,19 +3825,94 @@ function bindUploads(root) {
   });
 }
 let E_TIPO = "";
+const E_CAT = {
+  "": { t: "Biblioteca Gratuita", d: "Esboços de pregação, estudos, revistas e lições de Escola Dominical da Escola Teológica União, gratuitos para ler e baixar.", cor: "navy", rot: "BIBLIOTECA", vazio: "Novos materiais em breve." },
+  "Esboço de pregação": { t: "Esboços de Pregação", d: "Sermões organizados a partir do texto bíblico, prontos para o estudo e para o púlpito.", cor: "bordo", rot: "ESBOÇO DE PREGAÇÃO", bt: "Esboços de pregação", vazio: "Nenhum esboço de pregação publicado ainda." },
+  "Estudo": { t: "Estudos Bíblicos", d: "Estudos da Palavra de Deus para a vida cristã, o ensino e o ministério.", cor: "navy", rot: "ESTUDO BÍBLICO", bt: "Estudos bíblicos", vazio: "Nenhum estudo bíblico publicado ainda." },
+  "Revista": { t: "Revistas", d: "Revistas temáticas da Escola Teológica União para ler e baixar.", cor: "ouro", rot: "REVISTA", bt: "Revistas", vazio: "Nenhuma revista publicada ainda." },
+  "Escola Dominical": { t: "Escola Bíblica Dominical", d: "Lições e manuais do professor para a Escola Bíblica Dominical da igreja.", cor: "verde", rot: "ESCOLA DOMINICAL", bt: "Escola Dominical", vazio: "Nenhuma lição da Escola Dominical publicada ainda." },
+  "Apostila": { t: "Apostilas", d: "Apostilas gratuitas da Escola Teológica União.", cor: "navy", rot: "APOSTILA", bt: "Apostilas", vazio: "Nenhuma apostila publicada ainda." }
+};
 function renderEstudos() {
   const l = S.estudos.filter((e) => e.ativo !== false);
-  const tipos = [...new Set(l.map((e) => e.tipo))];
-  $("#eTabs").innerHTML = tipos.length > 1 ? ["", ...tipos].map((t) => `<button type="button" class="${t === E_TIPO ? "on" : ""}" data-et="${esc(t)}">${t ? esc({ "Esboço de pregação": "Esboços de pregação", "Escola Dominical": "Escola Dominical" }[t] || t + "s") : "Todos"}</button>`).join("") : "";
+  const fixos = ["Esboço de pregação", "Estudo", "Revista", "Escola Dominical"];
+  const tipos = fixos.concat([...new Set(l.map((e) => e.tipo))].filter((t) => t && !fixos.includes(t)));
+  if (E_TIPO && !tipos.includes(E_TIPO)) E_TIPO = "";
+  const cat = E_CAT[E_TIPO] || { t: E_TIPO, d: "", cor: "navy", rot: (E_TIPO || "").toUpperCase(), vazio: "Nenhum material publicado ainda." };
+  const hd = document.querySelector('[data-view="estudos"] .dash-head');
+  if (hd) {
+    hd.querySelector("h2").textContent = cat.t;
+    hd.querySelector("p").textContent = cat.d;
+    hd.dataset.cor = cat.cor;
+  }
+  const n = (t) => l.filter((e) => !t || e.tipo === t).length;
+  $("#eTabs").innerHTML = ["", ...tipos].map((t) => {
+    const c = E_CAT[t] || { bt: t };
+    return `<button type="button" class="${t === E_TIPO ? "on" : ""}" data-et="${esc(t)}" aria-pressed="${t === E_TIPO}">${esc(t ? c.bt || t : "Todos")} (${n(t)})</button>`;
+  }).join("");
   $$("[data-et]").forEach((b) => b.onclick = () => {
     E_TIPO = b.dataset.et;
     renderEstudos();
+    try {
+      document.querySelector('[data-view="estudos"]').scrollIntoView({ block: "start" });
+    } catch (e) {
+    }
   });
   const v = l.filter((e) => !E_TIPO || e.tipo === E_TIPO);
-  $("#eLista").innerHTML = v.length ? v.map((e) => `<article class="ecard"><div class="capa"><img src="${BRASAO}" alt=""><span>${esc((e.tipo || "").toUpperCase())}</span></div>
+  $("#eLista").innerHTML = v.length ? v.map((e) => {
+    const c = E_CAT[e.tipo] || { cor: "navy", rot: (e.tipo || "").toUpperCase() };
+    return `<article class="ecard"><div class="capa cap-${c.cor}"><img src="${BRASAO}" alt=""><span>${esc(c.rot)}</span></div>
     <div class="bd"><span class="pill ok" style="align-self:flex-start">GRÁTIS</span><h3>${esc(e.titulo)}</h3><p>${esc(e.descricao || "")}</p>
-    <div class="res" style="margin-top:6px">${e.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}">Ler</button><a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}</div></div></article>`).join("") : '<div class="panel"><p style="margin:0">Novos estudos em breve.</p></div>';
+    <div class="res" style="margin-top:6px">${e.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}">Ler</button><a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}</div></div></article>`;
+  }).join("") : `<div class="panel"><p style="margin:0">${esc(cat.vazio)}</p></div>`;
 }
+(function() {
+  const st = document.createElement("style");
+  st.textContent = `.ecard .capa.cap-bordo{background:radial-gradient(120% 120% at 30% 20%,#8E2A3B,#5E1626 70%)}
+.ecard .capa.cap-verde{background:radial-gradient(120% 120% at 30% 20%,#2F6B4F,#173F2E 70%)}
+.ecard .capa.cap-ouro{background:radial-gradient(120% 120% at 30% 20%,#C9A54E,#8A6A22 70%)}
+.ecard .capa.cap-ouro span{color:#FFF8E6}
+.ecard .capa span{font-size:11.5px;font-weight:700;line-height:1.35}
+[data-view="estudos"] .dash-head[data-cor="bordo"]{background:linear-gradient(160deg,#5E1626,#0F1E3D)}
+[data-view="estudos"] .dash-head[data-cor="verde"]{background:linear-gradient(160deg,#173F2E,#0F1E3D)}
+[data-view="estudos"] .dash-head[data-cor="ouro"]{background:linear-gradient(160deg,#6E5418,#0F1E3D)}`;
+  document.head.appendChild(st);
+  document.addEventListener("click", function(ev) {
+    const a = ev.target.closest && ev.target.closest('a[href="#estudos"]');
+    if (!a) return;
+    E_TIPO = a.dataset.etipo || "";
+    if (location.hash === "#estudos") {
+      try {
+        renderEstudos();
+      } catch (e) {
+      }
+    }
+  }, true);
+  function add() {
+    document.querySelectorAll('nav.mais a.mais-it[href="#estudos"]:not([data-etipo])').forEach(function(a) {
+      if (a.nextElementSibling && a.nextElementSibling.dataset.etipo) return;
+      const n = a.cloneNode(true);
+      n.dataset.etipo = "Escola Dominical";
+      n.querySelector("span").textContent = "Escola Bíblica Dominical";
+      a.after(n);
+      const e = a.cloneNode(true);
+      e.dataset.etipo = "Esboço de pregação";
+      e.querySelector("span").textContent = "Esboços de pregação";
+      n.after(e);
+    });
+    document.querySelectorAll('.sl a.btn[href="#estudos"]:not([data-etipo])').forEach(function(a) {
+      if (a.parentNode.querySelector("[data-etipo]")) return;
+      const n = a.cloneNode(true);
+      n.dataset.etipo = "Escola Dominical";
+      n.className = "btn btn-line btn-sm";
+      n.textContent = "Escola Dominical";
+      n.style.marginLeft = "8px";
+      a.after(n);
+    });
+  }
+  add();
+  setTimeout(add, 1500);
+})();
 let V_CURSO = null;
 function renderVideoaulas() {
   const cursos = ativosCursos().filter((c) => lessonsOf(c.id).length);
@@ -5731,7 +5806,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 66 · 03/12/2026";
+  var VERSAO = "Versão 68 · 03/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -9166,5 +9241,49 @@ Object.assign(window.ETU_CAPITULOS, { "Gênesis 2": [["O que Deus fez no sétimo
   }, { passive: true });
   window.addEventListener("hashchange", function() {
     document.body.classList.remove("tb-oculta");
+  });
+})();
+(function() {
+  function monta() {
+    var qa = document.getElementById("qaAdmin");
+    if (!qa || qa.dataset.sep) return;
+    qa.dataset.sep = "1";
+    var c1 = qa.querySelector('[data-qa="aulas"]'), c2 = qa.querySelector('[data-qa="estudos"]');
+    if (c1) c1.innerHTML = "<b>Cursos com certificado (Básico, Médio e Avançado)</b><span>Apostilas, vídeos e provas das disciplinas, só para alunos matriculados. Aqui também entra a amostra grátis com cadeado.</span>";
+    var ebd = document.createElement("button");
+    ebd.type = "button";
+    ebd.dataset.qa2 = "ebd";
+    ebd.innerHTML = "<b>Escola Bíblica Dominical</b><span>Revistas e lições da EBD, separadas dos cursos, na Biblioteca Grátis.</span>";
+    if (c2) c2.innerHTML = "<b>Estudos e esboços grátis</b><span>Esboços de pregação e estudos abertos a todos na Biblioteca Grátis.</span>";
+    var vid = document.createElement("button");
+    vid.type = "button";
+    vid.dataset.qa2 = "video";
+    vid.innerHTML = "<b>Vídeo para todos (YouTube)</b><span>Cole o link do YouTube e o vídeo aparece no mural. O vídeo de uma aula do curso entra no primeiro cartão.</span>";
+    if (c2) {
+      c2.parentNode.insertBefore(ebd, c2);
+      c2.parentNode.insertBefore(vid, c2.nextSibling);
+    }
+    function abre(tab, fn) {
+      var t = document.querySelector('[data-tab="' + tab + '"]');
+      if (t) t.click();
+      var tb = document.querySelector(".tabs");
+      if (tb) tb.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(fn, 250);
+    }
+    ebd.onclick = function() {
+      abre("estudos", function() {
+        dlgEstudo({ tipo: "Escola Dominical" });
+      });
+    };
+    vid.onclick = function() {
+      abre("mural", function() {
+        dlgMural({ tipo: "Anúncio" });
+      });
+    };
+  }
+  monta();
+  document.addEventListener("DOMContentLoaded", monta);
+  window.addEventListener("hashchange", function() {
+    setTimeout(monta, 300);
   });
 })();
