@@ -2436,6 +2436,7 @@ async function dlgAula(a) {
     <label for="fVid">Link do vídeo (YouTube “não listado”, Vimeo ou Google Drive)</label><input id="fVid" value="${esc(c.video_raw || c.video_url || "")}" placeholder="https://youtu.be/...">${uploadField("fVid", false, "video")}
     <label for="fAud">Link do áudio da aula (opcional — MP3 ou Google Drive)</label><input id="fAud" value="${esc(c.audio_raw || c.audio_url || "")}" placeholder="https://drive.google.com/...">${uploadField("fAud", false, "audio")}
     <div class="check"><input type="checkbox" id="fAmo" ${(a == null ? void 0 : a.apostila_amostra) ? "checked" : ""}><label for="fAmo" style="margin:0;font-family:inherit;font-size:16px;letter-spacing:0;color:var(--ink);font-weight:400">Apostila de amostra grátis (qualquer visitante pode ler a apostila desta aula)</label></div>
+    <div class="check"><input type="checkbox" id="fAvis" ${a ? "" : "checked"}><label for="fAvis" style="margin:0;font-family:inherit;font-size:16px;letter-spacing:0;color:var(--ink);font-weight:400">Avisar os alunos no sininho (o nome do tema aparece como novidade)</label></div>
     <label for="fPdf">Link da apostila em PDF (Google Drive com “Qualquer pessoa com o link”)</label><input id="fPdf" value="${esc(c.pdf_raw || c.pdf_url || "")}" placeholder="https://drive.google.com/file/d/...">${uploadField("fPdf", false)}
     <h3 style="margin-top:22px">Prova da aula</h3>
     <p style="margin:4px 0 0;font-size:15px;color:var(--muted)">Questões com alternativas de A a E. Marque a alternativa correta. Nota mínima: ${CONFIG.NOTA_MINIMA}%.</p>
@@ -2485,6 +2486,7 @@ async function dlgAula(a) {
       drawQs();
     };
     r.querySelector("#salvarAula").onclick = async () => {
+      var _a, _b;
       const m = r.querySelector("#mAula");
       const t = r.querySelector("#fTit").value.trim();
       if (!t) {
@@ -2504,6 +2506,14 @@ async function dlgAula(a) {
           { video_url: r.querySelector("#fVid").value.trim(), audio_url: r.querySelector("#fAud").value.trim(), pdf_url: r.querySelector("#fPdf").value.trim() }
         );
         await API.saveQuestoes(id || (a == null ? void 0 : a.id), lista);
+        if ((_a = r.querySelector("#fAvis")) == null ? void 0 : _a.checked) {
+          try {
+            const amo = r.querySelector("#fAmo").checked, md = r.querySelector("#fMod").value.trim(), cn = typeof curso === "function" && ((_b = curso(cur)) == null ? void 0 : _b.titulo) || "";
+            await API.saveMural({ tipo: "Aviso", titulo: (amo ? "Novo estudo grátis: " : "Nova apostila: ") + t, texto: [md, cn].filter(Boolean).join(" · ") + (amo ? ". Leia grátis as primeiras páginas na plataforma." : ". Já disponível para os alunos matriculados."), video_url: "" });
+            S.mural = await API.mural();
+          } catch (e) {
+          }
+        }
         S.aulas = await API.aulas();
         close();
         await renderAdmin();
@@ -5721,7 +5731,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 65 · 29/11/2026";
+  var VERSAO = "Versão 66 · 03/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
