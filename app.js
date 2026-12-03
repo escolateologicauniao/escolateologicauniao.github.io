@@ -5806,7 +5806,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 68 · 03/12/2026";
+  var VERSAO = "Versão 70 · 03/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -7199,6 +7199,7 @@ function etuRodada(nivel) {
           scrollTo({ top: Math.max(0, r.getBoundingClientRect().top + scrollY - 120), behavior: "smooth" });
         } else fim();
       };
+      if (window.etuAprof) window.etuAprof(q, $("#dzExp"), () => $("#dzProx").click());
       setTimeout(() => {
         const x = $("#dzExp");
         if (x) x.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -9286,4 +9287,380 @@ Object.assign(window.ETU_CAPITULOS, { "Gênesis 2": [["O que Deus fez no sétimo
   window.addEventListener("hashchange", function() {
     setTimeout(monta, 300);
   });
+})();
+(function() {
+  var A = [
+    {
+      id: "tristeza",
+      re: /(SENHOR|Deus)[^.]{0,20}arrepend|antropopat|pesou-lhe|pesou em seu cora/i,
+      tit: "Deus pode se entristecer?",
+      abre: ["Se Deus sabe todas as coisas, como pode “arrepender-se”?", "Tristeza é fraqueza? Então Deus fica fraco quando se entristece?", "Por que a Bíblia fala de Deus usando sentimentos humanos?"],
+      ctx: [
+        "Gênesis 6 descreve uma terra cheia de violência. Diante disso, o texto declara: <em>“Então, arrependeu-se o SENHOR de haver feito o homem sobre a terra, e pesou-lhe em seu coração”</em> (Gênesis 6.6). A mesma Bíblia afirma: <em>“Deus não é homem, para que minta; nem filho do homem, para que se arrependa”</em> (Números 23.19). À primeira vista, parece contradição.",
+        "O capítulo 15 de 1 Samuel coloca as duas formas de falar lado a lado. No versículo 11, o SENHOR diz: <em>“Arrependo-me de haver posto a Saul como rei”</em>. No versículo 29, Samuel declara que <em>“a Força de Israel não mente nem se arrepende”</em>. O mesmo autor, no mesmo capítulo, não se contradiz: uma linguagem descreve como a ação de Deus aparece na história; a outra descreve o que Deus é em si mesmo.",
+        "A teologia chama a primeira forma de <b>antropopatismo</b>: a Bíblia atribui a Deus sentimentos humanos (do grego, “homem” e “sentimento”) para que possamos compreender a reação real de Deus diante do pecado e do arrependimento. A tristeza humana, numa humanidade caída, mistura-se com surpresa, descontrole, egoísmo e ignorância do futuro. Em Deus não há nada disso: a reação é santa, verdadeira e coerente com o seu propósito eterno, que não muda."
+      ],
+      pal: [
+        "A palavra traduzida por “arrependeu-se”, no hebraico, é um verbo que expressa ser movido por dentro: comover-se, compadecer-se, consolar-se ou mudar de atitude diante de uma situação. Em Gênesis 6.6 ele está numa forma que indica uma ação sentida pelo próprio sujeito. O texto não diz que Deus descobriu um erro; diz que a corrupção humana o moveu a uma nova atitude: o juízo do dilúvio.",
+        "A expressão “pesou-lhe em seu coração”, no hebraico, vem da mesma raiz da palavra “dor” usada logo depois da queda: <em>“multiplicarei grandemente a tua dor”</em> (Gênesis 3.16) e <em>“com dor comerás dela”</em> (Gênesis 3.17). A dor que o pecado trouxe ao homem é descrita, agora, como dor no coração de Deus. O pecado não é neutro diante dele."
+      ],
+      quadro: [["נָחַם", "nacham", "comover-se, compadecer-se, consolar-se, mudar de atitude", "Gênesis 6.6-7; Êxodo 32.14; 1 Samuel 15.11, 29; Jonas 3.10; Isaías 40.1"], ["עָצַב", "atsab", "afligir-se, sentir dor; da mesma raiz de “dor” em Gênesis 3.16-17", "Gênesis 6.6; Isaías 63.10; Salmo 78.40; Gênesis 3.16-17 (palavra da mesma raiz)"]],
+      qsent: "Em Gênesis 6.6, Deus reage de modo real e santo à violência humana, sem mudar o seu ser nem o seu conselho eterno.",
+      par: ["Como a ação de Deus aparece na história", "O que Deus é em si mesmo", [
+        ["Gênesis 6.6", "“Pesou-lhe em seu coração”: a reação santa de Deus à violência.", "Números 23.19", "Deus não é homem para mudar como o homem muda."],
+        ["1 Samuel 15.11", "“Arrependo-me de haver posto a Saul como rei”: a desobediência altera a relação.", "1 Samuel 15.29", "“A Força de Israel não mente nem se arrepende”: o propósito permanece."],
+        ["Êxodo 32.14", "Depois da intercessão de Moisés, o SENHOR desiste do castigo anunciado.", "Malaquias 3.6", "“Eu, o SENHOR, não mudo”: a fidelidade dele preserva o povo."],
+        ["Jonas 3.10", "Nínive se converte, e Deus desiste do mal anunciado.", "Jeremias 18.7-8", "A regra fixa: se a nação se converter, Deus desiste do juízo."],
+        ["Isaías 63.10", "Israel “contristou o seu Espírito Santo” no deserto.", "Salmo 102.27", "“Tu és o mesmo, e os teus anos nunca terão fim.”"],
+        ["Efésios 4.30", "“Não entristeçais o Espírito Santo de Deus”: o Espírito é Pessoa; uma força não se entristece.", "Tiago 1.17", "Nele “não há mudança, nem sombra de variação”."],
+        ["Oseias 11.8", "O coração de Deus “comovido” por Efraim.", "Oseias 11.9", "“Porque eu sou Deus e não homem”: o amor dele não é instável."],
+        ["Juízes 10.16", "“Se angustiou a sua alma” pela miséria de Israel.", "Isaías 46.10", "“O meu conselho será firme.”"],
+        ["Marcos 3.5", "Jesus olha “com indignação, condoendo-se da dureza do seu coração”.", "Hebreus 13.8", "Jesus Cristo é o mesmo ontem, hoje e eternamente."],
+        ["João 11.35", "“Jesus chorou”: emoção verdadeira na sua humanidade.", "Hebreus 4.15", "Um sumo sacerdote que pode “compadecer-se das nossas fraquezas”."]
+      ]],
+      voz: ["Agostinho (354–430), bispo de Hipona, no norte da África, escreveu em <b>A Cidade de Deus</b>, livro 15, capítulo 25, que a ira de Deus não é perturbação da alma, mas o seu juízo justo contra o pecado, e que o “arrependimento” atribuído a Deus aponta para mudança nas coisas e nas pessoas, não no conselho imutável dele."],
+      deg: [
+        ["Deus não é indiferente", "O pecado que você trata como pequeno pesou no coração de Deus em Gênesis 6. Quem banaliza o pecado ainda não entendeu a dor que ele causa ao Santo."],
+        ["Deus não é instável", "O mesmo Deus que se comove é o Deus que não muda. A sua misericórdia não oscila conforme o humor, e a sua justiça não se dobra à pressão."],
+        ["Você tem entristecido o Espírito?", "Efésios 4.29-31 mostra o que entristece o Espírito: palavra torpe, amargura, ira, cólera, gritaria e blasfêmia. A pergunta não é se o Espírito existe na igreja, mas se ele está sendo entristecido no seu lar, na sua língua e no seu ministério."]
+      ],
+      prov: ["Se Deus não muda, por que a intercessão de Moisés “mudou” o desfecho em Êxodo 32?", "Qual é a diferença entre a ira de Deus e a ira humana?", "Como o Espírito Santo, que é Deus, pode ser entristecido sem deixar de ser imutável?"],
+      tranca: ["A imutabilidade de Deus na história da Igreja", "Os tipos de linguagem humana sobre Deus em toda a Escritura", "Como pregar a tristeza de Deus sem humanizá-lo", "Avaliação com questões de A a E"]
+    },
+    {
+      id: "mao",
+      re: /antropomorf|m[ãa]os? de Deus|m[ãa]os? do SENHOR|Deus é Espírito/i,
+      tit: "Se Deus é Espírito, Deus tem mãos?",
+      abre: ["Deus tem mãos, olhos e boca?", "Se Deus é Espírito, como Moisés viu as “costas” de Deus?", "Quando a Bíblia fala do “dedo de Deus”, é literal?"],
+      ctx: [
+        "Jesus declarou: <em>“Deus é Espírito, e importa que os que o adoram o adorem em espírito e em verdade”</em> (João 4.24). Depois da ressurreição, explicou aos discípulos que <em>“um espírito não tem carne nem ossos, como vedes que eu tenho”</em> (Lucas 24.39). Ao mesmo tempo, a Bíblia fala da mão, do braço, dos olhos e dos ouvidos do SENHOR.",
+        "A teologia chama essa forma de falar de <b>antropomorfismo</b>: descrever Deus com formas humanas (do grego, “homem” e “forma”). A Bíblia também usa imagens de animais: <em>“Ele te cobrirá com as suas penas, e debaixo das suas asas estarás seguro”</em> (Salmo 91.4). Ninguém conclui desse salmo que Deus tem penas. Do mesmo modo, a “mão” de Deus não é um membro de carne: é a figura do seu poder, do seu cuidado e da sua ação na história."
+      ],
+      pal: [
+        "A palavra mão, no hebraico, designa o membro do corpo e, com frequência, o que a mão representa: poder, domínio, posse, ação e responsabilidade. Estar “na mão” de alguém é estar sob o seu poder: <em>“Eis que tua serva está na tua mão”</em> (Gênesis 16.6). Quando Isaías diz que <em>“a mão do SENHOR não está encolhida, para que não possa salvar”</em> (Isaías 59.1), ele afirma que o poder salvador de Deus não diminuiu.",
+        "A “destra”, ou mão direita, é no hebraico a mão da força e da honra. Por isso Moisés canta: <em>“A tua destra, ó SENHOR, se tem glorificado em potência”</em> (Êxodo 15.6). Não se trata de anatomia, mas de vitória."
+      ],
+      quadro: [["יָד", "yad", "mão; poder; domínio; ação; posse", "Gênesis 16.6; Êxodo 13.3; Números 11.23; Esdras 7.9; Isaías 59.1"], ["יָמִין", "yamin", "mão direita; lado da força e da honra", "Êxodo 15.6, 12; Salmo 110.1; Salmo 118.16; Isaías 41.10"]],
+      qsent: "Em Isaías 59.1, a “mão” é o poder salvador de Deus, que não enfraqueceu.",
+      par: ["A figura humana", "A verdade revelada", [
+        ["Êxodo 15.6", "“A tua destra, ó SENHOR”: a mão que venceu Faraó.", "Êxodo 14.30", "A “mão” é a ação de Deus que salvou Israel do Egito."],
+        ["Êxodo 31.18", "Tábuas “escritas pelo dedo de Deus”.", "Lucas 11.20", "Jesus expulsa demônios “pelo dedo de Deus”; Mateus 12.28 diz “pelo Espírito de Deus”."],
+        ["Isaías 59.1", "A mão do SENHOR “não está encolhida”.", "Números 11.23", "Diante da dúvida de Moisés, Deus pergunta se a sua mão teria encurtado."],
+        ["2 Crônicas 16.9", "Os olhos do SENHOR passam por toda a terra.", "Salmo 139.7-12", "Não há lugar onde se fuja da presença de Deus."],
+        ["Salmo 34.15", "Os ouvidos do SENHOR atentos ao clamor dos justos.", "1 João 5.14-15", "Deus ouve a oração feita segundo a sua vontade."],
+        ["Êxodo 33.23", "“Me verás pelas costas; mas a minha face não se verá.”", "Êxodo 33.20", "Nenhum homem verá a face de Deus e viverá: o limite da revelação."],
+        ["Salmo 91.4", "Penas e asas: imagem de proteção.", "Mateus 23.37", "Jesus usa a mesma imagem: a galinha que ajunta os pintos debaixo das asas."],
+        ["Isaías 66.1", "O céu é o trono; a terra, o escabelo dos pés.", "1 Reis 8.27", "Os céus dos céus não podem conter a Deus."],
+        ["Isaías 53.1", "A quem se manifestou o “braço do SENHOR”?", "João 12.37-38", "João aplica o texto a Jesus: o braço do SENHOR revelado em Cristo."],
+        ["Gênesis 1.27", "O homem criado à imagem de Deus.", "João 1.18", "Deus nunca foi visto por alguém; o Filho o revelou."]
+      ]],
+      voz: ["No fim do século 4, um grupo de monges do Egito, chamado de antropomorfitas, passou a ensinar que Deus tinha corpo humano. A Igreja rejeitou esse ensino, por contrariar a declaração de Jesus de que Deus é Espírito."],
+      deg: [
+        ["A mão que sustenta", "<em>“Eu te sustento com a destra da minha justiça”</em> (Isaías 41.10). Quem está na mão de Deus não está à mercê das circunstâncias."],
+        ["A mão que corrige", "<em>“Horrenda coisa é cair nas mãos do Deus vivo”</em> (Hebreus 10.31). A mesma mão que acolhe o arrependido pesa sobre o rebelde."],
+        ["A mão que se estendeu na cruz", "O Deus que é Espírito assumiu carne no Filho. As mãos furadas de Cristo (João 20.27) são a prova de até onde chegou o braço do SENHOR para salvar."]
+      ],
+      prov: ["Se Deus não tem corpo, em que consiste a “imagem de Deus” no homem?", "Quem Moisés viu no Sinai, e o que ele realmente viu?", "Por que o Filho precisou se encarnar para ser visto?"],
+      tranca: ["Antropomorfismo, antropopatismo e zoomorfismo na Bíblia", "As teofanias do Antigo Testamento", "A imagem de Deus no homem", "Avaliação com questões de A a E"]
+    },
+    {
+      id: "jefte",
+      re: /Jeft[ée]/i,
+      tit: "Jefté sacrificou a própria filha?",
+      abre: ["Jefté matou a própria filha em holocausto?", "Deus aceitou um sacrifício humano?", "Por que Jefté aparece entre os heróis da fé em Hebreus 11?"],
+      ctx: [
+        "Jefté era gileadita, filho de uma prostituta, expulso de casa pelos irmãos (Juízes 11.1-3). Quando os amonitas atacaram, os anciãos de Gileade o chamaram para liderar a guerra. O texto registra: <em>“o Espírito do SENHOR veio sobre Jefté”</em> (Juízes 11.29). Só depois disso ele faz o voto (Juízes 11.30-31): o que saísse da porta da sua casa ao seu encontro, na volta da vitória, seria do SENHOR e seria oferecido em holocausto. Deus não pediu esse voto.",
+        "Quem saiu foi a sua única filha, <em>“com adufes e com danças”</em> (Juízes 11.34). Ela pediu dois meses para <em>“chorar a minha virgindade”</em> (Juízes 11.37). O texto conclui que Jefté <em>“cumpriu nela o seu voto”</em> e acrescenta: <em>“e ela não conheceu varão”</em> (Juízes 11.39).",
+        "Há duas leituras entre intérpretes fiéis à Escritura. A primeira entende que houve sacrifício literal: um ato trágico, condenado pela Lei (Levítico 18.21; Deuteronômio 12.31) e típico do período em que <em>“cada um fazia o que parecia reto aos seus olhos”</em> (Juízes 21.25). A segunda entende que a filha foi consagrada ao serviço do SENHOR por toda a vida, sem casamento: por isso o texto insiste na virgindade, e não na morte. As duas reconhecem que Deus nunca ordenou sacrifício humano: <em>“o que nunca ordenei, nem me subiu ao coração”</em> (Jeremias 7.31)."
+      ],
+      pal: [
+        "A palavra holocausto, no hebraico, significa literalmente “aquilo que sobe”: a oferta inteiramente queimada no altar, cuja fumaça subia diante de Deus. Era a oferta de entrega total.",
+        "A pequena partícula que liga as frases de Juízes 11.31, no hebraico, normalmente significa “e”, mas em alguns contextos pode ter valor de “ou”. Quem defende a consagração lê: “será do SENHOR, <b>ou</b> o oferecerei em holocausto”, isto é, se fosse pessoa, seria consagrada; se fosse animal, seria queimado. Quem defende o sacrifício literal lê o “e” no sentido comum. A decisão depende do peso que se dá ao versículo 39, que destaca a virgindade."
+      ],
+      quadro: [["עֹלָה", "olah", "holocausto; “o que sobe”; oferta totalmente queimada", "Gênesis 22.2; Levítico 1.3; Juízes 11.31; 1 Samuel 7.9; 2 Reis 3.27"], ["נֶדֶר", "neder", "voto; promessa solene feita a Deus", "Gênesis 28.20; Levítico 27.2; Números 30.2; Juízes 11.30; Eclesiastes 5.4"]],
+      qsent: "Em Juízes 11.31, Jefté promete uma entrega total ao SENHOR; o que isso significou para a filha é o centro do debate.",
+      par: ["Votos e decisões precipitadas", "O que a Palavra ensina", [
+        ["Juízes 11.30-31", "O voto de Jefté, feito sem que Deus pedisse.", "Eclesiastes 5.2", "“Não te precipites com a tua boca.”"],
+        ["Juízes 11.35", "“Abri a minha boca ao SENHOR e não tornarei atrás.”", "Eclesiastes 5.5", "Melhor é não votar do que votar e não cumprir."],
+        ["1 Samuel 14.24", "O juramento precipitado de Saul quase custou a vida de Jônatas.", "1 Samuel 14.45", "O povo livrou Jônatas da consequência do voto."],
+        ["Gênesis 22.2", "Deus prova Abraão com Isaque.", "Gênesis 22.12", "“Não estendas a tua mão sobre o moço”: Deus impede o sacrifício."],
+        ["2 Reis 3.27", "O rei de Moabe oferece o filho em holocausto.", "Deuteronômio 12.31", "Sacrificar filhos é abominação ao SENHOR."],
+        ["Levítico 27.2-8", "Pessoas consagradas por voto podiam ser resgatadas por um valor.", "Deuteronômio 23.22", "Deixar de fazer voto não é pecado."],
+        ["Números 30.2", "O homem que fizer voto deve cumpri-lo.", "Mateus 5.37", "Jesus: “seja o vosso falar: Sim, sim; não, não”."],
+        ["Juízes 11.29", "O Espírito do SENHOR veio sobre Jefté para a guerra.", "Gálatas 5.22-23", "O domínio próprio é fruto do Espírito: a capacitação não aprova tudo."],
+        ["Juízes 11.40", "As filhas de Israel lembravam a filha de Jefté todos os anos.", "Lucas 2.36-37", "Ana servia a Deus no templo, de noite e de dia: uma vida consagrada."],
+        ["Hebreus 11.32", "Jefté entre os que venceram pela fé.", "Romanos 3.23", "Os heróis da fé eram pecadores salvos pela graça, não modelos em tudo."]
+      ]],
+      voz: ["Flávio Josefo, historiador judeu do século 1, em <b>Antiguidades Judaicas</b>, livro 5, capítulo 7, entendeu que Jefté sacrificou a filha e afirmou que esse ato não era conforme a Lei nem agradável a Deus.", "David Kimchi, comentarista judeu dos séculos 12 e 13, defendeu que a filha de Jefté foi consagrada a uma vida separada, sem casamento, e não morta."],
+      deg: [
+        ["Cuidado com a boca", "Jefté negociou com Deus aquilo que Deus já tinha garantido. Há crentes que fazem promessas na emoção do culto e desonram o nome de Deus na vida diária."],
+        ["A unção não anula a responsabilidade", "O Espírito veio sobre Jefté, mas o voto foi dele. Dons e vitórias não provam que todas as nossas decisões são aprovadas por Deus."],
+        ["A fé não é barganha", "A verdadeira fé confia no caráter de Deus; não tenta comprá-lo. Quem negocia com Deus revela que ainda não o conhece."]
+      ],
+      prov: ["Se o voto era contrário à Lei, Jefté deveria cumpri-lo?", "Qual das duas leituras o versículo 39 sustenta melhor?", "O que a atitude da filha ensina sobre submissão e consagração?"],
+      tranca: ["O período dos Juízes e a decadência espiritual de Israel", "Votos no Antigo e no Novo Testamento", "As duas interpretações avaliadas pelo texto hebraico", "Avaliação com questões de A a E"]
+    },
+    {
+      id: "blasfemia",
+      re: /blasf[êe]mia contra o Esp|pecado imperdo|imperdo[áa]vel/i,
+      tit: "Toda blasfêmia é a blasfêmia contra o Espírito Santo?",
+      abre: ["Um palavrão contra Deus é a blasfêmia que não tem perdão?", "Um crente aflito, com medo de ter cometido esse pecado, pode tê-lo cometido?", "Por que Jesus disse que falar contra o Filho do Homem seria perdoado?"],
+      ctx: [
+        "Em Mateus 12, Jesus curou um homem endemoninhado, cego e mudo. A multidão se admirou, mas os fariseus disseram: <em>“Este não expulsa os demônios senão por Belzebu, príncipe dos demônios”</em> (Mateus 12.24). Jesus respondeu que expulsava os demônios <em>“pelo Espírito de Deus”</em> (Mateus 12.28) e declarou: <em>“todo pecado e blasfêmia se perdoará aos homens, mas a blasfêmia contra o Espírito não será perdoada aos homens”</em> (Mateus 12.31).",
+        "Marcos explica o motivo da advertência: <em>“Porque diziam: Tem espírito imundo”</em> (Marcos 3.30). O contexto não fala de uma palavra impensada, de uma dúvida ou de um pecado de fraqueza. Fala de homens que viram a obra evidente do Espírito por meio de Cristo e, de forma consciente e deliberada, a atribuíram a Satanás. É a rejeição endurecida da própria luz que conduz ao arrependimento.",
+        "Por isso a Escritura mostra blasfemos perdoados. Paulo se descreve como <em>“blasfemo, e perseguidor, e opressor; mas alcancei misericórdia, porque o fiz ignorantemente, na incredulidade”</em> (1 Timóteo 1.13). Pedro negou a Jesus com juramentos e foi restaurado."
+      ],
+      pal: [
+        "A palavra blasfêmia, no grego, significa fala injuriosa: difamar, caluniar, falar contra alguém para ferir a sua honra. Contra Deus, é atribuir-lhe o que é indigno dele ou negar-lhe o que é dele.",
+        "Em Marcos 3.30, o verbo “diziam” está num tempo do grego que indica ação contínua ou repetida: não foi uma frase solta, mas uma acusação sustentada. O pecado descrito é uma postura persistente do coração, não um deslize momentâneo."
+      ],
+      quadro: [["βλασφημία", "blasphemia", "fala injuriosa; difamação; calúnia contra Deus ou contra pessoas", "Mateus 12.31; Marcos 3.28; Marcos 7.22; Efésios 4.31; Colossenses 3.8; Apocalipse 13.6"]],
+      qsent: "Em Mateus 12.31, é a acusação consciente e persistente de que a obra do Espírito por meio de Cristo vinha de Satanás.",
+      par: ["Pecados e blasfêmias que foram perdoados", "O endurecimento que fecha a porta", [
+        ["1 Timóteo 1.13", "Paulo, blasfemo e perseguidor, alcançou misericórdia.", "Mateus 12.24", "Os fariseus atribuem a Belzebu a obra de Deus."],
+        ["Mateus 26.74", "Pedro nega a Jesus com juramentos.", "Marcos 3.30", "“Porque diziam: Tem espírito imundo.”"],
+        ["Lucas 23.34", "“Pai, perdoa-lhes, porque não sabem o que fazem.”", "João 15.24", "Viram as obras de Cristo e o odiaram."],
+        ["Atos 3.17", "Pedro: “eu sei que o fizestes por ignorância”.", "Atos 7.51", "“Vós sempre resistis ao Espírito Santo.”"],
+        ["Lucas 15.20", "O pai corre ao encontro do filho que volta.", "Hebreus 6.4-6", "Os que provaram a luz e se desviaram."],
+        ["Isaías 1.18", "Pecados como a escarlata ficam brancos como a neve.", "Hebreus 10.26", "O pecado voluntário depois do conhecimento da verdade."],
+        ["1 João 1.9", "Se confessarmos, ele é fiel e justo para perdoar.", "1 João 5.16", "Há pecado para morte."],
+        ["Salmo 51.11", "Davi suplica que o Espírito não lhe seja retirado, e é restaurado.", "1 Samuel 16.14", "De Saul, que não se arrependeu, retirou-se o Espírito do SENHOR."],
+        ["Mateus 12.32", "A palavra contra o Filho do Homem será perdoada.", "Mateus 12.32", "A palavra contra o Espírito Santo não será perdoada."],
+        ["João 6.37", "O que vem a Cristo não será lançado fora.", "Provérbios 29.1", "Quem endurece a cerviz será quebrantado sem que haja cura."]
+      ]],
+      voz: ["Agostinho, em seu <b>Sermão 71</b>, dedicado a Mateus 12, entendeu essa blasfêmia como a impenitência final: a resistência obstinada à graça do Espírito, mantida até o fim da vida."],
+      deg: [
+        ["Não brinque com a luz", "Os fariseus viram o milagre e escolheram a mentira. Quanto mais luz alguém recebe, mais perigosa é a rejeição."],
+        ["O perigo do coração endurecido", "Ninguém chega ao endurecimento de uma só vez. Ele começa quando se resiste repetidamente à voz do Espírito, culto após culto."],
+        ["Consolo para o aflito", "Quem chora com medo de ter cometido esse pecado mostra que o seu coração ainda é sensível ao Espírito. O endurecido não teme: zomba."]
+      ],
+      prov: ["Esse pecado pode ser cometido hoje, sem a presença física de Jesus na terra?", "Qual é a relação entre Mateus 12 e Hebreus 6?", "Por que a palavra contra o Filho do Homem podia ser perdoada?"],
+      tranca: ["A pessoa e a obra do Espírito Santo nos Evangelhos", "Hebreus 6 e 10: o que esses textos ensinam", "Como aconselhar um crente atormentado por esse medo", "Avaliação com questões de A a E"]
+    },
+    {
+      id: "consumado",
+      re: /Est[áa] consumado|tetelest/i,
+      tit: "“Está consumado”: o que Jesus terminou na cruz?",
+      abre: ["“Está consumado” foi um grito de derrota ou de vitória?", "O que exatamente foi terminado na cruz?", "Se a obra está completa, o que o pecador pode acrescentar a ela?"],
+      ctx: [
+        "João registra que <em>“sabendo Jesus que já todas as coisas estavam terminadas, para que a Escritura se cumprisse, disse: Tenho sede”</em> (João 19.28). Logo depois, <em>“quando Jesus tomou o vinagre, disse: Está consumado. E, inclinando a cabeça, entregou o espírito”</em> (João 19.30).",
+        "Mateus informa que Jesus, <em>“clamando outra vez com grande voz, entregou o espírito”</em> (Mateus 27.50). Não foi o suspiro de um derrotado, mas a proclamação de quem completou a obra que o Pai lhe dera: <em>“tendo consumado a obra que me deste a fazer”</em> (João 17.4)."
+      ],
+      pal: [
+        "A palavra “está consumado”, no grego, é uma só: um verbo que significa levar a termo, completar, cumprir até o fim e também pagar. O mesmo verbo aparece quando os cobradores perguntam a Pedro: <em>“O vosso mestre não paga as didracmas?”</em> (Mateus 17.24). Em documentos comerciais em papiro do mundo grego, formas desse verbo aparecem em recibos para indicar que um imposto foi pago.",
+        "O tempo do verbo, no grego, é o perfeito: uma ação concluída no passado cujo resultado permanece no presente. Não significa apenas “acabou”, mas “foi completado, e continua completo”. A voz é passiva: a obra foi realizada segundo o plano do Pai. A redenção não precisa ser repetida nem completada pelo homem: <em>“com uma só oblação, aperfeiçoou para sempre os que são santificados”</em> (Hebreus 10.14)."
+      ],
+      quadro: [["τετέλεσται", "tetélestai", "foi completado e permanece completo; cumprido; pago", "João 19.28, 30; Mateus 17.24; Lucas 18.31; Lucas 22.37; 2 Timóteo 4.7; Apocalipse 10.7"]],
+      qsent: "Em João 19.30, Jesus declara que a obra da redenção foi concluída e que o seu resultado permanece para sempre.",
+      par: ["A obra prometida e prefigurada", "A obra consumada", [
+        ["Gênesis 2.1-2", "Os céus e a terra foram acabados, e Deus terminou a obra da criação.", "João 19.30", "Na cruz, a obra da redenção é concluída."],
+        ["Gênesis 3.15", "A promessa da semente que feriria a cabeça da serpente.", "Hebreus 2.14", "Pela morte, Cristo aniquilou o que tinha o império da morte."],
+        ["Êxodo 12.13", "O sangue do cordeiro nas portas.", "1 Coríntios 5.7", "“Cristo, nossa páscoa, foi sacrificado por nós.”"],
+        ["Levítico 16.34", "A expiação repetida uma vez por ano.", "Hebreus 9.12", "Cristo entrou uma vez no santuário, havendo efetuado eterna redenção."],
+        ["Hebreus 10.11", "O sacerdote em pé, oferecendo todos os dias os mesmos sacrifícios.", "Hebreus 10.12", "Cristo, oferecido um único sacrifício, assentou-se."],
+        ["Salmo 22.1", "“Deus meu, Deus meu, por que me desamparaste?”", "Salmo 22.31", "O salmo termina anunciando que “ele o fez”."],
+        ["Isaías 53.6", "O SENHOR fez cair sobre ele a iniquidade de nós todos.", "Colossenses 2.14", "A cédula que era contra nós foi cravada na cruz."],
+        ["Daniel 9.24", "As setenta semanas anunciam a expiação da iniquidade.", "Hebreus 9.26", "Cristo se manifestou para aniquilar o pecado pelo sacrifício de si mesmo."],
+        ["Lucas 18.31", "Cumprir-se-á tudo o que os profetas escreveram.", "João 19.28", "Jesus sabia que todas as coisas estavam terminadas."],
+        ["Êxodo 26.33", "O véu separava o lugar santíssimo.", "Hebreus 10.19-20", "Pelo sangue de Jesus, um novo e vivo caminho foi aberto."]
+      ]],
+      voz: ["A Reforma Protestante do século 16 recolocou no centro da pregação a suficiência da obra de Cristo: a salvação é pela graça, mediante a fé, fundamentada somente no sacrifício de Cristo, sem acréscimo de méritos humanos (Efésios 2.8-9)."],
+      deg: [
+        ["Uma obra perfeita: não acrescente", "Quem tenta somar obras ao sacrifício de Cristo diz, na prática, que a cruz não foi suficiente."],
+        ["Uma dívida paga: não carregue", "Muitos crentes vivem como devedores daquilo que Cristo já quitou. A culpa confessada e perdoada não tem mais direito de cobrar."],
+        ["Uma vitória proclamada: viva como liberto", "O grito da cruz é o fundamento da vida cristã vitoriosa. Quem foi liberto não volta a servir ao pecado como escravo (Romanos 6.6)."]
+      ],
+      prov: ["Se tudo foi consumado, por que ainda esperamos a volta de Cristo?", "O que Hebreus 10.14 quer dizer com “aperfeiçoou para sempre”?", "Qual é a diferença entre a obra consumada e a santificação progressiva?"],
+      tranca: ["As sete palavras de Jesus na cruz", "A expiação no Antigo e no Novo Testamento", "O tempo perfeito do grego e a segurança da salvação", "Avaliação com questões de A a E"]
+    },
+    {
+      id: "agulha",
+      re: /agulha/i,
+      tit: "O camelo e o fundo de uma agulha",
+      abre: ["Existia em Jerusalém uma porta chamada “fundo da agulha”?", "Rico não pode ir para o céu?", "Então quem pode ser salvo?"],
+      ctx: [
+        "Um jovem rico perguntou a Jesus o que deveria fazer para ter a vida eterna. Jesus lhe pediu que vendesse o que tinha, desse aos pobres e o seguisse; o jovem <em>“retirou-se triste, porque possuía muitas propriedades”</em> (Mateus 19.22). Então Jesus disse: <em>“é mais fácil passar um camelo pelo fundo de uma agulha do que entrar um rico no Reino de Deus”</em> (Mateus 19.24).",
+        "Os discípulos ficaram admirados e perguntaram: <em>“Quem poderá, pois, salvar-se?”</em> Jesus respondeu: <em>“Aos homens é isso impossível, mas a Deus tudo é possível”</em> (Mateus 19.25-26). O ponto da comparação é a impossibilidade humana. O maior animal da Palestina e a menor abertura conhecida formam uma imagem propositalmente absurda.",
+        "A explicação de uma pequena porta da cidade, por onde o camelo passaria ajoelhado, não tem apoio em fontes antigas e só aparece muitos séculos depois. Além disso, ela transforma o impossível em apenas difícil, o que contraria a resposta do próprio Jesus no versículo 26."
+      ],
+      pal: [
+        "A palavra camelo, no grego, designa o animal de carga, o maior que os ouvintes conheciam. A palavra agulha, em Mateus e em Marcos, é a agulha comum de costura. Lucas, que era médico (Colossenses 4.14), usa outra palavra, a agulha usada em procedimentos cirúrgicos (Lucas 18.25). Nenhum dos três evangelistas fala de porta: os três falam de agulha.",
+        "Alguns poucos manuscritos tardios trazem uma palavra quase igual, que significa “corda grossa”. Os manuscritos mais antigos e confiáveis trazem “camelo”, e a imagem de exagero proposital era conhecida no ensino judaico da época."
+      ],
+      quadro: [["κάμηλος", "kámelos", "camelo; o maior animal de carga da Palestina", "Mateus 3.4; Mateus 19.24; Mateus 23.24; Marcos 10.25; Lucas 18.25"], ["ῥαφίς / βελόνη", "rhaphís / belóne", "agulha de costura (Mateus, Marcos) / agulha cirúrgica (Lucas)", "Mateus 19.24; Marcos 10.25 / Lucas 18.25"]],
+      qsent: "Em Mateus 19.24, a imagem mostra que a salvação é impossível para o esforço humano e possível somente pelo poder de Deus.",
+      par: ["O que é impossível ao homem", "O que é possível a Deus", [
+        ["Mateus 19.26", "“Aos homens é isso impossível.”", "Mateus 19.26", "“Mas a Deus tudo é possível.”"],
+        ["Gênesis 18.11-14", "Sara, estéril e idosa, ri da promessa.", "Lucas 1.37", "“Para Deus nada é impossível.”"],
+        ["Jeremias 13.23", "Pode o etíope mudar a sua pele?", "Ezequiel 36.26", "Deus dá um coração novo e um espírito novo."],
+        ["João 3.3", "Ninguém vê o Reino sem nascer de novo.", "João 1.13", "Os que nasceram não da vontade da carne, mas de Deus."],
+        ["Marcos 10.22", "O jovem rico sai triste.", "Lucas 19.8-9", "Zaqueu, rico, entrega os bens: “Hoje veio a salvação a esta casa”."],
+        ["Lucas 12.20", "O rico insensato: “esta noite te pedirão a tua alma”.", "Mateus 6.20", "Tesouros no céu, onde a traça e a ferrugem não consomem."],
+        ["Provérbios 11.28", "Quem confia nas suas riquezas cairá.", "1 Timóteo 6.17-18", "Os ricos são exortados a esperar em Deus e a repartir."],
+        ["Gênesis 13.2", "Abraão era muito rico.", "Gênesis 15.6", "Abraão creu no SENHOR, e isso lhe foi imputado como justiça."],
+        ["Mateus 27.57", "José de Arimateia, homem rico, era discípulo de Jesus.", "Tiago 2.5", "Deus escolheu os pobres deste mundo para serem ricos na fé."],
+        ["Romanos 3.20", "Pelas obras da lei ninguém será justificado.", "Efésios 2.8", "Pela graça sois salvos, por meio da fé; isto é dom de Deus."]
+      ]],
+      voz: ["O Talmude Babilônico, coleção de ensinos judaicos, usa no tratado Berakhot (55b) a imagem de um elefante passando pelo fundo de uma agulha para descrever algo impossível. A imagem de Jesus pertence ao mesmo tipo de linguagem: o exagero que ensina.", "Alguns escritores cristãos antigos, como Cirilo de Alexandria, no século 5, sugeriram a leitura “corda”; a maioria dos intérpretes, porém, manteve “camelo”, conforme os melhores manuscritos."],
+      deg: [
+        ["O que prende você?", "O jovem guardava os mandamentos, mas os bens tinham o primeiro lugar. A pergunta não é quanto você tem, mas o que tem você."],
+        ["O fim da autossuficiência", "A riqueza dá a ilusão de que tudo se compra. O Reino de Deus não está à venda: é recebido como dom."],
+        ["O Deus do impossível", "A mesma frase que derruba o orgulho levanta a esperança: nenhum coração está longe demais do poder de Deus."]
+      ],
+      prov: ["Por que os discípulos, que eram pobres, perguntaram “Quem poderá salvar-se?”", "O problema é ter riquezas ou confiar nelas?", "Por que Jesus pediu ao jovem rico o que não pediu a José de Arimateia?"],
+      tranca: ["O jovem rico em Mateus, Marcos e Lucas", "A hipérbole nos ensinos de Jesus", "Riqueza, mordomia e Reino de Deus", "Avaliação com questões de A a E"]
+    },
+    {
+      id: "endor",
+      re: /En-?Dor|necromant|consultava os mortos|consultar os mortos|esp[ií]rito de feiticeira/i,
+      tit: "Foi Samuel quem apareceu a Saul em En-Dor?",
+      abre: ["Os mortos podem voltar para falar com os vivos?", "Por que a mulher gritou ao ver o vulto?", "Se Deus não respondia a Saul, falaria por meio de uma prática que ele mesmo proibiu?"],
+      ctx: [
+        "Samuel já estava morto, e Saul havia expulsado da terra os adivinhos (1 Samuel 28.3). Diante dos filisteus, Saul teve medo e <em>“perguntou Saul ao SENHOR, porém o SENHOR lhe não respondeu, nem por sonhos, nem por Urim, nem por profetas”</em> (1 Samuel 28.6). Então mandou procurar uma mulher que consultava os mortos, em En-Dor.",
+        "A mulher gritou ao ver o que surgia (28.12) e disse: <em>“Vejo deuses que sobem da terra”</em> (28.13). Saul não viu nada; apenas ouviu a descrição de um homem idoso coberto com uma capa, e <em>“entendeu Saul que era Samuel”</em> (28.14). A mensagem anunciou a derrota e a morte de Saul.",
+        "Há duas leituras. A primeira entende que Deus, por soberania, permitiu que Samuel aparecesse para anunciar o juízo, e por isso a própria mulher se assustou. A segunda, adotada neste estudo, entende que houve engano espiritual: Deus se recusou a falar pelos meios legítimos e não confirmaria uma prática que chama de abominação (Deuteronômio 18.10-12); os mortos não estão à disposição de médiuns (Lucas 16.26); e Satanás se disfarça para enganar (2 Coríntios 11.14). O juízo da Escritura sobre o episódio é claro: Saul morreu também <em>“porque buscou a adivinhadora para a consultar e não buscou ao SENHOR”</em> (1 Crônicas 10.13-14)."
+      ],
+      pal: [
+        "A palavra traduzida por “espírito de feiticeira”, no hebraico, designa a prática de consultar os mortos e também o espírito que se manifestava nessa consulta. A mulher é chamada literalmente de “dona” desse espírito (1 Samuel 28.7). Não é uma intermediária neutra: é alguém que opera com um espírito.",
+        "A palavra traduzida por “deuses”, no versículo 13, no hebraico, é a mesma usada para Deus, mas também para seres espirituais e até para juízes. A mulher descreve seres espirituais subindo; o texto registra o que ela disse, sem afirmar que ela via corretamente."
+      ],
+      quadro: [["אוֹב", "ov", "espírito de necromancia; prática de consultar os mortos", "Levítico 19.31; Levítico 20.27; Deuteronômio 18.11; 1 Samuel 28.7; 2 Reis 21.6; Isaías 8.19"], ["אֱלֹהִים", "elohim", "Deus; também seres espirituais, conforme o contexto", "Gênesis 1.1; Salmo 82.1, 6; 1 Samuel 28.13"]],
+      qsent: "Em 1 Samuel 28.7, Saul procura exatamente o que a Lei proibia, depois de Deus se calar por causa da sua rebelião.",
+      par: ["O caminho proibido", "O caminho de Deus", [
+        ["1 Samuel 28.7", "“Buscai-me uma mulher que tenha o espírito de feiticeira.”", "1 Samuel 15.23", "A rebelião é como o pecado de feitiçaria: a raiz estava antes."],
+        ["Deuteronômio 18.10-11", "Consultar os mortos é abominação.", "Deuteronômio 18.15", "Deus levantaria um profeta: “a ele ouvireis”."],
+        ["Levítico 19.31", "Não vos virareis para os adivinhadores.", "Levítico 20.6", "Deus se volta contra quem segue os que consultam os mortos."],
+        ["Isaías 8.19", "A favor dos vivos se consultarão os mortos?", "Isaías 8.20", "À lei e ao testemunho!"],
+        ["2 Reis 21.6", "Manassés tratou com adivinhos e encantadores.", "2 Crônicas 33.12-13", "Manassés humilhou-se, e Deus ouviu a sua oração."],
+        ["Atos 16.16", "Uma jovem com espírito de adivinhação.", "Atos 16.18", "Paulo expulsa o espírito em nome de Jesus Cristo."],
+        ["Atos 19.19", "Os livros de magia são queimados.", "Atos 19.20", "A palavra do Senhor crescia poderosamente."],
+        ["2 Coríntios 11.14", "Satanás se transfigura em anjo de luz.", "1 João 4.1", "Provai se os espíritos são de Deus."],
+        ["Lucas 16.27-28", "O rico pede que Lázaro seja enviado à sua família.", "Lucas 16.29-31", "Eles têm Moisés e os Profetas: que os ouçam."],
+        ["1 Crônicas 10.13", "Saul morreu por consultar a adivinhadora.", "Jeremias 29.13", "Buscar-me-eis e me achareis quando me buscardes de todo o coração."]
+      ]],
+      voz: ["Orígenes, escritor cristão do século 3, defendeu que foi o próprio Samuel quem apareceu. Eustáquio, bispo de Antioquia no século 4, escreveu um tratado contra essa opinião, sustentando que tudo foi engano demoníaco.", "Tertuliano, no norte da África, por volta do ano 200, no tratado <b>Sobre a Alma</b>, também negou que a alma de um santo pudesse ser chamada de volta por uma necromante."],
+      deg: [
+        ["Quando Deus se cala", "O silêncio de Deus sobre Saul não começou em En-Dor: começou com a desobediência não confessada (1 Samuel 15). Antes de buscar respostas, busque arrependimento."],
+        ["O desespero abre portas", "Saul fez à noite e disfarçado o que condenava de dia. Quem não se rende a Deus acaba procurando atalhos espirituais."],
+        ["Volte à Palavra", "A Igreja não precisa de vozes do além. Temos a Palavra profética mais firme (2 Pedro 1.19). O que não passa pela Escritura não é revelação de Deus."]
+      ],
+      prov: ["Se não era Samuel, como a mensagem acertou a morte de Saul?", "Por que a mulher se espantou, se estava acostumada a essa prática?", "O que Lucas 16 ensina sobre o estado dos mortos?"],
+      tranca: ["O estado dos mortos no Antigo e no Novo Testamento", "As duas leituras de 1 Samuel 28 avaliadas pelo texto", "Ocultismo e libertação à luz da Bíblia", "Avaliação com questões de A a E"]
+    },
+    {
+      id: "caim",
+      re: /mulher de Caim|Caim se casou|Caim casou|esposa de Caim/i,
+      tit: "Com quem Caim se casou?",
+      abre: ["De onde saiu a mulher de Caim?", "Havia outros povos criados à parte de Adão?", "Casar com parente não era pecado?"],
+      ctx: [
+        "Depois de matar Abel, Caim habitou na terra de Node, <em>“e conheceu Caim a sua mulher”</em> (Gênesis 4.16-17). A pergunta é antiga: se a Bíblia só falou de Adão, Eva, Caim e Abel, de onde ela veio?",
+        "O próprio Gênesis responde: Adão <em>“gerou filhos e filhas”</em> (Gênesis 5.4). Sete nasceu quando Adão tinha 130 anos (Gênesis 5.3), tempo suficiente para muitos filhos e netos. A narrativa menciona apenas os nomes ligados ao propósito da história. Eva é chamada <em>“mãe de todos os viventes”</em> (Gênesis 3.20), e Paulo afirma que Deus <em>“de um só sangue fez toda a geração dos homens”</em> (Atos 17.26). Logo, a mulher de Caim foi uma filha de Adão e Eva, ou uma descendente próxima.",
+        "O casamento entre parentes próximos ainda não era proibido nesse início. Abraão casou-se com Sara, sua meia-irmã (Gênesis 20.12). A proibição veio mais tarde, na Lei dada a Moisés (Levítico 18.9)."
+      ],
+      pal: [
+        "A palavra “conheceu”, no hebraico, significa conhecer por experiência e intimidade. É usada para a relação conjugal: <em>“E conheceu Adão a Eva, sua mulher”</em> (Gênesis 4.1). Na Bíblia, conhecer não é apenas saber informações, mas ter relação pessoal.",
+        "O nome Eva, no hebraico, está ligado à palavra vida: ela recebeu esse nome <em>“porquanto era a mãe de todos os viventes”</em> (Gênesis 3.20)."
+      ],
+      quadro: [["יָדַע", "yada", "conhecer por experiência; intimidade; relação conjugal", "Gênesis 4.1, 17, 25; Gênesis 18.19; Jeremias 1.5; Oseias 6.3"], ["חַוָּה", "chavvah", "Eva; ligada à palavra “vida”", "Gênesis 3.20; Gênesis 4.1; no Novo Testamento, em grego: 2 Coríntios 11.3; 1 Timóteo 2.13"]],
+      qsent: "Em Gênesis 4.17, Caim se une à sua mulher, nascida da mesma família humana que procede de Adão e Eva.",
+      par: ["A origem única da humanidade", "As consequências na história", [
+        ["Gênesis 1.27-28", "Macho e fêmea os criou: “Frutificai e multiplicai-vos”.", "Gênesis 5.4", "Adão gerou filhos e filhas."],
+        ["Gênesis 3.20", "Eva, mãe de todos os viventes.", "Atos 17.26", "De um só sangue, toda a geração dos homens."],
+        ["Gênesis 2.24", "Deixará o homem o seu pai e a sua mãe.", "Mateus 19.4-6", "Jesus confirma o desígnio do princípio."],
+        ["Gênesis 4.14", "Caim teme que qualquer um que o encontrar o mate.", "Gênesis 4.17", "Caim edifica uma cidade: a população já crescia."],
+        ["Gênesis 20.12", "Sara era meia-irmã de Abraão.", "Levítico 18.9", "A Lei posterior proíbe essa união."],
+        ["Gênesis 24.4", "Isaque se casa com Rebeca, da família de Abraão.", "Gênesis 28.2", "Jacó busca esposa entre os parentes da mãe."],
+        ["Romanos 5.12", "Por um homem entrou o pecado no mundo.", "1 Coríntios 15.22", "Em Adão todos morrem; em Cristo todos serão vivificados."],
+        ["Gênesis 4.8", "Caim mata Abel.", "1 João 3.12", "“Não como Caim, que era do maligno.”"],
+        ["Gênesis 4.23-24", "Na linhagem de Caim, Lameque se gaba da violência.", "Gênesis 4.26", "Na linhagem de Sete, começou-se a invocar o nome do SENHOR."],
+        ["Hebreus 11.4", "Abel ofereceu, pela fé, melhor sacrifício.", "Hebreus 12.24", "O sangue de Cristo fala melhor do que o de Abel."]
+      ]],
+      voz: ["Agostinho, em <b>A Cidade de Deus</b>, livro 15, capítulo 16, explica que no início da humanidade os casamentos entre irmãos foram uma necessidade e que, multiplicada a família humana, essas uniões passaram a ser proibidas."],
+      deg: [
+        ["Uma só humanidade", "Todos descendem do mesmo casal. Não há raça superior nem inferior: o racismo nega a Palavra de Deus (Atos 17.26)."],
+        ["Duas linhagens, dois caminhos", "A linhagem de Caim produziu cidades, ofícios e violência; a de Sete, adoração. Cultura sem Deus avança em técnica e afunda em pecado."],
+        ["A revelação progressiva", "Deus foi revelando a sua vontade ao longo da história. O que hoje está claro na Escritura deve ser obedecido sem desculpas."]
+      ],
+      prov: ["Se havia poucas pessoas, por que Caim temia ser morto?", "Por que Deus permitiu no início o que depois proibiu na Lei?", "O que a linhagem de Caim ensina sobre cultura e tecnologia sem Deus?"],
+      tranca: ["Gênesis 4 e 5: as duas linhagens", "A origem única da humanidade e a imagem de Deus", "Respostas às objeções céticas sobre Gênesis", "Avaliação com questões de A a E"]
+    }
+  ];
+  var Q = [
+    ["A Bíblia diz que o SENHOR “arrependeu-se” de haver feito o homem e que isso lhe “pesou em seu coração” (Gênesis 6.6). Como entender essa linguagem?", ["Deus muda de ideia como os homens mudam", "É linguagem humana (antropopatismo) que revela a reação real e santa de Deus ao pecado, sem mudança no seu ser", "Deus errou ao criar o homem", "A tradução está errada e o versículo deve ser ignorado"], 1, "O mesmo capítulo de 1 Samuel diz que o SENHOR se arrependeu (15.11) e que “a Força de Israel não mente nem se arrepende” (15.29). A Bíblia descreve a reação de Deus em linguagem humana, sem negar que ele é imutável."],
+    ["Se “Deus é Espírito” (João 4.24), por que a Bíblia fala da mão, dos olhos e do braço de Deus?", ["Deus tem um corpo humano invisível", "É linguagem figurada (antropomorfismo) para mostrar o poder, o cuidado e a ação de Deus", "Os escritores bíblicos não sabiam que Deus é Espírito", "Porque Deus vira homem sempre que age"], 1, "Jesus ensinou que “um espírito não tem carne nem ossos” (Lucas 24.39). A “mão” do SENHOR é o seu poder: “a mão do SENHOR não está encolhida, para que não possa salvar” (Isaías 59.1)."],
+    ["O que Jefté prometeu ao SENHOR antes da batalha contra os amonitas (Juízes 11.30-31)?", ["Construir um altar em Mispa", "Que o que saísse da porta da sua casa ao seu encontro seria do SENHOR e oferecido em holocausto", "Entregar metade dos despojos aos levitas", "Jejuar quarenta dias"], 1, "O voto foi feito depois que “o Espírito do SENHOR veio sobre Jefté” (Juízes 11.29), mas não foi pedido por Deus. Quem saiu ao seu encontro foi a sua única filha (11.34)."],
+    ["Em Mateus 12 e Marcos 3, o que levou Jesus a falar da blasfêmia contra o Espírito Santo?", ["Alguém usou o nome de Deus em vão por descuido", "Os escribas e fariseus atribuíram a Satanás a obra que Jesus fazia pelo Espírito de Deus", "Um discípulo negou a Jesus", "O povo pediu um sinal do céu"], 1, "Marcos explica: “Porque diziam: Tem espírito imundo” (Marcos 3.30). Jesus expulsava os demônios “pelo Espírito de Deus” (Mateus 12.28)."],
+    ["Na cruz, Jesus disse: “Está consumado” (João 19.30). O que a palavra do grego usada ali comunica?", ["Que a vida dele chegou ao fim sem propósito", "Que a obra foi plenamente concluída e o seu resultado permanece", "Que ele foi derrotado", "Que a obra ainda precisava ser completada pelos homens"], 1, "O verbo indica obra levada até o fim e cujo efeito continua: “com uma só oblação, aperfeiçoou para sempre os que são santificados” (Hebreus 10.14)."],
+    ["Jesus disse que é mais fácil um camelo passar pelo fundo de uma agulha do que um rico entrar no Reino de Deus (Mateus 19.24). Qual é o ponto da comparação?", ["Havia em Jerusalém uma porta chamada “Agulha”, por onde o camelo passava ajoelhado", "É uma imagem de impossibilidade humana: a salvação é obra de Deus", "Nenhum rico pode ser salvo", "Jesus falava de uma corda, e não de um camelo"], 1, "Os discípulos perguntaram: “Quem poderá, pois, salvar-se?”, e Jesus respondeu: “Aos homens é isso impossível, mas a Deus tudo é possível” (Mateus 19.25-26)."],
+    ["Em 1 Samuel 28, o que levou Saul a procurar a mulher que consultava os mortos em En-Dor?", ["Deus mandou que ele fosse", "O SENHOR já não lhe respondia, nem por sonhos, nem por Urim, nem por profetas", "Samuel tinha pedido para falar com ele", "Davi o aconselhou"], 1, "“Perguntou Saul ao SENHOR, porém o SENHOR lhe não respondeu” (1 Samuel 28.6). A Escritura registra que Saul morreu também porque buscou a adivinhadora e não buscou ao SENHOR (1 Crônicas 10.13-14)."],
+    ["Com quem Caim se casou?", ["Com uma mulher de um povo criado à parte de Adão", "Com uma filha de Adão e Eva ou uma descendente próxima", "Com um ser celestial", "A Bíblia diz que ele nunca se casou"], 1, "Adão “gerou filhos e filhas” (Gênesis 5.4), e Deus “de um só sangue fez toda a geração dos homens” (Atos 17.26). A mulher de Caim veio da mesma família humana."]
+  ];
+  try {
+    if (typeof ETU_DESAFIO === "object") {
+      var v = {};
+      Object.keys(ETU_DESAFIO).forEach(function(k) {
+        v[k] = ETU_DESAFIO[k];
+        delete ETU_DESAFIO[k];
+      });
+      Object.keys(v).forEach(function(k) {
+        ETU_DESAFIO[k] = v[k];
+        if (k === "Textos difíceis") ETU_DESAFIO["Perguntas que desafiam"] = Q;
+      });
+      if (!ETU_DESAFIO["Perguntas que desafiam"]) ETU_DESAFIO["Perguntas que desafiam"] = Q;
+      window.ETU_DESAFIO_DESC = window.ETU_DESAFIO_DESC || {};
+      window.ETU_DESAFIO_DESC["Perguntas que desafiam"] = "Textos polêmicos, com estudo aprofundado";
+    }
+  } catch (e2) {
+  }
+  function e(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  var CSS = '<style>.apf{margin-top:16px;border:1.5px solid #C9A24A;border-radius:14px;background:#FFFDF6;color:#1B2238;overflow:hidden;text-align:left}.apf-hd{background:linear-gradient(135deg,#0F1E3D,#1E3463);color:#F7EFD9;padding:16px 18px;border-bottom:3px solid #C9A24A}.apf-hd small{display:block;color:#E2C47A;letter-spacing:.16em;font-size:12px;font-weight:700}.apf-hd h4{margin:4px 0 0;font-size:21px;color:#fff;line-height:1.3}.apf-bd{padding:6px 18px 18px}.apf h5{color:#7A1F2B;font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin:20px 0 8px}.apf p{margin:0 0 10px;line-height:1.65;font-size:16.5px}.apf em{color:#24305E}.apf-q{margin:0;padding-left:20px}.apf-q li{margin:0 0 6px;font-style:italic;color:#24305E}.apf-qd{background:#F7F1E3;border:1px solid #D9C48E;border-radius:10px;padding:12px 14px;margin:8px 0}.apf-qd .nt{font-size:14px;color:#5A5040;margin:0 0 8px}.apf-qd table{width:100%;border-collapse:collapse;font-size:15px}.apf-qd td,.apf-qd th{border-top:1px solid #E1D4B2;padding:7px 6px;vertical-align:top;text-align:left}.apf-qd th{color:#8A6A22;font-size:12.5px;letter-spacing:.08em}.apf-or{font-size:21px;font-family:"SBL Hebrew","Times New Roman",serif;white-space:nowrap}.apf-par{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #E1D4B2;border-radius:10px;overflow:hidden}.apf-par .h{background:#0F1E3D;color:#E2C47A;font-weight:700;font-size:13.5px;padding:9px 10px;letter-spacing:.04em}.apf-par .c{padding:9px 10px;border-top:1px solid #E1D4B2;font-size:15px;line-height:1.5}.apf-par .c:nth-child(4n+3),.apf-par .c:nth-child(4n+4){background:#FBF6EA}.apf-par b{color:#7A1F2B;display:block}.apf-par .c+.c{border-left:1px solid #E1D4B2}.apf-dg{counter-reset:d;list-style:none;margin:0;padding:0}.apf-dg li{position:relative;padding:0 0 10px 44px;line-height:1.6}.apf-dg li:before{counter-increment:d;content:counter(d);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:#C9A24A;color:#0F1E3D;font-weight:800;display:flex;align-items:center;justify-content:center}.apf-lock{margin-top:18px;border-radius:12px;background:linear-gradient(160deg,#0F1E3D,#22305A);color:#F7EFD9;padding:18px;text-align:center}.apf-lock h5{color:#E2C47A;margin:8px 0}.apf-lock ul{list-style:none;padding:0;margin:10px auto 14px;max-width:460px;text-align:left}.apf-lock li{padding:8px 10px;margin:6px 0;border:1px dashed rgba(226,196,122,.55);border-radius:8px;filter:blur(.3px);color:#D8CFB8}.apf-lock li:before{content:"🔒 "}.apf-lock .acts{justify-content:center}@media(max-width:560px){.apf-par .c{font-size:14px;padding:8px}.apf-qd table,.apf-qd tbody{display:block}.apf-qd tr{display:block;border-top:1px solid #E1D4B2;padding:8px 0}.apf-qd tr:first-child{display:none}.apf-qd td{display:block;border:0;padding:2px 0}.apf-tx .m{display:inline!important}}.apf-qd td{overflow-wrap:anywhere}.apf-tx{font-size:14px;color:#3A3328}.apf-tx .m{display:none;font-weight:700;color:#8A6A22}.apf-mais{margin:8px 0 0!important;color:#7A1F2B!important}</style>';
+  function html(a) {
+    var p = a.par, linhas = "";
+    p[2].forEach(function(l) {
+      linhas += '<div class="c"><b>' + e(l[0]) + "</b>" + e(l[1]) + '</div><div class="c"><b>' + e(l[2]) + "</b>" + e(l[3]) + "</div>";
+    });
+    var logado = false;
+    try {
+      logado = !!(typeof S !== "undefined" && S.user);
+    } catch (x) {
+    }
+    return CSS + '<section class="apf" aria-label="Estudo aprofundado"><div class="apf-hd"><small>IR MAIS FUNDO NA PALAVRA</small><h4>' + e(a.tit) + '</h4></div><div class="apf-bd"><h5>Perguntas que o texto levanta</h5><ul class="apf-q">' + a.abre.map(function(x) {
+      return "<li>" + e(x) + "</li>";
+    }).join("") + "</ul><h5>O texto no seu contexto</h5>" + a.ctx.map(function(x) {
+      return "<p>" + x + "</p>";
+    }).join("") + "<h5>A palavra no original</h5>" + a.pal.map(function(x) {
+      return "<p>" + x + "</p>";
+    }).join("") + '<div class="apf-qd"><p class="nt">Este quadro leva o aluno às águas mais profundas. Quem estuda a palavra no hebraico ou no grego consegue cavar mais fundo; quem prefere não usar este recurso continua com o ensino, que já foi todo explicado em português acima.</p><table><tr><th>ORIGINAL</th><th>TRANSLITERAÇÃO</th><th>SIGNIFICADO</th><th>TEXTOS ONDE APARECE</th></tr>' + a.quadro.map(function(q) {
+      return '<tr><td class="apf-or">' + e(q[0]) + "</td><td><i>" + e(q[1]) + "</i></td><td>" + e(q[2]) + '</td><td class="apf-tx"><span class="m">Textos onde aparece: </span>' + e(q[3] || "") + "</td></tr>";
+    }).join("") + '</table><p class="nt apf-mais">🔒 Todas as ocorrências desta palavra, com a análise de cada texto, estão no estudo completo.</p><p class="nt" style="margin:8px 0 0"><b>Sentido no contexto:</b> ' + e(a.qsent) + '</p></div><h5>Paralelo nas Escrituras</h5><div class="apf-par"><div class="h">' + e(p[0]) + '</div><div class="h">' + e(p[1]) + "</div>" + linhas + "</div><h5>Vozes da história</h5>" + a.voz.map(function(x) {
+      return "<p>" + x + "</p>";
+    }).join("") + '<h5>Do banco ao púlpito</h5><ol class="apf-dg">' + a.deg.map(function(d) {
+      return "<li><b>" + e(d[0]) + ".</b> " + d[1] + "</li>";
+    }).join("") + '</ol><h5>Para pensar antes de seguir</h5><ul class="apf-q">' + a.prov.map(function(x) {
+      return "<li>" + e(x) + "</li>";
+    }).join("") + '</ul><div class="apf-lock"><img src="brasao-redondo.webp" alt="" style="width:58px;height:58px"><h5>O estudo continua na Escola Teológica União</h5><p style="color:#E8DFC8">As respostas a estas perguntas e o restante deste estudo estão no conteúdo dos cursos, com apostila, avaliação e certificado.</p><ul>' + a.tranca.map(function(x) {
+      return "<li>" + e(x) + "</li>";
+    }).join("") + '</ul><div class="acts">' + (logado ? '<a class="btn btn-gold" href="#aluno">Continuar nos meus cursos</a>' : '<a class="btn btn-gold" href="#matricula">Quero me matricular</a>') + '<a class="btn btn-line" style="color:#F7EFD9;border-color:#E2C47A" href="#cursos">Conhecer os cursos</a></div></div><div class="acts" style="margin-top:14px"><button type="button" class="btn btn-gold apf-prox">Próxima pergunta</button></div></div></section>';
+  }
+  window.ETU_APROF = A;
+  window.etuAprof = function(q, box, prox) {
+    try {
+      var t = (q.p || "") + " " + (q.e || ""), a = null;
+      for (var i = 0; i < A.length; i++) {
+        if (A[i].re.test(t)) {
+          a = A[i];
+          break;
+        }
+      }
+      if (!a || !box) return;
+      var d = document.createElement("div");
+      d.innerHTML = html(a);
+      box.appendChild(d);
+      var b = d.querySelector(".apf-prox");
+      if (b) b.onclick = prox;
+    } catch (err) {
+    }
+  };
 })();
