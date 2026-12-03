@@ -5806,7 +5806,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 71 · 03/12/2026";
+  var VERSAO = "Versão 73 · 03/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -9724,4 +9724,231 @@ Object.assign(window.ETU_CAPITULOS, { "Gênesis 2": [["O que Deus fez no sétimo
     } catch (err) {
     }
   };
+})();
+(function() {
+  var M = {
+    "Mulheres da Bíblia: Básico": [
+      ["Quem foi a primeira mulher, chamada “mãe de todos os viventes”?", ["Sara", "Eva", "Raquel", "Ana"], 1, "“E chamou Adão o nome de sua mulher Eva, porquanto era a mãe de todos os viventes” (Gênesis 3.20). O nome Eva, no hebraico, está ligado à palavra vida."],
+      ["Quem foi a esposa de Abraão que deu à luz Isaque já idosa?", ["Agar", "Quetura", "Sara", "Rebeca"], 2, "Deus mudou o nome de Sarai para Sara e prometeu que dela viriam nações e reis (Gênesis 17.15-16). Isaque nasceu quando ela tinha cerca de noventa anos (Gênesis 17.17; 21.1-3)."],
+      ["Como se chamava a mãe de Moisés?", ["Miriã", "Zípora", "Joquebede", "Débora"], 2, "Joquebede era da casa de Levi (Êxodo 2.1; 6.20). Pela fé, escondeu o menino três meses e o colocou numa arca de juncos no Nilo (Êxodo 2.2-3; Hebreus 11.23)."],
+      ["Qual irmã de Moisés liderou as mulheres num cântico depois da travessia do mar Vermelho?", ["Miriã", "Raabe", "Ester", "Noemi"], 0, "“Então, Miriã, a profetisa, a irmã de Arão, tomou o tamboril na sua mão”, e as mulheres a seguiram cantando ao SENHOR (Êxodo 15.20-21)."],
+      ["Qual moabita disse à sogra: “o teu povo é o meu povo, o teu Deus é o meu Deus”?", ["Orfa", "Rute", "Mical", "Jezabel"], 1, "Rute 1.16. A estrangeira que se refugiou sob as asas do Deus de Israel tornou-se bisavó do rei Davi (Rute 4.17) e aparece na genealogia de Jesus (Mateus 1.5)."],
+      ["Quem orou no templo pedindo um filho e foi mãe do profeta Samuel?", ["Penina", "Ana", "Isabel", "Abigail"], 1, "Ana derramou a sua alma diante do SENHOR (1 Samuel 1.15) e, quando o menino nasceu, chamou-o Samuel, “porquanto do SENHOR o tenho pedido” (1 Samuel 1.20)."],
+      ["Qual rainha arriscou a vida para interceder pelo seu povo diante do rei da Pérsia?", ["Vasti", "Ester", "Atalia", "A rainha de Sabá"], 1, "Ester decidiu entrar à presença do rei sem ser chamada: “se perecer, pereci” (Ester 4.16). Deus usou a sua coragem para livrar os judeus do decreto de Hamã."],
+      ["Quem foi juíza e profetisa em Israel, no tempo de Baraque?", ["Débora", "Jael", "Hulda", "Miriã"], 0, "“E Débora, mulher profetisa, mulher de Lapidote, julgava a Israel naquele tempo” (Juízes 4.4). Ela chamou Baraque para a batalha contra Sísera (Juízes 4.6-7)."],
+      ["O que aconteceu com a mulher de Ló quando olhou para trás, na fuga de Sodoma?", ["Ficou cega", "Foi transformada numa estátua de sal", "Voltou para a cidade", "Foi levada cativa"], 1, "Gênesis 19.26. Jesus advertiu: “Lembrai-vos da mulher de Ló” (Lucas 17.32): o coração preso ao que Deus está julgando."],
+      ["Qual mulher de Jericó escondeu os espias de Israel e foi salva com a sua família?", ["Raabe", "Rute", "Tamar", "Dalila"], 0, "Raabe escondeu os espias e amarrou o cordão de escarlata na janela (Josué 2.18-21). Hebreus 11.31 cita a sua fé, e Mateus 1.5 a coloca na genealogia de Jesus."],
+      ["Qual irmã de Marta se assentou aos pés de Jesus para ouvir a sua palavra?", ["Maria Madalena", "Maria de Betânia", "Maria, mãe de Tiago", "Salomé"], 1, "“Maria escolheu a boa parte, a qual não lhe será tirada” (Lucas 10.39-42). A mesma Maria ungiu os pés de Jesus em Betânia (João 12.3)."],
+      ["Junto a qual poço Jesus conversou com a mulher samaritana?", ["O poço de Berseba", "O poço de Jacó, em Sicar", "O tanque de Siloé", "O poço de Harã"], 1, "João 4.5-6. Jesus ofereceu a ela a água viva (João 4.14), e ela foi à cidade anunciar: “Vinde e vede um homem que me disse tudo quanto tenho feito” (João 4.29)."],
+      ["Por qual mulher Jacó trabalhou sete anos, e os anos lhe pareceram poucos dias?", ["Lia", "Raquel", "Bila", "Diná"], 1, "“Assim serviu Jacó sete anos por Raquel; e foram aos seus olhos como poucos dias, pelo muito que a amava” (Gênesis 29.20). Labão o enganou com Lia, e ele serviu mais sete anos (Gênesis 29.25-30)."],
+      ["Qual viúva de Sarepta sustentou o profeta Elias com o último punhado de farinha?", ["A viúva de Sarepta, em Sidom", "A sunamita", "Noemi", "A viúva de Naim"], 0, "Ela obedeceu à palavra do profeta, e “da panela a farinha se não acabou, e da botija o azeite não faltou” (1 Reis 17.9-16). Jesus a lembrou em Lucas 4.25-26."],
+      ["Qual rainha perseguiu os profetas do SENHOR e ameaçou Elias de morte?", ["Jezabel", "Atalia", "Vasti", "Mical"], 0, "Jezabel, mulher do rei Acabe, mandou matar os profetas do SENHOR (1 Reis 18.4) e jurou tirar a vida de Elias (1 Reis 19.2). Apocalipse 2.20 usa o seu nome como figura de falsa profecia."]
+    ],
+    "Mulheres da Bíblia: Médio": [
+      ["De qual mulher nasceram Levi, de quem vieram os sacerdotes, e Judá, de quem vieram os reis?", ["Raquel", "Lia", "Bila", "Zilpa"], 1, "Lia, a esposa menos amada, deu à luz Levi e Judá. Ao nascer Judá, ela disse: “Esta vez louvarei ao SENHOR” (Gênesis 29.34-35). Da linhagem de Judá veio o Messias."],
+      ["Quem foi a mulher de Urias que se tornou esposa de Davi e mãe de Salomão?", ["Abigail", "Mical", "Bate-Seba", "Abisague"], 2, "Bate-Seba era filha de Eliã e mulher de Urias, o heteu (2 Samuel 11.3). Depois do pecado de Davi e do seu arrependimento, dela nasceu Salomão (2 Samuel 12.24)."],
+      ["Qual serva egípcia chamou o SENHOR de “Deus que me vê”, no deserto?", ["Agar", "Zilpa", "Quetura", "Zípora"], 0, "Agar, fugindo de Sara, foi encontrada pelo Anjo do SENHOR e disse: “Tu és Deus da vista” (Gênesis 16.13). Dela nasceu Ismael."],
+      ["Qual mulher prudente impediu Davi de derramar sangue e depois se tornou sua esposa?", ["Abigail", "Rispa", "Mical", "Bate-Seba"], 0, "Abigail, mulher de Nabal, era “de bom entendimento e formosa” (1 Samuel 25.3). Davi bendisse o seu conselho (1 Samuel 25.32-33) e a tomou por mulher (1 Samuel 25.39-42)."],
+      ["Rebeca era irmã de quem?", ["De Labão", "De Ló", "De Naor", "De Eliézer"], 0, "Rebeca era filha de Betuel e irmã de Labão (Gênesis 24.15, 29). Casou-se com Isaque e foi mãe de Esaú e Jacó (Gênesis 25.21-26)."],
+      ["Qual nora de Judá aparece na genealogia de Jesus, mãe de Perez e Zerá?", ["Tamar", "Diná", "Raabe", "Bila"], 0, "A história está em Gênesis 38. Judá reconheceu: “Mais justa é ela do que eu” (Gênesis 38.26). Mateus 1.3 cita Tamar na linhagem do Messias."],
+      ["Qual profetisa foi consultada no tempo do rei Josias, quando o livro da Lei foi achado?", ["Hulda", "Débora", "Noadias", "Ana"], 0, "Os enviados do rei “foram ter com a profetisa Hulda” (2 Reis 22.14), e ela anunciou a palavra do SENHOR sobre Judá e sobre o rei."],
+      ["Que mulher preparou um quarto para o profeta Eliseu e viu o filho ressuscitado?", ["A viúva de Sarepta", "A sunamita", "A mulher de Naamã", "A viúva dos filhos dos profetas"], 1, "A sunamita hospedou Eliseu (2 Reis 4.8-10). O filho prometido nasceu, morreu e foi ressuscitado pelo profeta (2 Reis 4.32-37)."],
+      ["Que nome Noemi pediu que lhe dessem ao voltar a Belém amargurada?", ["Lo-Ruama", "Mara", "Icabode", "Hefzibá"], 1, "“Não me chameis Noemi; chamai-me Mara, porque grande amargura me tem dado o Todo-Poderoso” (Rute 1.20). Noemi está ligado a “agradável”; Mara, a “amarga”. Deus transformou a amargura em alegria (Rute 4.14-17)."],
+      ["Quem matou Sísera, o comandante do exército de Jabim?", ["Débora", "Jael", "A mulher de Tebes", "Raabe"], 1, "Jael, mulher de Héber, o queneu, cravou-lhe a estaca na fonte (Juízes 4.21). O cântico de Débora a chama “bendita entre as mulheres” da tenda (Juízes 5.24)."],
+      ["Qual filha de Saul desprezou Davi quando ele dançava diante da arca?", ["Merabe", "Mical", "Rispa", "Abinoã"], 1, "Mical o viu “saltando e dançando diante do SENHOR, e o desprezou no seu coração” (2 Samuel 6.16). O texto registra que ela não teve filhos (2 Samuel 6.23)."],
+      ["Quem foi a esposa midianita de Moisés?", ["Zípora", "Miriã", "Joquebede", "Agar"], 0, "Reuel, também chamado Jetro, sacerdote de Midiã, deu a Moisés sua filha Zípora (Êxodo 2.16-21; 3.1)."],
+      ["De quem Isabel, mãe de João Batista, era descendente?", ["De Davi", "De Arão", "De Benjamim", "De José"], 1, "“Sua mulher era das filhas de Arão, e o seu nome era Isabel” (Lucas 1.5). Ela e Zacarias eram de linhagem sacerdotal."],
+      ["Quem foi a vendedora de púrpura que se converteu em Filipos?", ["Lídia", "Febe", "Dorcas", "Priscila"], 0, "Lídia era da cidade de Tiatira, e o Senhor “lhe abriu o coração para que estivesse atenta ao que Paulo dizia” (Atos 16.14). A sua casa recebeu os missionários (Atos 16.15, 40)."],
+      ["Qual discípula de Jope foi ressuscitada por Pedro e era conhecida por suas boas obras?", ["Tabita, também chamada Dorcas", "Rode", "Safira", "Damaris"], 0, "“Esta estava cheia de boas obras e esmolas que fazia” (Atos 9.36). Tabita, em aramaico, e Dorcas, em grego, significam gazela. Pedro orou e ela ressuscitou (Atos 9.40)."]
+    ],
+    "Mulheres da Bíblia: Avançado": [
+      ["Além de Maria, quais mulheres aparecem na genealogia de Jesus em Mateus 1?", ["Sara, Rebeca, Raquel e Lia", "Tamar, Raabe, Rute e a mulher de Urias", "Eva, Débora, Ester e Ana", "Miriã, Jael, Abigail e Hulda"], 1, "Mateus 1.3, 5 e 6. Duas eram estrangeiras e as histórias envolvem pecado, fé e graça: a linhagem do Messias mostra que Deus salva pela misericórdia, não pelo mérito."],
+      ["De qual tribo era Ana, a profetisa idosa que viu o menino Jesus no templo?", ["Judá", "Levi", "Aser", "Benjamim"], 2, "“Estava ali a profetisa Ana, filha de Fanuel, da tribo de Aser” (Lucas 2.36). Viúva há muitos anos, servia a Deus “em jejuns e orações, de noite e de dia” (Lucas 2.37)."],
+      ["De qual tribo era a rainha Ester?", ["Judá", "Benjamim", "Levi", "Efraim"], 1, "Ester era filha de Abiail, tio de Mardoqueu (Ester 2.15), e Mardoqueu era “homem benjamita” (Ester 2.5). Ela também se chamava Hadassa (Ester 2.7)."],
+      ["De qual tribo eram as filhas de Zelofeade, que pediram herança a Moisés?", ["Manassés", "Rúben", "Gade", "Simeão"], 0, "Zelofeade era “das famílias de Manassés, filho de José” (Números 27.1). Deus declarou: “As filhas de Zelofeade falam o que é justo” (Números 27.7)."],
+      ["Em Rute, que papel teve Boaz em relação a Noemi e Rute?", ["Juiz de Israel", "Parente resgatador", "Sacerdote de Belém", "Rei de Moabe"], 1, "Boaz agiu como o parente que tinha o direito de resgate (Rute 3.9; 4.4-10). Muitos intérpretes veem nele uma figura de Cristo, o Redentor; é uma analogia legítima, não uma declaração direta do texto."],
+      ["Em Gálatas 4, o que Agar e Sara representam?", ["Duas tribos de Israel", "Duas alianças: a escravidão da Lei e a liberdade da promessa", "Dois impérios", "Dois templos"], 1, "Paulo diz que isso é dito “por alegoria”: Agar corresponde ao monte Sinai e à escravidão; Sara, à Jerusalém de cima, que é livre (Gálatas 4.24-26)."],
+      ["Qual foi a única mulher que reinou sobre Judá, usurpando o trono?", ["Jezabel", "Atalia", "Maaca", "Neusta"], 1, "Atalia, da casa de Acabe, destruiu a descendência real ao ver o filho morto (2 Reis 11.1). Jeoseba escondeu o menino Joás, e no sétimo ano ele foi coroado (2 Reis 11.2-12)."],
+      ["Qual capítulo de Provérbios descreve a “mulher virtuosa”?", ["Provérbios 3", "Provérbios 8", "Provérbios 31", "Provérbios 16"], 2, "“Mulher virtuosa, quem a achará? O seu valor muito excede ao de rubins” (Provérbios 31.10). O retrato termina: “a mulher que teme ao SENHOR, essa será louvada” (Provérbios 31.30)."],
+      ["Quem guardou os corpos dos filhos de Saul desde o princípio da sega até as chuvas?", ["Rispa", "Mical", "Abigail", "Merabe"], 0, "Rispa, filha de Aiá, concubina de Saul, protegeu os corpos das aves e dos animais (2 Samuel 21.10). A sua fidelidade moveu Davi a dar sepultura à casa de Saul (2 Samuel 21.11-14)."],
+      ["Quem Paulo recomenda como serva da igreja em Cencreia?", ["Febe", "Priscila", "Evódia", "Júnia"], 0, "“Recomendo-vos, pois, Febe, nossa irmã, a qual serve na igreja que está em Cencreia” (Romanos 16.1). A palavra traduzida por “serve”, no grego, é da mesma família de “diácono”."],
+      ["Quais foram a mãe e a avó de Timóteo, elogiadas pela fé sincera?", ["Lídia e Febe", "Eunice e Loide", "Priscila e Júlia", "Maria e Isabel"], 1, "“Trazendo à memória a fé não fingida que em ti há, a qual habitou primeiro em tua avó Loide e em tua mãe Eunice” (2 Timóteo 1.5). Desde a infância, Timóteo conheceu as Escrituras (2 Timóteo 3.15)."],
+      ["Qual casal mentiu sobre o valor da propriedade vendida e caiu morto diante de Pedro?", ["Áquila e Priscila", "Ananias e Safira", "Zacarias e Isabel", "Felix e Drusila"], 1, "Pedro disse: “Não mentiste aos homens, mas a Deus” (Atos 5.4). Safira, combinando com o marido, tentou o Espírito do Senhor (Atos 5.9-10)."],
+      ["Quem instruiu Apolo “mais pontualmente” no caminho de Deus, junto com o marido?", ["Lídia", "Priscila", "Febe", "Cloe"], 1, "Áquila e Priscila ouviram Apolo em Éfeso, “o levaram consigo e lhe declararam mais pontualmente o caminho de Deus” (Atos 18.26)."],
+      ["A pedido de quem a filha de Herodias pediu a cabeça de João Batista?", ["De Herodes", "De sua mãe, Herodias", "Dos fariseus", "De Pilatos"], 1, "A moça perguntou à mãe, e ela disse: “A cabeça de João Batista” (Marcos 6.24). João havia reprovado o casamento de Herodes com Herodias (Marcos 6.17-18)."],
+      ["Que figura feminina representa a Igreja em Apocalipse 19.7?", ["A grande meretriz", "A esposa do Cordeiro", "A mulher vestida do sol", "A rainha do Sul"], 1, "“São chegadas as bodas do Cordeiro, e já a sua esposa se aprontou” (Apocalipse 19.7). Paulo usa a mesma imagem: a Igreja apresentada a Cristo como virgem pura (2 Coríntios 11.2; Efésios 5.25-27)."]
+    ],
+    "Mulheres estéreis da Bíblia": [
+      ["Qual é a primeira mulher que a Bíblia chama de estéril?", ["Rebeca", "Sara", "Raquel", "Ana"], 1, "“E Sarai foi estéril e não tinha filho” (Gênesis 11.30). Logo depois vem a promessa de que de Abraão sairia uma grande nação (Gênesis 12.2)."],
+      ["Por qual esposa estéril Isaque orou, e Deus o ouviu?", ["Rebeca", "Lia", "Quetura", "Basemate"], 0, "“E Isaque orou insistentemente ao SENHOR por sua mulher, porquanto era estéril; e o SENHOR ouviu as suas orações” (Gênesis 25.21). Os gêmeos nasceram quando Isaque tinha sessenta anos (Gênesis 25.26)."],
+      ["Quem disse a Jacó: “Dá-me filhos, senão morro”?", ["Lia", "Raquel", "Bila", "Diná"], 1, "Raquel invejou a irmã (Gênesis 30.1). Depois, “lembrou-se Deus de Raquel, e Deus a ouviu, e abriu a sua madre” (Gênesis 30.22), e ela deu à luz José."],
+      ["Qual mulher estéril recebeu do Anjo do SENHOR o anúncio do nascimento de Sansão?", ["A mulher de Manoá", "Ana", "Débora", "A sunamita"], 0, "Manoá era da tribo de Dã, “e sua mulher, estéril, não tinha filhos” (Juízes 13.2-3). O menino seria nazireu desde o ventre."],
+      ["Quem provocava Ana por ela não ter filhos?", ["Mical", "Penina", "Eli", "Elcana"], 1, "Penina, a outra mulher de Elcana, a irritava “porque o SENHOR lhe tinha cerrado a madre” (1 Samuel 1.6). Ana levou a sua dor ao SENHOR em oração."],
+      ["O que o anjo disse a Maria sobre Isabel, que era chamada estéril?", ["Que já estava no sexto mês", "Que teria gêmeos", "Que não teria filhos", "Que seria curada no templo"], 0, "“Este é o sexto mês para aquela que era chamada estéril, porque para Deus nada é impossível” (Lucas 1.36-37). Zacarias e Isabel eram ambos avançados em idade (Lucas 1.7)."],
+      ["O que Eliseu prometeu à sunamita, que não tinha filho e cujo marido era velho?", ["Uma casa nova", "Que no ano seguinte abraçaria um filho", "Que seria rica", "Que veria o rei"], 1, "“A este tempo determinado, segundo o tempo da vida, abraçarás um filho” (2 Reis 4.14-16). A promessa se cumpriu (2 Reis 4.17)."],
+      ["Qual salmo diz que Deus “faz que a mulher estéril habite em família”?", ["Salmo 23", "Salmo 113", "Salmo 51", "Salmo 1"], 1, "“Faz que a mulher estéril habite em família e seja alegre mãe de filhos. Louvai ao SENHOR” (Salmo 113.9)."],
+      ["Qual texto de Isaías sobre a estéril que canta é citado por Paulo em Gálatas 4.27?", ["Isaías 7.14", "Isaías 40.1", "Isaías 54.1", "Isaías 61.1"], 2, "“Canta alegremente, ó estéril, que não deste à luz” (Isaías 54.1). Paulo aplica o texto aos filhos da promessa (Gálatas 4.27-28)."],
+      ["Qual destes NÃO nasceu de uma mãe que antes era estéril?", ["Isaque", "Samuel", "João Batista", "Davi"], 3, "Isaque (Gênesis 21.1-2), Jacó e Esaú (Gênesis 25.21), José (Gênesis 30.22-24), Sansão (Juízes 13.3), Samuel (1 Samuel 1.20) e João Batista (Lucas 1.13) nasceram de mães estéreis. A Bíblia não diz isso da mãe de Davi."]
+    ]
+  };
+  var EST = {
+    id: "estereis",
+    re: /est[ée]ril|est[ée]reis/i,
+    tit: "As mulheres estéreis da Bíblia",
+    abre: ["Por que tantas mulheres estéreis aparecem justamente na linhagem da promessa?", "A esterilidade era castigo de Deus?", "O que essas histórias ensinam a quem espera uma resposta que demora?"],
+    ctx: [
+      "A história da promessa começa com uma impossibilidade. Logo depois de apresentar Abrão, o texto informa: <em>“E Sarai foi estéril e não tinha filho”</em> (Gênesis 11.30). A mesma situação se repete em Rebeca (Gênesis 25.21), em Raquel (Gênesis 29.31), na mulher de Manoá (Juízes 13.2), em Ana (1 Samuel 1.2) e em Isabel (Lucas 1.7).",
+      "No mundo antigo, a esterilidade era vivida como vergonha e dor: Raquel diz que Deus tirou o seu “opróbrio” (Gênesis 30.23), e Isabel fala do opróbrio entre os homens (Lucas 1.25). Mas a Bíblia não trata essas mulheres como castigadas: Zacarias e Isabel <em>“eram ambos justos perante Deus”</em> (Lucas 1.6). A esterilidade, nessas histórias, é o cenário em que Deus mostra que a promessa depende dele, e não da força humana.",
+      "Dessas mães nasceram homens decisivos: Isaque, o filho da promessa; Jacó, pai das doze tribos; José, o preservador da família; Sansão, o libertador; Samuel, o profeta que ungiu reis; e João Batista, o precursor de Cristo. Cada nascimento impossível prepara o maior de todos: o Filho nascido de uma virgem (Lucas 1.34-37)."
+    ],
+    pal: [
+      "A palavra estéril, no hebraico, vem de uma raiz ligada à ideia de ser arrancado pela raiz, cortado. Descreve a mulher que não gera vida e, por isso, parece não ter continuidade nem futuro. É exatamente sobre essa “raiz cortada” que Deus faz brotar a descendência da promessa.",
+      "No Novo Testamento, a palavra estéril, no grego, tem a ideia de algo duro, firme, que não se abre para gerar. Lucas a usa para Isabel (Lucas 1.7, 36), e Paulo, citando Isaías, para a estéril que canta (Gálatas 4.27)."
+    ],
+    quadro: [["עֲקָרָה", "aqarah", "mulher estéril; da raiz que sugere ser arrancado, cortado", "Gênesis 11.30; 25.21; 29.31; Juízes 13.2-3; 1 Samuel 2.5; Salmo 113.9; Isaías 54.1"], ["στεῖρα", "steira", "estéril; que não gera", "Lucas 1.7, 36; Lucas 23.29; Gálatas 4.27; Hebreus 11.11"]],
+    qsent: "Em Gênesis 11.30, a esterilidade de Sara mostra que a promessa de Deus nasce onde a possibilidade humana termina.",
+    par: ["A esterilidade e a espera", "A intervenção de Deus", [
+      ["Gênesis 11.30", "Sarai era estéril e não tinha filho.", "Gênesis 21.1-2", "O SENHOR visitou Sara, e ela deu à luz Isaque."],
+      ["Gênesis 25.21", "Rebeca era estéril, e Isaque orou por ela.", "Gênesis 25.21", "“O SENHOR ouviu as suas orações.”"],
+      ["Gênesis 30.1", "Raquel: “Dá-me filhos, senão morro”.", "Gênesis 30.22", "Lembrou-se Deus de Raquel e abriu a sua madre."],
+      ["Juízes 13.2", "A mulher de Manoá, estéril, da tribo de Dã.", "Juízes 13.3, 24", "O Anjo anuncia, e nasce Sansão."],
+      ["1 Samuel 1.6", "Ana é provocada por Penina.", "1 Samuel 1.20", "“Do SENHOR o tenho pedido”: nasce Samuel."],
+      ["2 Reis 4.14", "A sunamita não tinha filho, e o marido era velho.", "2 Reis 4.17", "A mulher concebeu, conforme a palavra de Eliseu."],
+      ["Lucas 1.7", "Isabel era estéril, e os dois eram avançados em idade.", "Lucas 1.13", "“Isabel, tua mulher, dará à luz um filho.”"],
+      ["Lucas 1.25", "Isabel fala do opróbrio entre os homens.", "Lucas 1.36-37", "“Para Deus nada é impossível.”"],
+      ["Isaías 54.1", "A estéril que não deu à luz.", "Gálatas 4.27-28", "Os filhos da promessa, gerados pela graça."],
+      ["Hebreus 11.11", "Sara, pela fé, recebeu força para conceber.", "Romanos 4.19-21", "Abraão não considerou o próprio corpo amortecido, mas creu."]
+    ]],
+    voz: ["O cântico de Ana (1 Samuel 2.1-10) e o cântico de Maria (Lucas 1.46-55) são semelhantes no tema: Deus abate os soberbos e exalta os humildes. Os estudiosos costumam notar que Maria ecoa a oração de Ana, ligando a mãe de Samuel à mãe do Messias."],
+    deg: [
+      ["A promessa começa no impossível", "Deus escolheu começar a história da redenção por ventres fechados, para que ninguém se gloriasse na carne. Quando tudo depende dele, a glória é só dele."],
+      ["A espera não é abandono", "Isaque orou vinte anos. Ana chorou ano após ano. A demora de Deus não é esquecimento: ele prepara o tempo e o propósito da resposta."],
+      ["A dor levada ao lugar certo", "Raquel cobrou do marido; Ana derramou a alma diante do SENHOR. A mesma dor pode gerar amargura ou oração. Onde você tem levado a sua?"]
+    ],
+    prov: ["Por que a Bíblia registra a esterilidade justamente na linhagem do Messias?", "O que o cântico de Ana tem em comum com o cântico de Maria?", "Como aplicar essas histórias sem prometer a todos o mesmo milagre?"],
+    tranca: ["Cada mulher estéril no seu contexto histórico", "A esterilidade, a promessa e o nascimento virginal", "Como aconselhar e pregar sobre a espera", "Avaliação com questões de A a E"]
+  };
+  try {
+    if (window.ETU_APROF) window.ETU_APROF.unshift(EST);
+    if (typeof ETU_DESAFIO === "object") {
+      var v = {};
+      Object.keys(ETU_DESAFIO).forEach(function(k) {
+        v[k] = ETU_DESAFIO[k];
+        delete ETU_DESAFIO[k];
+      });
+      var pos = "Perguntas que desafiam", foi = false;
+      Object.keys(v).forEach(function(k) {
+        ETU_DESAFIO[k] = v[k];
+        if (k === pos) {
+          Object.keys(M).forEach(function(n) {
+            ETU_DESAFIO[n] = M[n];
+          });
+          foi = true;
+        }
+      });
+      if (!foi) Object.keys(M).forEach(function(n) {
+        ETU_DESAFIO[n] = M[n];
+      });
+    }
+  } catch (e) {
+  }
+})();
+(function() {
+  var G = {
+    "Genealogias do Antigo Testamento": [
+      ["Que expressão organiza o livro de Gênesis em seções, como “estas são as gerações de…”?", ["Assim diz o SENHOR", "As gerações (no hebraico, toledot)", "Ouve, ó Israel", "Bem-aventurado o homem"], 1, "A fórmula aparece em Gênesis 2.4; 5.1; 6.9; 10.1; 11.10; 11.27; 25.12; 25.19; 36.1 e 37.2. Esta palavra no hebraico significa “gerações”, “descendência”, “história de uma família”."],
+      ["Quantas gerações a genealogia de Gênesis 5 apresenta de Adão até Noé?", ["Sete", "Dez", "Doze", "Catorze"], 1, "Adão, Sete, Enos, Cainã, Maalalel, Jarede, Enoque, Metusalém, Lameque e Noé (Gênesis 5.3-29). A mesma estrutura de dez gerações se repete de Sem a Abrão (Gênesis 11.10-26)."],
+      ["Quem é o homem de vida mais longa registrado na Bíblia?", ["Adão", "Noé", "Metusalém", "Jarede"], 2, "“E foram todos os dias de Metusalém novecentos e sessenta e nove anos, e morreu” (Gênesis 5.27). O refrão “e morreu” em Gênesis 5 mostra o cumprimento da sentença de Gênesis 2.17."],
+      ["Qual homem da genealogia de Gênesis 5 não morreu, porque Deus o tomou?", ["Enoque", "Lameque", "Enos", "Cainã"], 0, "“E andou Enoque com Deus; e não se viu mais, porquanto Deus para si o tomou” (Gênesis 5.24). Hebreus 11.5 diz que foi trasladado pela fé. Judas 14 o chama de “o sétimo depois de Adão”."],
+      ["Na linhagem de Caim, quem se gabou de matar um homem e foi o primeiro polígamo citado?", ["Enoque", "Lameque", "Jabal", "Irade"], 1, "Lameque tomou duas mulheres, Ada e Zilá (Gênesis 4.19), e cantou a própria vingança (Gênesis 4.23-24). Na linhagem de Sete, ao contrário, “se começou a invocar o nome do SENHOR” (Gênesis 4.26)."],
+      ["Como se chama o capítulo de Gênesis que apresenta as nações descendentes de Sem, Cam e Jafé?", ["Gênesis 5", "Gênesis 10", "Gênesis 15", "Gênesis 49"], 1, "Gênesis 10 é chamado de Tábua das Nações. Termina dizendo: “destes foram divididas as nações na terra depois do dilúvio” (Gênesis 10.32). Paulo ecoa essa unidade em Atos 17.26."],
+      ["Sobre qual descendente de Sem a Bíblia diz que “em seus dias se repartiu a terra”?", ["Héber", "Pelegue", "Arfaxade", "Naor"], 1, "Gênesis 10.25. O nome Pelegue, no hebraico, está ligado à ideia de divisão. Muitos relacionam essa divisão à dispersão de Babel (Gênesis 11.8-9)."],
+      ["Qual é a linhagem descrita em Gênesis 11.10-26?", ["De Caim a Lameque", "De Sem a Abrão", "De Isaque a José", "De Judá a Davi"], 1, "Sem, Arfaxade, Salá, Héber, Pelegue, Reú, Serugue, Naor, Tera e Abrão. A genealogia leva da humanidade inteira à família escolhida para abençoar todas as famílias da terra (Gênesis 12.3)."],
+      ["Quantas pessoas da casa de Jacó entraram no Egito, segundo Gênesis 46.27?", ["Doze", "Quarenta", "Setenta", "Cento e vinte"], 2, "“Todas as almas da casa de Jacó, que vieram ao Egito, foram setenta” (Gênesis 46.27; Êxodo 1.5). Estêvão fala de setenta e cinco (Atos 7.14), seguindo a contagem da tradução grega, que inclui outros descendentes de José."],
+      ["Quantos príncipes, segundo as suas tribos, saíram de Ismael?", ["Sete", "Dez", "Doze", "Vinte"], 2, "Gênesis 25.16. Deus havia prometido a Abraão: “doze príncipes gerará, e dele farei uma grande nação” (Gênesis 17.20)."],
+      ["Qual capítulo de Gênesis registra a descendência de Esaú, que é Edom?", ["Gênesis 25", "Gênesis 32", "Gênesis 36", "Gênesis 50"], 2, "“Estas são as gerações de Esaú, que é Edom” (Gênesis 36.1). O capítulo mostra os reis de Edom “antes que reinasse rei algum sobre os filhos de Israel” (Gênesis 36.31)."],
+      ["Qual genealogia termina o livro de Rute?", ["De Abraão a Jacó", "De Perez a Davi", "De Levi a Arão", "De Salomão a Josias"], 1, "Perez, Hezrom, Rão, Aminadabe, Naassom, Salmom, Boaz, Obede, Jessé e Davi (Rute 4.18-22). A história de uma família de Belém termina apontando para o rei e, depois, para o Messias."],
+      ["Que livros do Antigo Testamento começam com nove capítulos de genealogias, de Adão até depois do exílio?", ["Reis", "Crônicas", "Esdras", "Neemias"], 1, "1 Crônicas 1 começa com “Adão, Sete, Enos” e os capítulos 1 a 9 percorrem as tribos até os que voltaram do cativeiro (1 Crônicas 9.1-2), dando destaque a Judá, a Davi e a Levi."],
+      ["Que homem, no meio das genealogias de Judá, fez uma oração pedindo que Deus alargasse os seus termos?", ["Jabez", "Otniel", "Calebe", "Hezrom"], 0, "“Jabez invocou o Deus de Israel… E Deus lhe concedeu o que lhe tinha pedido” (1 Crônicas 4.9-10). Uma oração registrada no meio de uma lista de nomes."],
+      ["O que aconteceu, no tempo de Esdras, com os sacerdotes que não acharam o seu registro genealógico?", ["Foram nomeados governadores", "Foram excluídos do sacerdócio como imundos", "Receberam terras", "Foram enviados à Babilônia"], 1, "“Estes buscaram o seu registro… e não se achou; pelo que foram excluídos do sacerdócio” (Esdras 2.62; Neemias 7.64). A genealogia garantia o direito ao serviço no templo."],
+      ["O que Números 1 e Números 26 registram?", ["As festas de Israel", "Dois recenseamentos das tribos de Israel", "As leis de pureza", "As viagens de Abraão"], 1, "O primeiro censo foi feito no deserto do Sinai (Números 1.1-3); o segundo, nas campinas de Moabe, com a nova geração (Números 26.1-4, 63-65)."],
+      ["Que personagem Hebreus descreve como “sem pai, sem mãe, sem genealogia”?", ["Enoque", "Melquisedeque", "Elias", "Jetro"], 1, "Hebreus 7.3. A Escritura não registra a sua genealogia, e o autor usa esse silêncio para mostrar Melquisedeque como figura do sacerdócio eterno de Cristo."],
+      ["O que Paulo diz a Timóteo sobre “fábulas ou genealogias intermináveis”?", ["Que devem ser decoradas", "Que não se deve dar ouvidos a elas, porque produzem questões", "Que são o centro do evangelho", "Que provam a salvação"], 1, "1 Timóteo 1.4; veja também Tito 3.9. O alerta não é contra as genealogias da Bíblia, mas contra especulações que desviam da fé e do amor (1 Timóteo 1.5)."]
+    ],
+    "Genealogias de Jesus": [
+      ["Como Mateus abre o seu Evangelho?", ["“No princípio era o Verbo”", "“Livro da geração de Jesus Cristo, Filho de Davi, Filho de Abraão”", "“Princípio do evangelho de Jesus Cristo”", "“Tendo, pois, muitos empreendido”"], 1, "Mateus 1.1. Davi aponta para o Rei prometido (2 Samuel 7.12-16); Abraão, para a bênção de todas as famílias da terra (Gênesis 12.3)."],
+      ["Em que direção corre a genealogia de Mateus?", ["De Jesus até Adão", "De Abraão até Jesus", "De Noé até Davi", "De Davi até Adão"], 1, "Mateus desce de Abraão a Jesus, usando “gerou” (Mateus 1.2-16). Lucas sobe de Jesus até Adão (Lucas 3.23-38)."],
+      ["Até quem a genealogia de Lucas recua?", ["Até Abraão", "Até Noé", "Até Adão, “filho de Deus”", "Até Davi"], 2, "Lucas termina: “Adão, de Deus” (Lucas 3.38). Ele mostra Jesus ligado a toda a humanidade, o que combina com o seu Evangelho dirigido a todos os povos (Lucas 2.32)."],
+      ["Em quantos grupos de catorze gerações Mateus organiza a sua genealogia?", ["Dois", "Três", "Quatro", "Sete"], 1, "“De Abraão até Davi, catorze gerações; e desde Davi até a deportação para a Babilônia, catorze gerações; e desde a deportação… até Cristo, catorze gerações” (Mateus 1.17)."],
+      ["Por qual filho de Davi passa a genealogia de Mateus, e por qual passa a de Lucas?", ["Ambas por Absalão", "Mateus por Salomão; Lucas por Natã", "Mateus por Natã; Lucas por Salomão", "Ambas por Salomão"], 1, "Mateus 1.6-7 segue a linha real de Salomão; Lucas 3.31 segue Natã, outro filho de Davi (2 Samuel 5.14)."],
+      ["Segundo Mateus e Lucas, quem é o pai de José?", ["Os dois dizem Heli", "Mateus diz Jacó; Lucas diz Heli", "Os dois dizem Jacó", "Mateus diz Heli; Lucas diz Jacó"], 1, "“Jacó gerou José” (Mateus 1.16); “José, filho de Heli” (Lucas 3.23). A diferença é uma das principais questões no estudo das duas genealogias."],
+      ["Como Mateus 1.16 indica que José não foi o pai biológico de Jesus?", ["Chama José de sacerdote", "Diz “José, marido de Maria, da qual nasceu Jesus”", "Omite o nome de José", "Diz que José era de Levi"], 1, "Em toda a lista o verbo é “gerou”; no fim, Mateus muda a forma: Jesus nasceu “de Maria”. No grego, a expressão “da qual” está no feminino, apontando só para Maria. Lucas diz: “como se cuidava, filho de José” (Lucas 3.23)."],
+      ["Quantas mulheres, além de Maria, Mateus inclui na genealogia de Jesus?", ["Nenhuma", "Duas", "Quatro", "Sete"], 2, "Tamar (Mateus 1.3), Raabe e Rute (Mateus 1.5) e a que foi mulher de Urias (Mateus 1.6). Não era comum incluir mulheres em listas de gerações: a genealogia já anuncia a graça."],
+      ["Que nomes aparecem nas duas genealogias, depois do exílio?", ["Salatiel e Zorobabel", "Ezequias e Josias", "Esdras e Neemias", "Jeconias e Joaquim"], 0, "Mateus 1.12 e Lucas 3.27 citam Salatiel e Zorobabel. Zorobabel liderou a volta do exílio e a reconstrução do templo (Esdras 3.8; Ageu 2.23)."],
+      ["Onde Lucas coloca a genealogia de Jesus?", ["No primeiro versículo do livro", "Depois do batismo de Jesus e antes da tentação", "No relato da crucificação", "Depois da ressurreição"], 1, "Logo após a voz do Pai, “Tu és o meu Filho amado” (Lucas 3.22), Lucas apresenta a genealogia (Lucas 3.23-38), e em seguida a tentação no deserto (Lucas 4.1-13)."],
+      ["De qual tribo Jesus procede, segundo Hebreus 7.14?", ["Levi", "Benjamim", "Judá", "Efraim"], 2, "“Visto ser manifesto que nosso Senhor procedeu de Judá” (Hebreus 7.14). Por isso o seu sacerdócio não é levítico, mas segundo a ordem de Melquisedeque."],
+      ["Qual Evangelho apresenta a origem eterna de Cristo em vez de uma lista de nomes?", ["Mateus", "Marcos", "Lucas", "João"], 3, "João começa antes da criação: “No princípio era o Verbo, e o Verbo estava com Deus, e o Verbo era Deus” (João 1.1). Marcos começa direto no ministério (Marcos 1.1)."]
+    ]
+  };
+  var GJ = {
+    id: "genealogia-jesus",
+    re: /genealogia de (Jesus|Mateus|Lucas)|gera[çc][ãa]o de Jesus Cristo|filho de Heli|grupos de catorze|Lucas 3\.(23|38)|Mateus 1\.(1|16|17)\b/i,
+    tit: "Por que Mateus e Lucas trazem genealogias diferentes?",
+    abre: ["Se Jesus não foi gerado por José, por que as genealogias passam por José?", "O pai de José era Jacó ou Heli?", "Por que Mateus desce de Abraão e Lucas sobe até Adão?"],
+    ctx: [
+      "Mateus abre o seu Evangelho com a genealogia: <em>“Livro da geração de Jesus Cristo, Filho de Davi, Filho de Abraão”</em> (Mateus 1.1). Ele escreve mostrando a judeus que Jesus é o herdeiro das promessas feitas a Abraão e a Davi. Por isso desce de Abraão até Jesus, pela linha real de Salomão, em três grupos de catorze gerações (Mateus 1.17).",
+      "Lucas coloca a genealogia depois do batismo, quando o Pai declara: <em>“Tu és o meu Filho amado”</em> (Lucas 3.22). Ele sobe de Jesus até <em>“Adão, de Deus”</em> (Lucas 3.38), passando por Natã, outro filho de Davi (Lucas 3.31). O Salvador de Lucas é o Filho do Homem ligado a toda a humanidade.",
+      "As duas listas concordam de Abraão a Davi, separam-se depois de Davi, encontram-se em Salatiel e Zorobabel e voltam a se separar até José. Há duas explicações principais entre os intérpretes fiéis. A primeira: Mateus traz a linhagem legal e real de José, e Lucas, a linhagem de Maria, sendo José chamado “de Heli” como genro. A segunda: as duas listas são de José, e a diferença se explica pela lei do levirato, em que um irmão gerava descendência em nome do irmão falecido (Deuteronômio 25.5-6). As duas leituras confessam o mesmo: Jesus é, legalmente, herdeiro do trono de Davi e, segundo a carne, descendente de Davi (Romanos 1.3)."
+    ],
+    pal: [
+      "A expressão “livro da geração”, em Mateus 1.1, no grego, é a mesma usada na tradução grega do Antigo Testamento em Gênesis 2.4 e 5.1. Mateus começa como Gênesis começa: com ele, Deus inicia uma nova história a partir de Cristo.",
+      "Em Mateus 1.16, a forma “da qual”, no grego, está no feminino. Depois de repetir “gerou” dezenas de vezes, Mateus muda a construção para mostrar que Jesus nasceu de Maria, sem que José o tivesse gerado. Lucas diz o mesmo de outro modo: <em>“sendo, como se cuidava, filho de José”</em> (Lucas 3.23)."
+    ],
+    quadro: [["βίβλος γενέσεως", "biblos geneseos", "livro da geração, da origem; registro de descendência", "Mateus 1.1; Gênesis 2.4 e 5.1 na tradução grega"], ["תּוֹלְדֹת", "toledot", "gerações; descendência; história de uma família", "Gênesis 2.4; 5.1; 6.9; 10.1; 11.10; 11.27; 25.12; 25.19; 36.1; 37.2"]],
+    qsent: "Em Mateus 1.1, Jesus é apresentado como o começo de uma nova história, herdeiro de Abraão e de Davi.",
+    par: ["Mateus 1.1-17", "Lucas 3.23-38", [
+      ["Mateus 1.1", "Começa com Jesus, Filho de Davi, Filho de Abraão.", "Lucas 3.23", "Começa com Jesus, “como se cuidava, filho de José”."],
+      ["Mateus 1.2", "Desce de Abraão até Jesus.", "Lucas 3.38", "Sobe de Jesus até Adão, “de Deus”."],
+      ["Mateus 1.6-7", "Passa por Salomão, a linha dos reis.", "Lucas 3.31", "Passa por Natã, outro filho de Davi."],
+      ["Mateus 1.16", "“Jacó gerou José.”", "Lucas 3.23", "“José, filho de Heli.”"],
+      ["Mateus 1.12", "Salatiel e Zorobabel.", "Lucas 3.27", "Salatiel e Zorobabel."],
+      ["Mateus 1.3-6", "Inclui Tamar, Raabe, Rute e a mulher de Urias.", "Lucas 3.23-38", "Não cita mulheres."],
+      ["Mateus 1.17", "Organizada em três grupos de catorze.", "Lucas 3.23-38", "Lista contínua, sem grupos."],
+      ["Mateus 1.11-12", "Cita Jeconias, de quem Jeremias disse que nenhum descendente prosperaria no trono.", "Jeremias 22.30", "A maldição sobre Jeconias: a promessa real continua por um caminho que Deus mesmo providencia."],
+      ["Mateus 1.18", "A genealogia leva ao nascimento virginal.", "Lucas 3.22", "A genealogia vem depois da voz do Pai no batismo."],
+      ["Gálatas 3.16", "A descendência de Abraão “que é Cristo”.", "Gênesis 3.15", "A semente da mulher prometida desde o Éden."]
+    ]],
+    voz: ["Júlio Africano, escritor cristão do século 3, explicou a diferença pela lei do levirato numa carta a Aristides. A explicação foi preservada por Eusébio de Cesareia na <b>História Eclesiástica</b>, livro 1, capítulo 7.", "A leitura de que Lucas traz a linhagem de Maria tornou-se comum entre intérpretes protestantes a partir dos séculos 16 e 17 e é adotada por muitos comentaristas evangélicos."],
+    deg: [
+      ["Deus cumpre o que promete", "Cada nome da lista é uma geração em que a promessa parecia demorar. Ela não falhou: “vindo, porém, a plenitude dos tempos, Deus enviou seu Filho” (Gálatas 4.4)."],
+      ["A graça entra na história da família", "Tamar, Raabe, Rute e a mulher de Urias lembram pecado, estrangeirismo e quedas. Deus não apagou essas histórias: escreveu a redenção dentro delas."],
+      ["O que importa é estar em Cristo", "Os sacerdotes sem registro foram excluídos (Esdras 2.62). Na fé cristã, o registro que salva é ter o nome escrito no livro da vida (Apocalipse 21.27)."]
+    ],
+    prov: ["Se José não gerou Jesus, como Jesus é herdeiro legal do trono de Davi?", "Por que Mateus omite alguns reis entre Jorão e Uzias (Mateus 1.8)?", "O que significa Lucas terminar com “Adão, de Deus”?"],
+    tranca: ["As duas explicações avaliadas versículo por versículo", "A maldição de Jeconias e o direito ao trono", "Os catorze de Mateus e as omissões propositais", "Avaliação com questões de A a E"]
+  };
+  try {
+    if (window.ETU_APROF) window.ETU_APROF.unshift(GJ);
+    if (typeof ETU_DESAFIO === "object") {
+      var v = {};
+      Object.keys(ETU_DESAFIO).forEach(function(k) {
+        v[k] = ETU_DESAFIO[k];
+        delete ETU_DESAFIO[k];
+      });
+      var pos = "Mulheres estéreis da Bíblia", foi = false;
+      Object.keys(v).forEach(function(k) {
+        ETU_DESAFIO[k] = v[k];
+        if (k === pos) {
+          Object.keys(G).forEach(function(n) {
+            ETU_DESAFIO[n] = G[n];
+          });
+          foi = true;
+        }
+      });
+      if (!foi) Object.keys(G).forEach(function(n) {
+        ETU_DESAFIO[n] = G[n];
+      });
+    }
+  } catch (e) {
+  }
 })();
