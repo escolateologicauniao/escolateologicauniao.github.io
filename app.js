@@ -5806,7 +5806,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 70 · 03/12/2026";
+  var VERSAO = "Versão 71 · 03/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -9644,6 +9644,57 @@ Object.assign(window.ETU_CAPITULOS, { "Gênesis 2": [["O que Deus fez no sétimo
       return "<li>" + e(x) + "</li>";
     }).join("") + '</ul><div class="acts">' + (logado ? '<a class="btn btn-gold" href="#aluno">Continuar nos meus cursos</a>' : '<a class="btn btn-gold" href="#matricula">Quero me matricular</a>') + '<a class="btn btn-line" style="color:#F7EFD9;border-color:#E2C47A" href="#cursos">Conhecer os cursos</a></div></div><div class="acts" style="margin-top:14px"><button type="button" class="btn btn-gold apf-prox">Próxima pergunta</button></div></div></section>';
   }
+  var RX = null;
+  function refs(t) {
+    var L = window.etuLivros || [];
+    if (!L.length) return [];
+    if (!RX) {
+      var ns = L.map(function(l) {
+        return l.n;
+      }).sort(function(a, b) {
+        return b.length - a.length;
+      }).map(function(n) {
+        return n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      });
+      RX = new RegExp("(" + ns.join("|") + ")\\s+(\\d+)(?:\\.(\\d+)(?:-(\\d+))?)?", "g");
+    }
+    var out = [], m, vis = {};
+    RX.lastIndex = 0;
+    while (m = RX.exec(t)) {
+      var lv = null;
+      for (var i = 0; i < L.length; i++) if (L[i].n === m[1]) {
+        lv = L[i];
+        break;
+      }
+      if (!lv || +m[2] > lv.c) continue;
+      var k = m[0];
+      if (vis[k]) continue;
+      vis[k] = 1;
+      out.push({ lv, cap: +m[2], txt: k });
+    }
+    return out;
+  }
+  var DIV2 = { "Pentateuco": "os cinco livros da Lei, escritos por Moisés, que contam as origens e a formação de Israel", "Históricos": "a história de Israel desde a conquista de Canaã até a volta do exílio", "Poéticos": "a poesia e a sabedoria de Israel: oração, louvor e conselho para a vida", "Profetas Maiores": "as grandes mensagens proféticas de juízo, consolo e esperança messiânica", "Profetas Menores": "doze profetas que chamaram Israel e as nações ao arrependimento", "Evangelhos": "a vida, a morte e a ressurreição de Jesus Cristo", "Histórico do Novo Testamento": "o nascimento e a expansão da Igreja pelo poder do Espírito Santo", "Cartas de Paulo": "o ensino do apóstolo Paulo às igrejas e aos seus cooperadores", "Cartas Gerais": "o ensino dos apóstolos e dos irmãos do Senhor a toda a Igreja", "Profético do Novo Testamento": "a revelação de Jesus Cristo e a consumação do plano de Deus" };
+  function geral(q) {
+    var t = (q.p || "") + " " + (q.e || ""), R = refs(t), logado = false;
+    try {
+      logado = !!(typeof S !== "undefined" && S.user);
+    } catch (x) {
+    }
+    var h = CSS + '<section class="apf" aria-label="Estudo aprofundado"><div class="apf-hd"><small>IR MAIS FUNDO NA PALAVRA</small><h4>' + e(q.p) + '</h4></div><div class="apf-bd">';
+    if (R.length) {
+      var p = R[0].lv;
+      h += "<h5>O livro no seu contexto</h5><p><b>" + e(p.n) + "</b> pertence " + (p.t === "AT" ? "ao Antigo Testamento" : "ao Novo Testamento") + ", no grupo " + e(p.g) + (DIV2[p.g] ? ": " + e(DIV2[p.g]) : "") + ". Autoria tradicional: " + e(p.a) + ". São " + p.c + " capítulo" + (p.c > 1 ? "s" : "") + ", e o grande tema do livro é " + e(p.tema) + ".</p>";
+      if (p.v) h += "<p>Um versículo que resume o livro: <em>“" + e(p.v[1]) + "”</em> (" + e(p.v[0]) + ").</p>";
+      h += "<p>Toda resposta bíblica precisa ser lida dentro do seu capítulo e do argumento do livro inteiro. Um versículo isolado pode ser mal entendido; o mesmo versículo, lido no seu contexto, revela o que o autor realmente quis dizer.</p>";
+      h += '<h5>Os textos desta resposta</h5><div class="apf-par" style="grid-template-columns:1fr">' + R.slice(0, 8).map(function(r) {
+        return '<div class="c"><b>' + e(r.txt) + "</b>" + e(r.lv.n) + ", capítulo " + r.cap + ': leia o capítulo inteiro, observe quem fala, para quem fala e por quê. <button type="button" class="btn btn-line btn-sm" style="margin-top:6px" data-apcap="' + r.lv.i + "|" + r.cap + '">Perguntas de ' + e(r.lv.n) + " " + r.cap + ", versículo por versículo</button></div>";
+      }).join("") + "</div>";
+    }
+    h += '<h5>Para pensar antes de seguir</h5><ul class="apf-q"><li>O que esta verdade revela sobre Deus?</li><li>Que erro ela corrige, na Igreja ou no meu próprio coração?</li><li>Como ela deve mudar a minha conduta ainda esta semana?</li></ul>';
+    h += '<div class="apf-lock"><img src="brasao-redondo.webp" alt="" style="width:58px;height:58px"><h5>O estudo continua na Escola Teológica União</h5><p style="color:#E8DFC8">O contexto completo, a palavra no hebraico e no grego, os textos paralelos de Gênesis a Apocalipse e a aplicação para o púlpito estão nas apostilas dos cursos, com avaliação e certificado.</p><ul><li>Contexto histórico e literário completo</li><li>A palavra no original e os textos onde ela aparece</li><li>Paralelo entre o Antigo e o Novo Testamento</li><li>Esboço para pregar e ensinar</li></ul><div class="acts">' + (logado ? '<a class="btn btn-gold" href="#aluno">Continuar nos meus cursos</a>' : '<a class="btn btn-gold" href="#matricula">Quero me matricular</a>') + '<a class="btn btn-line" style="color:#F7EFD9;border-color:#E2C47A" href="#cursos">Conhecer os cursos</a></div></div><div class="acts" style="margin-top:14px"><button type="button" class="btn btn-gold apf-prox">Próxima pergunta</button></div></div></section>';
+    return h;
+  }
   window.ETU_APROF = A;
   window.etuAprof = function(q, box, prox) {
     try {
@@ -9654,10 +9705,20 @@ Object.assign(window.ETU_CAPITULOS, { "Gênesis 2": [["O que Deus fez no sétimo
           break;
         }
       }
-      if (!a || !box) return;
+      if (!box) return;
       var d = document.createElement("div");
-      d.innerHTML = html(a);
+      d.innerHTML = a ? html(a) : geral(q);
+      if (!d.innerHTML) return;
       box.appendChild(d);
+      var lk = d.querySelectorAll("[data-apcap]");
+      for (var j = 0; j < lk.length; j++) {
+        lk[j].onclick = function() {
+          try {
+            etuRodada("LIVRO|" + this.getAttribute("data-apcap"));
+          } catch (x) {
+          }
+        };
+      }
       var b = d.querySelector(".apf-prox");
       if (b) b.onclick = prox;
     } catch (err) {
