@@ -1669,6 +1669,7 @@ async function route() {
   }
   if (view === "videoaulas") renderVideoaulas();
   if (view === "estudos") renderEstudos();
+  if (view === "loja") etuLoja();
   if (view === "verificar") drawVerificar();
   if (view === "validar") drawValidar();
   if (view === "idioma") drawIdioma();
@@ -2201,6 +2202,10 @@ async function renderAdmin() {
     await etuPainelNumeros(alunos, pendPag);
   } catch (e) {
     $("#stats").innerHTML = `<div><b>${alunos.length}</b><span>Alunos inscritos</span></div><div><b>${ativos}</b><span>Com acesso liberado</span></div>`;
+  }
+  try {
+    etuDashDirecao(alunos);
+  } catch (e) {
   }
   try {
     etuMensalidades();
@@ -5806,7 +5811,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 74 · 03/12/2026";
+  var VERSAO = "Versão 76 · 03/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10147,6 +10152,294 @@ Object.assign(window.ETU_CAPITULOS, { "Gênesis 2": [["O que Deus fez no sétimo
         ETU_DESAFIO[n] = N[n];
       });
     }
+  } catch (e) {
+  }
+})();
+function etuDashDirecao(alunos) {
+  try {
+    const host = document.querySelector('[data-view="admin"] .qa-t');
+    if (!host) return;
+    let box = document.getElementById("etuDash");
+    if (!box) {
+      box = document.createElement("section");
+      box.id = "etuDash";
+      host.parentNode.insertBefore(box, host);
+    }
+    const pags = S.pags || [], prog = S.allProg || [], mes = (/* @__PURE__ */ new Date()).toISOString().slice(0, 7);
+    const ativos = alunos.filter((a) => !a.bloqueado && a.matriculas.some(isActive));
+    const novosMes = alunos.filter((a) => String(a.criado_em || "").startsWith(mes)).length;
+    const cursosAtivos = CURSOS.filter((c) => c.ativo !== false).length;
+    const materiais = (S.aulas || []).filter((a) => a.pdf_url).length + (S.estudos || []).filter((e) => e.ativo !== false && e.pdf_url).length;
+    const recMes = pags.filter((c) => c.status === "confirmado" && String(c.criado_em || "").startsWith(mes)).reduce((t, c) => t + (typeof numBR === "function" ? numBR(c.valor) : +c.valor || 0), 0);
+    const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+    let somaP = 0, nP = 0, concl = 0, mats = 0;
+    alunos.forEach((a) => a.matriculas.filter(isActive).forEach((m) => {
+      const l = lessonsOf(m.curso_id);
+      if (!l.length) return;
+      mats++;
+      const d = l.filter((x) => prog.some((p) => p.user_id === a.id && p.aula_id === x.id)).length;
+      somaP += d / l.length;
+      nP++;
+      if (d === l.length) concl++;
+    }));
+    const conf = pags.filter((c) => c.status === "confirmado").length, decid = pags.filter((c) => c.status !== "pendente").length;
+    const barras = [["Alunos com acesso liberado", pct(ativos.length, alunos.length), "#1F7A4D"], ["Progresso médio nas aulas", nP ? Math.round(somaP * 100 / nP) : 0, "#1E4FA3"], ["Matrículas concluídas", pct(concl, mats), "#C9A24A"], ["Pix confirmados", pct(conf, decid || pags.length), "#7A1F2B"]];
+    const ms = [];
+    const d0 = /* @__PURE__ */ new Date();
+    d0.setDate(1);
+    for (let k = 5; k >= 0; k--) {
+      const d = new Date(d0.getFullYear(), d0.getMonth() - k, 1);
+      ms.push(d.toISOString().slice(0, 7));
+    }
+    const NM = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    const vals = ms.map((m) => alunos.filter((a) => String(a.criado_em || "").startsWith(m)).length), mx = Math.max(1, ...vals);
+    const W = 320, H = 150, px = (i) => 18 + i * (W - 36) / 5, py = (v) => H - 28 - v * (H - 52) / mx;
+    const pts = vals.map((v, i) => px(i) + "," + py(v)).join(" ");
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Novos alunos por mês nos últimos seis meses" style="width:100%;height:auto">
+      ${[0, 1, 2, 3].map((g) => `<line x1="12" x2="${W - 8}" y1="${24 + g * (H - 52) / 3}" y2="${24 + g * (H - 52) / 3}" stroke="#E7DCC0" stroke-width="1"/>`).join("")}
+      <polygon points="${px(0)},${H - 28} ${pts} ${px(5)},${H - 28}" fill="rgba(31,122,77,.14)"/>
+      <polyline points="${pts}" fill="none" stroke="#1F7A4D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      ${vals.map((v, i) => `<circle cx="${px(i)}" cy="${py(v)}" r="4.5" fill="#fff" stroke="#1F7A4D" stroke-width="2.5"/><text x="${px(i)}" y="${py(v) - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1E3D">${v}</text><text x="${px(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#6B6150">${NM[+ms[i].slice(5) - 1]}</text>`).join("")}</svg>`;
+    const ind = (ic, v, t, sub, ir) => `<button type="button" class="ed-ind" ${ir ? `data-ed-ir="${ir}"` : ""}><span class="ed-ic">${ic}</span><span class="ed-t">${t}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
+    const dep = (ic, t, sub, ir, em) => `<button type="button" class="ed-dep" data-ed-ir="${ir}"><span class="ed-ic">${ic}</span><b>${t}</b><small>${sub}</small>${em ? "<i>em preparação</i>" : ""}</button>`;
+    box.innerHTML = `<style>
+#etuDash{margin:4px 0 22px}
+#etuDash .ed-h{font-family:'Cinzel',serif;font-size:13px;letter-spacing:.16em;color:#7A1F2B;font-weight:700;margin:18px 0 10px}
+#etuDash .ed-inds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+#etuDash .ed-ind{text-align:left;background:#fff;border:1px solid #E1D4B2;border-radius:14px;padding:12px 14px;font:inherit;color:#0F1E3D;cursor:pointer;box-shadow:0 2px 8px rgba(15,30,61,.06)}
+#etuDash .ed-ind[disabled],#etuDash .ed-ind:not([data-ed-ir]){cursor:default}
+#etuDash .ed-ic{display:inline-flex;width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;background:#F4ECD8;font-size:18px;margin-bottom:6px}
+#etuDash .ed-t{display:block;font-size:14px;color:#5A5040}
+#etuDash .ed-ind b{display:block;font-size:26px;line-height:1.15;color:#0F1E3D}
+#etuDash .ed-ind small{display:block;font-size:13px;color:#1F7A4D;font-weight:700}
+#etuDash .ed-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:760px){#etuDash .ed-row{grid-template-columns:1fr}#etuDash .ed-bar{grid-template-columns:1fr;gap:4px}}
+#etuDash .ed-card{background:#fff;border:1px solid #E1D4B2;border-radius:14px;padding:14px 16px}
+#etuDash .ed-card h4{margin:0 0 10px;font-size:16px;color:#0F1E3D}
+#etuDash .ed-bar{display:grid;grid-template-columns:1fr 46%;gap:8px;align-items:center;margin:9px 0;font-size:14.5px}
+#etuDash .ed-bar i{display:block;height:12px;background:#EFE7D3;border-radius:99px;overflow:hidden;position:relative}
+#etuDash .ed-bar i em{position:absolute;inset:0 auto 0 0;border-radius:99px}
+#etuDash .ed-bar span b{float:right;color:#0F1E3D}
+#etuDash .ed-deps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}@media(max-width:760px){#etuDash .ed-deps{grid-template-columns:repeat(2,1fr)}}
+#etuDash .ed-dep{position:relative;text-align:center;background:linear-gradient(160deg,#FFFDF6,#F6EEDA);border:1px solid #E1D4B2;border-radius:14px;padding:14px 10px;font:inherit;color:#0F1E3D;cursor:pointer}
+#etuDash .ed-dep b{display:block;font-size:15.5px}
+#etuDash .ed-dep small{display:block;font-size:13px;color:#6B6150;margin-top:2px}
+#etuDash .ed-dep i{position:absolute;top:6px;right:8px;font-size:11px;font-style:normal;color:#7A1F2B;font-weight:700}
+#etuDash .ed-dep .ed-ic{margin:0 auto 6px;display:flex}
+body.night #etuDash .ed-ind,body.night #etuDash .ed-card,body.night #etuDash .ed-dep{background:#16224a;border-color:#2a3a66;color:#E8E2D0}
+body.night #etuDash .ed-ind b,body.night #etuDash .ed-card h4,body.night #etuDash .ed-bar span b{color:#F3E7C4}
+</style>
+<div class="ed-h">VISÃO GERAL DA ESCOLA</div>
+<div class="ed-inds">
+ ${ind("👥", ativos.length, "Alunos ativos", alunos.length + " inscritos no total", "alunos")}
+ ${ind("🆕", novosMes, "Novos alunos no mês", "", "alunos")}
+ ${ind("💰", typeof brl === "function" ? brl(recMes) : "R$ " + recMes.toFixed(2), "Pix confirmados no mês", "", "pagamentos")}
+ ${ind("🎓", cursosAtivos, "Cursos", "Básico, Médio, Avançado e extras", "cursos")}
+ ${ind("📚", materiais, "Materiais", "apostilas e estudos com PDF", "aulas")}
+</div>
+<div class="ed-row">
+ <div class="ed-card"><h4>Desempenho da escola</h4>${barras.map((b) => `<div class="ed-bar"><span>${b[0]} <b>${b[1]}%</b></span><i><em style="width:${b[1]}%;background:${b[2]}"></em></i></div>`).join("")}</div>
+ <div class="ed-card"><h4>Novos alunos por mês</h4>${svg}</div>
+</div>
+<div class="ed-h">DEPARTAMENTOS</div>
+<div class="ed-deps">
+ ${dep("🗂️", "Secretaria", "alunos, matrículas e carteirinhas", "alunos")}
+ ${dep("💳", "Financeiro", "pagamentos e caixa", "pagamentos")}
+ ${dep("📖", "Acadêmico", "cursos, aulas e provas", "aulas")}
+ ${dep("📣", "Comunicação", "mural, avisos e vídeos", "mural")}
+ ${dep("💬", "Atendimento", "pedidos de ajuda dos alunos", "atendimentos")}
+ ${dep("📊", "Contabilidade", "entradas, saídas e relatórios", "contab")}
+ ${dep("🛒", "Loja ETU", "apostilas e livros avulsos", "loja")}
+ ${dep("🤝", "Equipe e acessos", "colaboradores e permissões", "config", 1)}
+</div>`;
+    box.querySelectorAll("[data-ed-ir]").forEach((b) => b.onclick = () => {
+      if (b.dataset.edIr === "loja") {
+        location.hash = "loja";
+        return;
+      }
+      const t = document.querySelector('.tabs button[data-tab="' + b.dataset.edIr + '"]');
+      if (t) {
+        t.click();
+        t.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+  } catch (e) {
+    try {
+      console.warn("painel", e);
+    } catch (x) {
+    }
+  }
+}
+var ETU_PRECOS = { basico: 40 };
+function etuCarrinho() {
+  return etuLS("etu_carrinho", []);
+}
+function etuCarrinhoSalva(c) {
+  etuLSs("etu_carrinho", c);
+  etuCarrinhoBadge();
+}
+function etuCarrinhoBadge() {
+  try {
+    const n = etuCarrinho().length;
+    document.querySelectorAll(".lj-badge").forEach((b) => {
+      b.textContent = n;
+      b.style.display = n ? "" : "none";
+    });
+  } catch (e) {
+  }
+}
+function etuProdutos() {
+  const lista = [], vis = {};
+  CURSOS.filter((c) => c.ativo !== false).sort((a, b) => (a.ordem || 0) - (b.ordem || 0)).forEach((c) => {
+    lessonsOf(c.id).forEach((a) => {
+      const disc = (a.modulo || "").trim();
+      if (!disc) return;
+      const k = c.id + "|" + disc;
+      if (vis[k]) {
+        vis[k].aulas++;
+        if (a.apostila_amostra || a.previa) vis[k].amostra = vis[k].amostra || a.id;
+        return;
+      }
+      const p = { id: k, curso: c.id, cursoT: c.titulo, nivel: c.nivel || 0, cat: c.cat || "Curso extra", disc, ordem: a.disc_ordem || 1, aulas: 1, preco: ETU_PRECOS[c.id] || null, amostra: a.apostila_amostra || a.previa ? a.id : null };
+      vis[k] = p;
+      lista.push(p);
+    });
+  });
+  return lista;
+}
+function etuLoja() {
+  const r = document.getElementById("lojaBox");
+  if (!r) return;
+  if (window.ETU_LOJA) {
+    r.innerHTML = '<div class="loja-aviso"><b>A Loja ETU está no site da escola.</b><p>Neste aplicativo você estuda. Para adquirir apostilas avulsas, acesse o site da Escola Teológica União pelo navegador.</p></div>';
+    return;
+  }
+  const P = etuProdutos(), car = etuCarrinho(), noCar = (id) => car.some((x) => x.id === id);
+  const brl2 = (v) => typeof brl === "function" ? brl(v) : "R$ " + (+v).toFixed(2).replace(".", ",");
+  const grupos = [["basico", "Curso Básico de Teologia"], ["medio", "Curso Médio de Teologia"], ["avancado", "Curso Avançado de Teologia"]];
+  const extras = P.filter((p) => !["basico", "medio", "avancado"].includes(p.curso));
+  const fundo = (p) => p.curso === "basico" ? "linear-gradient(160deg,#1E3463,#0F1E3D)" : p.curso === "medio" ? "linear-gradient(160deg,#8E2A3B,#4A1019)" : p.curso === "avancado" ? "linear-gradient(160deg,#235A42,#0F2A20)" : "linear-gradient(160deg,#6E5418,#2E230A)";
+  const card = (p) => `<article class="lj-card"><div class="lj-capa" style="background:${fundo(p)}"><span class="lj-niv">${esc(p.cat)}</span><img src="brasao-redondo.webp" alt=""><b>${esc(p.disc)}</b><em>APOSTILA · ${esc(p.cursoT.replace(" de Teologia", "").toUpperCase())}</em></div>
+    <div class="lj-bd"><small>Apostila em PDF · ${esc(p.cursoT.replace(" de Teologia", ""))}</small><h4>${esc(p.disc)}</h4>
+    <div class="lj-pr">${p.preco ? brl2(p.preco) : '<span class="lj-breve">Preço em breve</span>'}</div>
+    <div class="lj-acts">${p.preco ? `<button type="button" class="btn ${noCar(p.id) ? "btn-line" : "btn-gold"} btn-sm" data-lj-add="${esc(p.id)}">${noCar(p.id) ? "✓ No carrinho" : "Comprar"}</button>` : `<a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.WHATSAPP_LINK}?text=${encodeURIComponent("Olá! Tenho interesse na apostila “" + p.disc + "” (" + p.cursoT + "). Pode me avisar quando estiver disponível?")}">Avise-me</a>`}
+    ${p.amostra ? `<a class="btn btn-line btn-sm" href="#curso-${esc(p.curso)}">Ler amostra</a>` : ""}</div></div></article>`;
+  const sec = (t, l) => l.length ? `<h3 class="lj-sec">${esc(t)}</h3><div class="lj-grid">${l.sort((a, b) => a.ordem - b.ordem).map(card).join("")}</div>` : "";
+  const total = car.reduce((t, x) => t + (+x.preco || 0), 0);
+  r.innerHTML = `<style>
+#lojaBox .lj-top{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
+@media(max-width:860px){#lojaBox .lj-top{grid-template-columns:1fr}}
+#lojaBox .lj-info{background:linear-gradient(135deg,#0F1E3D,#1E3463);color:#F7EFD9;border:1.5px solid #C9A24A;border-radius:16px;padding:18px 20px}
+#lojaBox .lj-info h3{color:#E2C47A;margin:0 0 8px;font-size:20px}
+#lojaBox .lj-info p{margin:0 0 8px;color:#E8DFC8;font-size:16px}
+#lojaBox .lj-info .lj-obs{background:rgba(226,196,122,.12);border:1px dashed rgba(226,196,122,.6);border-radius:10px;padding:10px 12px;font-size:15px}
+#lojaBox .lj-passos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+@media(max-width:560px){#lojaBox .lj-passos{grid-template-columns:repeat(2,1fr)}}
+#lojaBox .lj-passos div{background:#FFFDF6;color:#0F1E3D;border-radius:12px;padding:10px 8px;text-align:center;font-size:14px;line-height:1.35}
+#lojaBox .lj-passos b{display:flex;width:30px;height:30px;margin:0 auto 4px;border-radius:50%;background:#C9A24A;color:#0F1E3D;align-items:center;justify-content:center}
+#lojaBox .lj-cart{background:#fff;border:1.5px solid #C9A24A;border-radius:16px;padding:16px;position:sticky;top:90px}
+#lojaBox .lj-cart h3{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}
+#lojaBox .lj-it{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #EFE6CF;font-size:15px}
+#lojaBox .lj-it b{color:#7A1F2B}
+#lojaBox .lj-it button{border:1px solid #D9C48E;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer}
+#lojaBox .lj-tot{display:flex;justify-content:space-between;font-size:19px;font-weight:800;margin:12px 0;color:#0F1E3D}
+#lojaBox .lj-sec{font-family:'Cinzel',serif;color:#7A1F2B;letter-spacing:.06em;font-size:18px;margin:26px 0 10px}
+#lojaBox .lj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+#lojaBox .lj-card{background:#fff;border:1px solid #E1D4B2;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 10px rgba(15,30,61,.07)}
+#lojaBox .lj-capa{position:relative;height:200px;color:#fff;padding:40px 14px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;border-bottom:3px solid #C9A24A;box-shadow:inset 0 0 0 6px rgba(201,162,74,.35),inset 0 0 0 7px rgba(201,162,74,.8)}#lojaBox .lj-capa em{font-style:normal;font-size:11px;letter-spacing:.14em;color:#E2C47A}
+#lojaBox .lj-capa b{font-family:'Cinzel',serif;font-size:17px;line-height:1.2;color:#F3DFA6;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#lojaBox .lj-capa img{width:58px;height:58px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+#lojaBox .lj-niv{position:absolute;top:12px;left:12px;background:rgba(15,30,61,.85);border:1px solid #C9A24A;color:#E2C47A;border-radius:99px;padding:3px 10px;font-size:12px;letter-spacing:.06em}
+#lojaBox .lj-bd{padding:12px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+#lojaBox .lj-bd small{color:#6B6150;font-size:13px}
+#lojaBox .lj-bd h4{margin:0;font-size:16.5px;color:#0F1E3D}
+#lojaBox .lj-pr{font-size:21px;font-weight:800;color:#7A1F2B;margin:4px 0}
+#lojaBox .lj-breve{font-size:15px;color:#6B6150;font-weight:600}
+#lojaBox .lj-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+#lojaBox .lj-pix{margin-top:12px;background:#F7F1E3;border:1px solid #D9C48E;border-radius:12px;padding:12px;font-size:15px}
+body.night #lojaBox .lj-card,body.night #lojaBox .lj-cart{background:#16224a;border-color:#2a3a66;color:#E8E2D0}
+body.night #lojaBox .lj-bd h4,body.night #lojaBox .lj-tot{color:#F3E7C4}
+</style>
+<div class="lj-top">
+ <div class="lj-info"><h3>Apostilas avulsas da Escola Teológica União</h3>
+  <p>Quem não deseja fazer o curso completo pode adquirir as apostilas individualmente, para estudo pessoal, ensino na igreja ou preparação de pregações. Cada apostila corresponde a uma disciplina do Curso Básico, Médio ou Avançado, ou a um tema especial.</p>
+  <p class="lj-obs"><b>Importante:</b> a compra de apostilas não inclui matrícula, avaliações, acompanhamento nem certificado. A Escola Teológica União não vende certificados: eles são emitidos somente para alunos matriculados que concluem o curso. Quem deseja a formação completa faz a <a href="#matricula" style="color:#E2C47A">matrícula</a>.</p>
+  <div class="lj-passos"><div><b>1</b>Escolha a apostila</div><div><b>2</b>Pague com Pix</div><div><b>3</b>Envie o comprovante</div><div><b>4</b>Receba e estude</div></div>
+ </div>
+ <aside class="lj-cart" aria-label="Carrinho"><h3>🛒 Seu carrinho <span class="lj-badge" style="background:#7A1F2B;color:#fff;border-radius:99px;padding:0 8px;font-size:14px"></span></h3>
+  ${car.length ? car.map((x) => `<div class="lj-it"><span>${esc(x.disc)}<br><small style="color:#6B6150">${esc((x.cursoT || "").replace(" de Teologia", ""))}</small></span><b>${brl2(x.preco)}</b><button type="button" aria-label="Retirar" data-lj-rm="${esc(x.id)}">✕</button></div>`).join("") + `<div class="lj-tot"><span>Total</span><span>${brl2(total)}</span></div><button type="button" class="btn btn-gold" style="width:100%" id="ljFim">Finalizar compra</button><div id="ljPix"></div>` : '<p style="margin:0;color:#6B6150">Seu carrinho está vazio. Escolha uma apostila abaixo.</p>'}
+ </aside>
+</div>
+${grupos.map((g) => sec(g[1], P.filter((p) => p.curso === g[0]))).join("")}
+${sec("Temas especiais e cursos extras", extras)}
+${P.length ? "" : '<div class="panel"><p style="margin:0">As apostilas da loja aparecem aqui assim que forem publicadas nos cursos.</p></div>'}`;
+  r.querySelectorAll("[data-lj-add]").forEach((b) => b.onclick = () => {
+    const c = etuCarrinho();
+    if (!c.some((x) => x.id === b.dataset.ljAdd)) {
+      const p = P.find((x) => x.id === b.dataset.ljAdd);
+      if (p) c.push({ id: p.id, disc: p.disc, cursoT: p.cursoT, preco: p.preco });
+    }
+    etuCarrinhoSalva(c);
+    try {
+      etuSom && etuSom("clique");
+    } catch (e) {
+    }
+    etuLoja();
+  });
+  r.querySelectorAll("[data-lj-rm]").forEach((b) => b.onclick = () => {
+    etuCarrinhoSalva(etuCarrinho().filter((x) => x.id !== b.dataset.ljRm));
+    etuLoja();
+  });
+  const f = document.getElementById("ljFim");
+  if (f) f.onclick = () => {
+    const nome = S.profile && S.profile.nome || "";
+    const msg = "Olá! Quero adquirir as apostilas avulsas da Loja ETU:\n" + car.map((x) => "• " + x.disc + " (" + (x.cursoT || "") + ") — " + brl2(x.preco)).join("\n") + "\nTotal: " + brl2(total) + (nome ? "\nNome: " + nome : "") + "\nSegue o comprovante do Pix.";
+    document.getElementById("ljPix").innerHTML = `<div class="lj-pix"><b>Pagamento por Pix</b><p style="margin:6px 0">Valor: <b>${brl2(total)}</b><br>Chave Pix (telefone): <b>${esc(CONFIG.PIX_CHAVE)}</b></p><div class="acts" style="margin:8px 0 0"><button type="button" class="btn btn-line btn-sm" id="ljCop">Copiar chave Pix</button><a class="btn btn-gold btn-sm" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.WHATSAPP_LINK}?text=${encodeURIComponent(msg)}">Enviar pedido e comprovante</a></div><p style="margin:8px 0 0;font-size:14px;color:#6B6150">Depois de conferir o pagamento, a Direção envia as apostilas. Confira sempre a chave na página “Canais oficiais”.</p></div>`;
+    const cp = document.getElementById("ljCop");
+    if (cp) cp.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(CONFIG.PIX_COPIAR);
+        cp.textContent = "Chave copiada ✓";
+      } catch (e) {
+      }
+    };
+  };
+  etuCarrinhoBadge();
+}
+(function() {
+  try {
+    if (!document.querySelector('[data-view="loja"]')) {
+      const ref = document.querySelector('[data-view="estudos"]');
+      if (ref) {
+        const v = document.createElement("div");
+        v.setAttribute("data-view", "loja");
+        v.className = "hidden nao-loja";
+        v.innerHTML = '<div class="dash-head"><div class="wrap"><h2>Loja ETU</h2><p>Apostilas, livros e estudos da Escola Teológica União para adquirir individualmente.</p></div></div><div class="wrap" style="padding:22px 0 60px"><div id="lojaBox"></div></div>';
+        ref.parentNode.insertBefore(v, ref.nextSibling);
+      }
+    }
+    if (window.ETU_LOJA) return;
+    const add = () => {
+      document.querySelectorAll('nav.mais a.mais-it[href="#estudos"]').forEach((a) => {
+        if (a.parentNode.querySelector('a[href="#loja"]')) return;
+        const n = a.cloneNode(true);
+        n.setAttribute("href", "#loja");
+        n.removeAttribute("data-etipo");
+        n.querySelector("span").textContent = "Loja ETU: apostilas avulsas";
+        a.parentNode.insertBefore(n, a);
+      });
+      document.querySelectorAll('.sl a.btn[href="#estudos"]:not([data-etipo])').forEach((a) => {
+        if (a.parentNode.querySelector('a[href="#loja"]')) return;
+        const n = a.cloneNode(true);
+        n.setAttribute("href", "#loja");
+        n.className = "btn btn-line btn-sm";
+        n.style.marginLeft = "8px";
+        n.textContent = "Loja ETU";
+        a.after(n);
+      });
+    };
+    add();
+    setTimeout(add, 1500);
   } catch (e) {
   }
 })();
