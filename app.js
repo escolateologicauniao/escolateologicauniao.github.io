@@ -1517,6 +1517,7 @@ async function refreshUser() {
         if (c.tolerancia_dias != null) CONFIG.TOLERANCIA_DIAS = +c.tolerancia_dias;
         if (c.aviso_dias != null) CONFIG.AVISO_DIAS = +c.aviso_dias;
         if (c.nota_minima != null) CONFIG.NOTA_MINIMA = +c.nota_minima;
+        if (c.biblioteca_paginas != null) CONFIG.BIB_PAGINAS = Math.max(1, +c.biblioteca_paginas || 2);
         if (c.biblioteca_download != null) {
           CONFIG.BIB_DOWNLOAD = !!c.biblioteca_download;
           try {
@@ -2649,7 +2650,7 @@ function drawEstudosAdm() {
       d.id = "bibDl";
       d.className = "panel";
       d.style.cssText = "margin:0 0 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap";
-      d.innerHTML = '<div><b>Download dos PDFs da Biblioteca grátis</b><br><span style="font-size:14.5px;color:var(--muted)" id="bibDlTx"></span></div><button type="button" class="btn btn-sm" id="bibDlBt"></button><div class="msg" id="bibDlMsg" style="flex-basis:100%"></div>';
+      d.innerHTML = '<div><b>Download dos PDFs da Biblioteca grátis</b><br><span style="font-size:14.5px;color:var(--muted)" id="bibDlTx"></span></div><button type="button" class="btn btn-sm" id="bibDlBt"></button><div style="flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="bibPg" style="font-size:15px">Páginas liberadas na leitura grátis:</label><input id="bibPg" type="number" min="1" max="50" style="width:80px"><button type="button" class="btn btn-line btn-sm" id="bibPgBt">Salvar</button></div><div class="msg" id="bibDlMsg" style="flex-basis:100%"></div>';
       tb.parentNode.insertBefore(d, tb);
       const pinta = () => {
         const on = !!CONFIG.BIB_DOWNLOAD;
@@ -2657,6 +2658,17 @@ function drawEstudosAdm() {
         const b = $("#bibDlBt");
         b.textContent = on ? "🔒 Trancar download" : "🔓 Destrancar download";
         b.className = "btn btn-sm " + (on ? "btn-red" : "btn-gold");
+      };
+      $("#bibPg").value = CONFIG.BIB_PAGINAS || 2;
+      $("#bibPgBt").onclick = async () => {
+        const n = Math.max(1, Math.min(50, +$("#bibPg").value || 2));
+        try {
+          await API.saveEscolaConfig({ biblioteca_paginas: n });
+          CONFIG.BIB_PAGINAS = n;
+          show($("#bibDlMsg"), "Agora a leitura grátis mostra " + n + " página(s); depois aparece o cadeado.", "ok");
+        } catch (e) {
+          show($("#bibDlMsg"), "Não foi possível salvar. Execute primeiro o comando 21_biblioteca_paginas.sql no Supabase. (" + e.message + ")", "err");
+        }
       };
       pinta();
       $("#bibDlBt").onclick = async () => {
@@ -3869,7 +3881,7 @@ function bindUploads(root) {
 }
 let E_TIPO = "";
 const E_CAT = {
-  "": { t: "Biblioteca Gratuita", d: "Esboços de pregação, estudos, revistas e lições de Escola Dominical da Escola Teológica União, gratuitos para ler e baixar.", cor: "navy", rot: "BIBLIOTECA", vazio: "Novos materiais em breve." },
+  "": { t: "Biblioteca Gratuita", d: "Esboços de pregação, estudos, revistas e lições de Escola Dominical da Escola Teológica União, gratuitos para ler na plataforma.", cor: "navy", rot: "BIBLIOTECA", vazio: "Novos materiais em breve." },
   "Esboço de pregação": { t: "Esboços de Pregação", d: "Sermões organizados a partir do texto bíblico, prontos para o estudo e para o púlpito.", cor: "bordo", rot: "ESBOÇO DE PREGAÇÃO", bt: "Esboços de pregação", vazio: "Nenhum esboço de pregação publicado ainda." },
   "Estudo": { t: "Estudos Bíblicos", d: "Estudos da Palavra de Deus para a vida cristã, o ensino e o ministério.", cor: "navy", rot: "ESTUDO BÍBLICO", bt: "Estudos bíblicos", vazio: "Nenhum estudo bíblico publicado ainda." },
   "Revista": { t: "Revistas", d: "Revistas temáticas da Escola Teológica União para ler e baixar.", cor: "ouro", rot: "REVISTA", bt: "Revistas", vazio: "Nenhuma revista publicada ainda." },
@@ -5850,7 +5862,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 77 · 04/12/2026";
+  var VERSAO = "Versão 78 · 04/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10482,7 +10494,10 @@ ${P.length ? "" : '<div class="panel"><p style="margin:0">As apostilas da loja a
   } catch (e) {
   }
 })();
-if (typeof CONFIG === "object" && CONFIG.BIB_DOWNLOAD === void 0) CONFIG.BIB_DOWNLOAD = false;
+if (typeof CONFIG === "object") {
+  if (CONFIG.BIB_DOWNLOAD === void 0) CONFIG.BIB_DOWNLOAD = false;
+  if (!CONFIG.BIB_PAGINAS) CONFIG.BIB_PAGINAS = 2;
+}
 function etuCarregaPdfjs() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   return new Promise((ok, falha) => {
@@ -10514,7 +10529,7 @@ function etuLeitorProtegido(url, titulo) {
 .leitor-prot .lp-pg{position:relative;width:fit-content;max-width:100%;margin:0 auto}
 .leitor-prot .lp-pg::after{content:'Escola Teológica União · leitura na plataforma';position:absolute;left:0;right:0;bottom:22px;text-align:center;font:600 12px Georgia,serif;letter-spacing:.08em;color:rgba(15,30,61,.28);pointer-events:none}
 .leitor-prot .lp-st{color:#fff;text-align:center;padding:30px 16px;font-size:16px}
-.leitor-prot .lp-av{font-size:13px;color:#E2C47A;margin-left:auto;margin-right:8px}
+.leitor-prot .lp-lock{max-width:760px;margin:6px auto 30px;background:linear-gradient(160deg,#0F1E3D,#22305A);color:#F7EFD9;border:1.5px solid #C9A24A;border-radius:16px;padding:22px 20px;text-align:center}.leitor-prot .lp-lock h4{color:#E2C47A;font-size:22px;margin:8px 0}.leitor-prot .lp-lock p{color:#E8DFC8;font-size:16px;line-height:1.6}.leitor-prot .lp-por,.leitor-prot .lp-qs{text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(226,196,122,.4);border-radius:12px;padding:14px 16px;margin:14px 0}.leitor-prot .lp-por b,.leitor-prot .lp-qs b{color:#E2C47A;font-size:17px}.leitor-prot .lp-qs ol{margin:10px 0 0;padding-left:22px}.leitor-prot .lp-qs li{margin:0 0 8px;font-style:italic;color:#F3EAD3;line-height:1.5}.leitor-prot .lp-mais{font-size:14.5px!important;color:#E2C47A!important;margin:6px 0 0}.leitor-prot .lp-av{font-size:13px;color:#E2C47A;margin-left:auto;margin-right:8px}
 @media print{body.leitor-aberto *{display:none!important}}</style>
 <div class="leitor-top"><img src="${BRASAO}" alt=""><b>${esc(titulo || "Leitura")}</b><span class="lp-av">🔒 Somente leitura</span><button type="button" class="btn btn-gold btn-sm" data-fechar>Fechar</button></div>
 <div class="lp-corpo"><div class="lp-st">Abrindo a apostila…</div></div>`;
@@ -10555,7 +10570,8 @@ function etuLeitorProtegido(url, titulo) {
       const doc = await lib.getDocument({ url: u }).promise;
       corpo.innerHTML = "";
       const larg = Math.min(900, corpo.clientWidth - 16), dpr = Math.min(2, window.devicePixelRatio || 1);
-      for (let n = 1; n <= doc.numPages; n++) {
+      const lim = Math.min(doc.numPages, Math.max(1, +CONFIG.BIB_PAGINAS || 2));
+      for (let n = 1; n <= lim; n++) {
         if (!document.body.contains(L)) return;
         const pg = await doc.getPage(n), v0 = pg.getViewport({ scale: 1 }), esc_ = larg / v0.width, v = pg.getViewport({ scale: esc_ * dpr });
         const c = document.createElement("canvas");
@@ -10568,8 +10584,69 @@ function etuLeitorProtegido(url, titulo) {
         corpo.appendChild(w);
         await pg.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
       }
+      if (doc.numPages > lim) {
+        const fim = document.createElement("div");
+        fim.className = "lp-fim";
+        corpo.appendChild(fim);
+        fim.innerHTML = '<div class="lp-st">Preparando o restante do estudo…</div>';
+        const qs = [], vis = {};
+        for (let n = lim + 1; n <= doc.numPages && qs.length < 40; n++) {
+          try {
+            const tc = await (await doc.getPage(n)).getTextContent();
+            const linhas = {};
+            tc.items.forEach((it) => {
+              const y = Math.round(it.transform[5]);
+              (linhas[y] = linhas[y] || []).push(it.str);
+            });
+            const txt = Object.keys(linhas).sort((a, b) => b - a).map((y) => linhas[y].join(" ")).join(" ").replace(/\s+/g, " ");
+            (txt.match(/[A-ZÁÉÍÓÚÂÊÔÃÕÇ“"][^.?!:;]{12,170}\?/g) || []).forEach((q) => {
+              q = q.replace(/^[“"]/, "").trim();
+              const k = q.toLowerCase();
+              if (!vis[k]) {
+                vis[k] = 1;
+                qs.push(q);
+              }
+            });
+          } catch (e) {
+          }
+        }
+        const sel = qs.slice(0, 15), logado = !!(typeof S !== "undefined" && S.user);
+        fim.innerHTML = `<div class="lp-lock"><img src="brasao-redondo.webp" alt="" style="width:62px;height:62px"><h4>O estudo continua</h4>
+          <p>Você leu as primeiras ${lim} página${lim > 1 ? "s" : ""} de ${doc.numPages}. O restante desta apostila está reservado.</p>
+          <div class="lp-por"><b>Por que é importante estudar “${esc(titulo || "este tema")}”?</b><p>Porque a fé sólida nasce da Palavra bem compreendida. Este estudo conduz do texto bíblico ao seu contexto, da interpretação à doutrina e da doutrina à vida prática e ao ministério. Quem aprende a examinar as Escrituras com cuidado ensina com segurança, prega com fidelidade e permanece firme diante dos erros do seu tempo (2 Timóteo 2.15).</p></div>
+          ${sel.length ? `<div class="lp-qs"><b>Perguntas que esta apostila responde</b><ol>${sel.map((q) => "<li>" + esc(q) + "</li>").join("")}</ol><p class="lp-mais">As respostas, com textos bíblicos, explicação e aplicação, estão no conteúdo completo.</p></div>` : ""}
+          <div class="acts" style="justify-content:center">${logado ? '<a class="btn btn-gold" href="#aluno">Ir para os meus cursos</a>' : '<a class="btn btn-gold" href="#matricula">Quero me matricular</a>'}<a class="btn btn-line" style="color:#F7EFD9;border-color:#E2C47A" href="#loja">Ver na Loja ETU</a></div></div>`;
+        fim.querySelectorAll("a").forEach((x) => x.addEventListener("click", () => fechar()));
+      }
     } catch (e) {
       corpo.innerHTML = '<div class="lp-st">Não foi possível abrir a apostila agora. Verifique a internet e tente de novo.</div>';
     }
   })();
 }
+(function() {
+  try {
+    const st = document.createElement("style");
+    st.textContent = '[data-view]:not([data-view="admin"]):not([data-view="entrar"]):not([data-view="cadastro"]):not([data-view="matricula"]):not([data-view="esqueci"]):not([data-view="nova-senha"]) :not(input):not(textarea):not(select){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#etuVeu{position:fixed;inset:0;background:#05070d;z-index:2147483647;display:none}';
+    document.head.appendChild(st);
+    const livre = (t) => {
+      const v = t && t.closest && t.closest("[data-view]");
+      return !v || ["admin", "entrar", "cadastro", "matricula", "esqueci", "nova-senha"].includes(v.dataset.view) || t.closest && t.closest("input,textarea,[contenteditable]");
+    };
+    ["copy", "cut"].forEach((ev) => document.addEventListener(ev, (e) => {
+      if (!livre(e.target)) e.preventDefault();
+    }, true));
+    document.addEventListener("contextmenu", (e) => {
+      if (!livre(e.target)) e.preventDefault();
+    }, true);
+    const veu = document.createElement("div");
+    veu.id = "etuVeu";
+    document.body.appendChild(veu);
+    const mostra = (on) => {
+      if (S && S.profile && S.profile.is_admin) return;
+      veu.style.display = on ? "block" : "none";
+    };
+    document.addEventListener("visibilitychange", () => mostra(document.hidden));
+    addEventListener("pageshow", () => mostra(false));
+  } catch (e) {
+  }
+})();
