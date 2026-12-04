@@ -5806,7 +5806,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 73 · 03/12/2026";
+  var VERSAO = "Versão 74 · 03/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -7087,17 +7087,43 @@ function etuEmbaralha(a) {
   return a;
 }
 function etuDesafio() {
+  if (window.__dzT) {
+    clearInterval(window.__dzT);
+    window.__dzT = null;
+  }
   const r = $("#desafioBox");
   if (!r) return;
-  const rec = etuLS("etu_desafio_rec", {}), som = etuLS("etu_som", true);
-  r.innerHTML = `<div class="dz-dest"><button type="button" class="dz-db" data-dest="livro"><b>📖 Perguntas em um livro da Bíblia</b><span>Escolha de Gênesis a Apocalipse</span></button><button type="button" class="dz-db" data-dest="cap"><b>🔎 Perguntas em um capítulo</b><span>Versículo por versículo, do primeiro ao último</span></button></div>
-    <style>.dz-dest{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:16px}.dz-db{text-align:left;background:linear-gradient(120deg,var(--navy,#0F1E3D),var(--navy3,#1E3463));color:#fff;border:1.5px solid #C9A24A;border-radius:14px;padding:14px 16px;cursor:pointer;font-family:inherit}.dz-db b{display:block;font-size:18px;color:#E2C47A;margin-bottom:4px}.dz-db span{font-size:14.5px;color:#ddd5c0}</style>
-    <div class="dz-niveis">${Object.keys(ETU_DESAFIO).map((n) => {
+  const rec = etuLS("etu_desafio_rec", {}), som = etuLS("etu_som", true), tal = +etuLS("etu_talentos", 0) || 0, dias = etuLS("etu_dz_dias", { u: "", n: 0 }), cr = +etuLS("etu_dz_crono", 0) || 0;
+  const recMax = Object.keys(rec).reduce((m, k) => Math.max(m, +rec[k] || 0), 0);
+  const GR = [
+    ["Níveis do curso", ["Básico", "Médio", "Avançado", "Doutorado"]],
+    ["Percorrer a Bíblia", ["Jornada pelos 66 livros", "Perguntas sem fim", "De Gênesis a Apocalipse", "Conhecendo a Bíblia"]],
+    ["Personagens", ["Mulheres da Bíblia: Básico", "Mulheres da Bíblia: Médio", "Mulheres da Bíblia: Avançado", "Mulheres estéreis da Bíblia", "Paulo e os apóstolos", "Genealogias do Antigo Testamento", "Genealogias de Jesus", "Quem sou eu?"]],
+    ["Doutrina e interpretação", ["Atributos de Deus", "Nomes das doutrinas", "Tipologia bíblica", "Textos difíceis", "Perguntas que desafiam", "Ciência e Bíblia"]],
+    ["Profecia e história", ["Escatologia", "Arrebatamento e vinda em glória", "História da Igreja"]]
+  ];
+  const usados = { "Estudo por livro e capítulo": 1 };
+  GR.forEach((g) => g[1].forEach((n) => usados[n] = 1));
+  const outros = Object.keys(ETU_DESAFIO).filter((n) => !usados[n]);
+  if (outros.length) GR.push(["Outros temas", outros]);
+  const info = (n) => {
     var _a;
-    return `<button type="button" class="dz-nv" data-nv="${esc(n)}"><b>${esc(n)}</b><span>${esc((window.ETU_DESAFIO_DESC || {})[n] || "")} · ${n === "Estudo por livro e capítulo" ? "66 livros" : n === "Perguntas sem fim" ? "perguntas que não acabam" : n === "Jornada pelos 66 livros" ? `você está em ${esc(((_a = (window.etuLivros || [])[Math.min(65, +etuLS("etu_jornada", 0) || 0)]) == null ? void 0 : _a.n) || "Gênesis")}` : etuDesafioBanco(n).length + " perguntas"}</span>${rec[n] !== void 0 ? `<i>Seu recorde: ${rec[n]}</i>` : ""}</button>`;
-  }).join("")}</div>
+    return n === "Perguntas sem fim" ? "perguntas que não acabam" : n === "Jornada pelos 66 livros" ? `você está em ${esc(((_a = (window.etuLivros || [])[Math.min(65, +etuLS("etu_jornada", 0) || 0)]) == null ? void 0 : _a.n) || "Gênesis")}` : etuDesafioBanco(n).length + " perguntas";
+  };
+  const card = (n) => ETU_DESAFIO[n] ? `<button type="button" class="dz-nv" data-nv="${esc(n)}"><b>${esc(n.replace("Mulheres da Bíblia: ", "Mulheres: "))}</b><span>${info(n)}</span>${rec[n] !== void 0 ? `<i>Seu recorde: ${rec[n]}</i>` : ""}</button>` : "";
+  r.innerHTML = `<style>.dz-plac{display:grid;grid-template-columns:repeat(3,1fr);background:linear-gradient(135deg,#0F1E3D,#1E3463);border:1.5px solid #C9A24A;border-radius:16px;color:#F7EFD9;margin-bottom:16px;overflow:hidden}.dz-plac div{padding:14px 6px;text-align:center}.dz-plac div+div{border-left:1px solid rgba(226,196,122,.35)}.dz-plac b{display:block;font-size:28px;color:#E2C47A;line-height:1.1}.dz-plac span{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#D8CFB8}.dz-gt{font-size:13.5px;letter-spacing:.14em;text-transform:uppercase;color:#7A1F2B;font-weight:800;margin:20px 0 8px}.dz-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.dz-chips .dz-nv{text-align:center;background:linear-gradient(135deg,#6E1A28,#8E2A3B);color:#fff;border:1.5px solid #C9A24A}.dz-chips .dz-nv b{color:#F3DFA6}.dz-chips .dz-nv span,.dz-chips .dz-nv i{color:#F0E4CC}.dz-cr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#FFFDF6;border:1px solid #E1D4B2;border-radius:14px;padding:12px 14px;margin:18px 0 6px}.dz-cr b{display:block}.dz-cr small{color:#6B6150}.dz-seg{display:flex;border:1.5px solid #C9A24A;border-radius:999px;overflow:hidden}.dz-seg button{border:0;background:#fff;color:#0F1E3D;padding:8px 12px;font:inherit;font-size:14.5px;cursor:pointer}.dz-seg button.on{background:#0F1E3D;color:#E2C47A;font-weight:700}</style>
+    <div class="dz-plac"><div><b>${tal}</b><span>Talentos</span></div><div><b>${recMax}</b><span>Recorde</span></div><div><b>${dias.n || 0}</b><span>Dias seguidos</span></div></div>
+    <p style="margin:0 0 14px;color:var(--muted);font-size:15px">Cada resposta certa vale um talento. “Bem está, servo bom e fiel” (Mateus 25.21).</p>
+    <div class="dz-dest"><button type="button" class="dz-db" data-dest="livro"><b>📖 Perguntas em um livro da Bíblia</b><span>Escolha de Gênesis a Apocalipse</span></button><button type="button" class="dz-db" data-dest="cap"><b>🔎 Perguntas em um capítulo</b><span>Versículo por versículo, do primeiro ao último</span></button></div>
+    <style>.dz-dest{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:6px}.dz-db{text-align:left;background:linear-gradient(120deg,var(--navy,#0F1E3D),var(--navy3,#1E3463));color:#fff;border:1.5px solid #C9A24A;border-radius:14px;padding:14px 16px;cursor:pointer;font-family:inherit}.dz-db b{display:block;font-size:18px;color:#E2C47A;margin-bottom:4px}.dz-db span{font-size:14.5px;color:#ddd5c0}</style>
+    <div class="dz-cr"><div><b>Cronômetro</b><small>Tempo para cada pergunta</small></div><div class="dz-seg">${[[0, "Desligado"], [20, "20 s"], [40, "40 s"]].map((x) => `<button type="button" data-cr="${x[0]}" class="${cr === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div></div>
+    ${GR.map((g, gi) => `<div class="dz-gt">${esc(g[0])}</div><div class="${gi === 0 ? "dz-chips" : "dz-niveis"}">${g[1].map(card).join("")}</div>`).join("")}
     <p class="dz-som"><label><input type="checkbox" id="dzSom" ${som ? "checked" : ""}> Som ligado</label></p>`;
   $("#dzSom").onchange = (e) => etuLSs("etu_som", e.target.checked);
+  r.querySelectorAll("[data-cr]").forEach((b) => b.onclick = () => {
+    etuLSs("etu_dz_crono", +b.dataset.cr);
+    r.querySelectorAll("[data-cr]").forEach((x) => x.classList.toggle("on", x === b));
+  });
   r.querySelectorAll("[data-nv]").forEach((b) => b.onclick = () => {
     etuSom("clique");
     if (b.dataset.nv === "Estudo por livro e capítulo") etuEscolheLivro();
@@ -7109,6 +7135,14 @@ function etuDesafio() {
   });
 }
 function etuRodada(nivel) {
+  try {
+    const hj = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), d = etuLS("etu_dz_dias", { u: "", n: 0 });
+    if (d.u !== hj) {
+      const on = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      etuLSs("etu_dz_dias", { u: hj, n: d.u === on ? (d.n || 0) + 1 : 1 });
+    }
+  } catch (e) {
+  }
   const r = $("#desafioBox");
   let escolha = [], restam = 0, rotulo = "", titulo = nivel, aposFim = null, proxNivel = nivel, emOrdem = false;
   if (nivel.indexOf("LIVRO|") === 0 && window.etuLivros) {
@@ -7179,19 +7213,28 @@ function etuRodada(nivel) {
     const q = qs[i];
     r.innerHTML = `<div class="dz-top"><span>${esc(titulo)}</span><span>Pergunta ${i + 1} de ${qs.length}</span><span>Acertos: ${pts}</span></div><div class="dz-barra"><i style="width:${i * 100 / qs.length}%"></i></div>
       <h3 class="dz-p">${esc(q.p)}</h3><div class="dz-ops">${q.o.map((o, k) => `<button type="button" class="dz-op" data-k="${k}"><span class="dz-l">${"ABCDEFGHIJ"[k]}</span>${esc(o)}</button>`).join("")}</div><div id="dzExp"></div>`;
-    r.querySelectorAll(".dz-op").forEach((b) => b.onclick = () => {
+    if (window.__dzT) {
+      clearInterval(window.__dzT);
+      window.__dzT = null;
+    }
+    const responde = (b) => {
       if (r.querySelector(".dz-op.trava")) return;
-      const k = +b.dataset.k, ok = k === q.c;
+      if (window.__dzT) {
+        clearInterval(window.__dzT);
+        window.__dzT = null;
+      }
+      const k = b ? +b.dataset.k : -1, ok = k === q.c;
       r.querySelectorAll(".dz-op").forEach((x) => {
         x.classList.add("trava");
         if (+x.dataset.k === q.c) x.classList.add("certo");
       });
-      if (!ok) b.classList.add("errado");
+      if (!ok && b) b.classList.add("errado");
       if (ok) {
         pts++;
         etuSom("certo");
+        etuLSs("etu_talentos", (+etuLS("etu_talentos", 0) || 0) + 1);
       } else etuSom("errado");
-      $("#dzExp").innerHTML = `<div class="dz-exp ${ok ? "ok" : "no"}"><b>${ok ? "Muito bem! Resposta certa." : "Não foi desta vez."}</b><p><strong>A resposta certa é: ${esc(q.o[q.c])}.</strong></p><p>${esc(q.e)}</p><button type="button" class="btn btn-gold" id="dzProx">${i + 1 < qs.length ? "Próxima pergunta" : "Ver o resultado"}</button></div>`;
+      $("#dzExp").innerHTML = `<div class="dz-exp ${ok ? "ok" : "no"}"><b>${ok ? "Muito bem! Resposta certa." : b ? "Não foi desta vez." : "O tempo acabou."}</b><p><strong>A resposta certa é: ${esc(q.o[q.c])}.</strong></p><p>${esc(q.e)}</p><button type="button" class="btn btn-gold" id="dzProx">${i + 1 < qs.length ? "Próxima pergunta" : "Ver o resultado"}</button></div>`;
       $("#dzProx").onclick = () => {
         i++;
         if (i < qs.length) {
@@ -7204,9 +7247,33 @@ function etuRodada(nivel) {
         const x = $("#dzExp");
         if (x) x.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }, 120);
-    });
+    };
+    r.querySelectorAll(".dz-op").forEach((b) => b.onclick = () => responde(b));
+    const crs = +etuLS("etu_dz_crono", 0) || 0;
+    if (crs) {
+      let t = crs;
+      const top = r.querySelector(".dz-top");
+      const el = document.createElement("span");
+      el.className = "dz-tempo";
+      el.textContent = "⏱ " + t + " s";
+      if (top) top.appendChild(el);
+      window.__dzT = setInterval(() => {
+        t--;
+        el.textContent = "⏱ " + t + " s";
+        if (t <= 5) el.style.color = "#B23A3A";
+        if (t <= 0) {
+          clearInterval(window.__dzT);
+          window.__dzT = null;
+          responde(null);
+        }
+      }, 1e3);
+    }
   };
   const fim = () => {
+    if (window.__dzT) {
+      clearInterval(window.__dzT);
+      window.__dzT = null;
+    }
     const n = qs.length, pc = Math.round(pts * 100 / n), rec = etuLS("etu_desafio_rec", {});
     const novo = rec[nivel] === void 0 || pts > rec[nivel];
     if (novo) {
@@ -9947,6 +10014,137 @@ Object.assign(window.ETU_CAPITULOS, { "Gênesis 2": [["O que Deus fez no sétimo
       });
       if (!foi) Object.keys(G).forEach(function(n) {
         ETU_DESAFIO[n] = G[n];
+      });
+    }
+  } catch (e) {
+  }
+})();
+(function() {
+  var N = {
+    "Conhecendo a Bíblia": [
+      ["Quantos livros tem a Bíblia usada pelas igrejas evangélicas?", ["27", "39", "66", "73"], 2, "São 39 livros no Antigo Testamento e 27 no Novo Testamento. Escritos por cerca de quarenta autores ao longo de mais de mil e quinhentos anos, formam uma só revelação (2 Timóteo 3.16)."],
+      ["Quais são os cinco livros do Pentateuco?", ["Josué, Juízes, Rute, Samuel e Reis", "Gênesis, Êxodo, Levítico, Números e Deuteronômio", "Jó, Salmos, Provérbios, Eclesiastes e Cantares", "Isaías, Jeremias, Lamentações, Ezequiel e Daniel"], 1, "Pentateuco vem do grego e significa “cinco rolos”. Os judeus o chamam de Torá, a Lei. Jesus o chamou de “Lei de Moisés” (Lucas 24.44)."],
+      ["Quantos são os livros históricos do Antigo Testamento, de Josué a Ester?", ["Cinco", "Nove", "Doze", "Dezessete"], 2, "Josué, Juízes, Rute, 1 e 2 Samuel, 1 e 2 Reis, 1 e 2 Crônicas, Esdras, Neemias e Ester. Eles narram a história de Israel da conquista de Canaã até depois do exílio."],
+      ["Por que Isaías, Jeremias, Ezequiel e Daniel são chamados “profetas maiores”?", ["Porque foram mais importantes", "Pelo tamanho dos seus escritos, mais extensos", "Porque eram mais velhos", "Porque profetizaram só para reis"], 1, "A divisão é de tamanho, não de importância. Lamentações, ligado a Jeremias, completa os cinco livros desse grupo. Os doze menores são mais curtos, mas igualmente inspirados."],
+      ["Quantos são os “profetas menores”, de Oseias a Malaquias?", ["Cinco", "Sete", "Doze", "Quinze"], 2, "Oseias, Joel, Amós, Obadias, Jonas, Miqueias, Naum, Habacuque, Sofonias, Ageu, Zacarias e Malaquias. Na tradição judaica, eles eram copiados num só rolo, chamado “Os Doze”."],
+      ["Qual é o livro com mais capítulos na Bíblia?", ["Isaías", "Gênesis", "Salmos", "Jeremias"], 2, "Salmos tem 150 capítulos, organizados em cinco livros, cada um terminando com um louvor (Salmos 41.13; 72.19; 89.52; 106.48; 150.6)."],
+      ["Qual é o livro mais curto do Antigo Testamento, com um só capítulo?", ["Ageu", "Obadias", "Naum", "Rute"], 1, "Obadias tem 21 versículos e anuncia o juízo sobre Edom, descendente de Esaú, por causa da violência contra Jacó, seu irmão (Obadias 10)."],
+      ["Em qual livro o nome de Deus não aparece diretamente, mas a sua mão guia toda a história?", ["Ester", "Rute", "Jonas", "Neemias"], 0, "Em Ester, Deus não é nomeado, mas a providência está em cada detalhe: “quem sabe se para tal tempo como este chegaste a este reino?” (Ester 4.14)."],
+      ["Em quais línguas a Bíblia foi escrita originalmente?", ["Latim e grego", "Hebraico, aramaico e grego", "Hebraico e latim", "Aramaico e árabe"], 1, "O Antigo Testamento foi escrito em hebraico, com trechos em aramaico (Esdras 4.8 a 6.18; Daniel 2.4 a 7.28). O Novo Testamento, em grego."],
+      ["Como os judeus dividem o Antigo Testamento?", ["Lei, Profetas e Escritos", "Evangelhos, Cartas e Profecia", "Histórico, Poético e Profético", "Templo, Rei e Sacerdote"], 0, "Jesus refletiu essa divisão ao falar da “Lei de Moisés, e nos Profetas, e nos Salmos” (Lucas 24.44). Os Salmos abriam a seção dos Escritos."],
+      ["Quem dividiu a Bíblia em capítulos, no início do século 13?", ["Martinho Lutero", "Estêvão Langton", "Jerônimo", "João Calvino"], 1, "Estêvão Langton, arcebispo de Cantuária, fez a divisão em capítulos por volta de 1227. A divisão em versículos do Novo Testamento foi feita por Roberto Estêvão, impressor, em 1551."],
+      ["Quem foi o tradutor da primeira tradução protestante da Bíblia para o português?", ["João Ferreira de Almeida", "Antônio Pereira de Figueiredo", "Erasmo de Roterdã", "William Tyndale"], 0, "João Ferreira de Almeida publicou o Novo Testamento em 1681. A Almeida Revista e Corrigida e a Corrigida Fiel são revisões dessa tradução."],
+      ["Quantas cartas há no Novo Testamento?", ["Treze", "Dezessete", "Vinte e uma", "Vinte e sete"], 2, "Treze trazem o nome de Paulo, mais Hebreus e as sete cartas gerais: Tiago, 1 e 2 Pedro, 1, 2 e 3 João e Judas."],
+      ["Por que Mateus, Marcos e Lucas são chamados Evangelhos “sinóticos”?", ["Porque foram escritos no mesmo dia", "Porque, lidos lado a lado, apresentam a vida de Jesus de forma semelhante", "Porque falam só de milagres", "Porque foram escritos por apóstolos"], 1, "A palavra vem do grego e significa “ver junto”. João segue outro caminho, com longos discursos e sinais escolhidos “para que creiais” (João 20.31)."],
+      ["Quais são as cartas chamadas “pastorais”?", ["Romanos e Gálatas", "1 e 2 Timóteo e Tito", "Tiago e Judas", "Efésios e Colossenses"], 1, "Paulo as escreveu a cooperadores que cuidavam das igrejas, com instruções sobre os presbíteros, a sã doutrina e o ministério (1 Timóteo 3.1-15; Tito 1.5-9)."],
+      ["Quais são as chamadas “cartas da prisão” de Paulo?", ["Romanos, 1 e 2 Coríntios", "Efésios, Filipenses, Colossenses e Filemom", "1 e 2 Tessalonicenses", "Gálatas e Hebreus"], 1, "Nelas Paulo menciona as suas prisões (Efésios 3.1; Filipenses 1.13; Colossenses 4.18; Filemom 1). Mesmo preso, escreveu: “Regozijai-vos, sempre, no Senhor” (Filipenses 4.4)."],
+      ["Quantas são as cartas gerais, também chamadas universais?", ["Três", "Cinco", "Sete", "Nove"], 2, "Tiago, 1 Pedro, 2 Pedro, 1 João, 2 João, 3 João e Judas. São chamadas gerais porque a maioria não se dirige a uma única igreja local."],
+      ["Quanto tempo, aproximadamente, separa Malaquias do nascimento de Jesus?", ["Cerca de 40 anos", "Cerca de 400 anos", "Cerca de 1000 anos", "Cerca de 70 anos"], 1, "É o chamado período interbíblico, sem novos profetas canônicos. Malaquias termina anunciando o mensageiro que viria (Malaquias 4.5), cumprido em João Batista (Mateus 11.14)."],
+      ["Que livro do Novo Testamento narra a história da Igreja primitiva?", ["Romanos", "Hebreus", "Atos dos Apóstolos", "Apocalipse"], 2, "Atos mostra o evangelho indo “em Jerusalém como em toda a Judeia e Samaria e até aos confins da terra” (Atos 1.8), pelo poder do Espírito Santo."],
+      ["Qual é o único livro profético do Novo Testamento?", ["Hebreus", "Judas", "Apocalipse", "2 Pedro"], 2, "“Bem-aventurado aquele que lê, e os que ouvem as palavras desta profecia” (Apocalipse 1.3). O livro revela Jesus Cristo e a consumação do plano de Deus."]
+    ],
+    "Paulo e os apóstolos": [
+      ["Qual era o nome hebraico do apóstolo Paulo?", ["Simão", "Saulo", "Silas", "Samuel"], 1, "“Saulo, que também se chama Paulo” (Atos 13.9). Saulo era o nome hebraico, ligado ao rei Saul, da mesma tribo; Paulo, o nome romano."],
+      ["Em que cidade Paulo nasceu?", ["Jerusalém", "Tarso, na Cilícia", "Antioquia", "Damasco"], 1, "“Eu sou varão judeu, nascido em Tarso da Cilícia, e nesta cidade criado aos pés de Gamaliel” (Atos 22.3)."],
+      ["De qual tribo Paulo era?", ["Judá", "Levi", "Benjamim", "Efraim"], 2, "“Circuncidado ao oitavo dia, da linhagem de Israel, da tribo de Benjamim, hebreu de hebreus” (Filipenses 3.5; Romanos 11.1)."],
+      ["Aos pés de qual mestre Paulo foi educado na Lei?", ["Nicodemos", "Gamaliel", "Caifás", "Hilel"], 1, "Atos 22.3. Gamaliel era doutor da lei respeitado por todo o povo e aconselhou o Sinédrio a não perseguir os apóstolos (Atos 5.34-39)."],
+      ["Qual era a profissão de Paulo, com a qual se sustentava?", ["Pescador", "Fabricante de tendas", "Cobrador de impostos", "Carpinteiro"], 1, "Em Corinto, ficou com Áquila e Priscila, “porque tinha o mesmo ofício… pois tinham por ofício fazer tendas” (Atos 18.3; veja também 1 Tessalonicenses 2.9)."],
+      ["Onde Paulo se converteu?", ["No templo de Jerusalém", "No caminho de Damasco", "Em Antioquia", "Na ilha de Malta"], 1, "Uma luz do céu o cercou, e ele ouviu: “Saulo, Saulo, por que me persegues?” (Atos 9.3-6)."],
+      ["Quem Deus enviou para impor as mãos sobre Paulo em Damasco?", ["Barnabé", "Ananias", "Pedro", "Silas"], 1, "Ananias disse: “Irmão Saulo, o Senhor Jesus… me enviou, para que tornes a ver e sejas cheio do Espírito Santo”. E logo foi batizado (Atos 9.17-18)."],
+      ["Quantas cartas do Novo Testamento trazem o nome de Paulo como autor?", ["Sete", "Dez", "Treze", "Catorze"], 2, "De Romanos a Filemom. Hebreus não traz o nome do autor, e por isso a autoria é debatida desde os primeiros séculos."],
+      ["Quem acompanhou Paulo na primeira viagem missionária?", ["Silas", "Barnabé", "Timóteo", "Lucas"], 1, "O Espírito Santo disse: “Apartai-me a Barnabé e a Saulo para a obra a que os tenho chamado” (Atos 13.2)."],
+      ["Que cidadania Paulo tinha de nascimento, e que o protegeu de ser açoitado?", ["Grega", "Romana", "Egípcia", "Persa"], 1, "O tribuno disse ter comprado a cidadania com muito dinheiro, e Paulo respondeu: “Mas eu sou-o de nascimento” (Atos 22.25-28)."],
+      ["Quantos apóstolos Jesus escolheu?", ["Sete", "Doze", "Setenta", "Cento e vinte"], 1, "“E nomeou doze para que estivessem com ele e os mandasse a pregar” (Marcos 3.14; Lucas 6.13). O número lembra as doze tribos de Israel (Mateus 19.28)."],
+      ["Quem foi escolhido para o lugar de Judas Iscariotes?", ["Barsabás", "Matias", "Barnabé", "Estêvão"], 1, "Lançaram sortes depois de orar, “e caiu a sorte sobre Matias. E por voto comum foi contado com os onze apóstolos” (Atos 1.24-26)."],
+      ["Quem era irmão de Simão Pedro e o levou a Jesus?", ["João", "André", "Filipe", "Tiago"], 1, "“Era André, irmão de Simão Pedro… Este achou primeiro a seu irmão Simão e disse-lhe: Achamos o Messias” (João 1.40-41)."],
+      ["Que apelido Jesus deu a Tiago e João, filhos de Zebedeu?", ["Pedras vivas", "Boanerges, filhos do trovão", "Os gêmeos", "Pescadores de homens"], 1, "Marcos 3.17. O mesmo João que quis fazer descer fogo do céu (Lucas 9.54) foi transformado no apóstolo que mais escreveu sobre o amor (1 João 4.7-8)."],
+      ["Qual foi o primeiro dos doze apóstolos a ser morto por causa da fé?", ["Pedro", "Tiago, irmão de João", "André", "Tomé"], 1, "“E matou à espada Tiago, irmão de João” (Atos 12.2), por ordem do rei Herodes."],
+      ["Qual era a profissão de Mateus antes de seguir Jesus?", ["Pescador", "Publicano, cobrador de impostos", "Fariseu", "Médico"], 1, "Jesus o viu “assentado na alfândega” e disse: “Segue-me” (Mateus 9.9). Marcos e Lucas o chamam de Levi (Marcos 2.14; Lucas 5.27)."],
+      ["Que confissão Tomé fez ao ver Jesus ressuscitado?", ["“Tu és o Cristo, o Filho do Deus vivo”", "“Senhor meu, e Deus meu!”", "“Rabi, tu és o Rei de Israel”", "“Verdadeiramente este era Filho de Deus”"], 1, "João 20.28. Tomé, chamado Dídimo (João 20.24), que duvidou, fez uma das declarações mais claras da divindade de Cristo."],
+      ["De qual discípulo Jesus disse: “Eis aqui um verdadeiro israelita, em quem não há dolo”?", ["Natanael", "Filipe", "Bartolomeu", "Simão, o zelote"], 0, "João 1.47. Natanael respondeu: “Rabi, tu és o Filho de Deus, tu és o Rei de Israel” (João 1.49)."],
+      ["Como Paulo se descreve em 1 Coríntios 15.9?", ["O maior dos apóstolos", "O menor dos apóstolos, indigno de ser chamado apóstolo", "O primeiro dos apóstolos", "O último dos profetas"], 1, "“Porque eu sou o menor dos apóstolos, que não sou digno de ser chamado apóstolo, pois que persegui a igreja de Deus” (1 Coríntios 15.9). E acrescenta: “pela graça de Deus, sou o que sou” (15.10)."],
+      ["Qual apóstolo é chamado “o zelote”?", ["Simão", "Judas Tadeu", "Tiago, filho de Alfeu", "Filipe"], 0, "“Simão, chamado Zelote” (Lucas 6.15; Atos 1.13). O nome lembra um movimento judeu zeloso da Lei e contrário a Roma; no grupo de Jesus, ele convivia com Mateus, que tinha servido a Roma."]
+    ],
+    "Tipologia bíblica": [
+      ["O que é tipologia bíblica?", ["Toda comparação criativa entre textos", "A correspondência entre pessoas, fatos ou instituições do Antigo Testamento e a sua realização em Cristo, confirmada pela Escritura", "Um método de contar letras", "O estudo dos tipos de livros da Bíblia"], 1, "Paulo diz que Adão “é a figura daquele que havia de vir” (Romanos 5.14). O “tipo” é a realidade histórica que aponta para uma realização maior; essa realização é chamada “antítipo”."],
+      ["O que a palavra grega “tipo” significa no seu uso comum?", ["Letra", "Marca, sinal deixado por um golpe, molde", "Pergunta", "Templo"], 1, "Tomé usa a palavra ao falar do “sinal dos cravos” nas mãos de Jesus (João 20.25). Daí o sentido de molde, modelo, figura que deixa a sua marca."],
+      ["Em Colossenses 2.17, as festas e sábados são chamados de quê?", ["Mandamentos eternos", "Sombras das coisas futuras, mas o corpo é de Cristo", "Alegorias", "Tradições humanas"], 1, "“Que são sombras das coisas futuras, mas o corpo é de Cristo” (Colossenses 2.17). A sombra mostra a forma, mas não é a substância."],
+      ["Qual é a diferença entre tipologia e alegoria?", ["Não há diferença", "A tipologia parte de fatos históricos reais e de correspondências que a Escritura confirma; a alegoria atribui sentidos ocultos a detalhes do texto", "A alegoria é sempre proibida", "A tipologia só existe no Novo Testamento"], 1, "Paulo usa alegoria uma vez, avisando o leitor (Gálatas 4.24). A tipologia não nega a história: a arca, o cordeiro e a serpente existiram, e por isso puderam apontar para Cristo."],
+      ["Quando um pregador compara a vida de José do Egito com a de Jesus, como classificar com cuidado essa comparação?", ["Tipologia declarada pelo Novo Testamento", "Paralelo bíblico ou analogia; o Novo Testamento não chama José de tipo de Cristo", "Alegoria proibida", "Profecia direta"], 1, "Há semelhanças reais: rejeitado pelos irmãos, vendido, exaltado e salvador do povo (Gênesis 37 a 50; Atos 7.9-14). Mas o rigor pede distinguir o que a Escritura declara do que é uma comparação legítima de pregação."],
+      ["Que figura do deserto Jesus aplicou a si mesmo em João 3.14?", ["O maná", "A serpente de bronze levantada por Moisés", "A nuvem", "A rocha"], 1, "“E, como Moisés levantou a serpente no deserto, assim importa que o Filho do Homem seja levantado” (João 3.14; Números 21.8-9). Quem olhava, vivia; quem crê, tem a vida eterna."],
+      ["Que sinal do Antigo Testamento Jesus disse que seria dado à sua geração?", ["O sinal de Elias", "O sinal do profeta Jonas", "O sinal de Gideão", "O sinal de Ezequias"], 1, "“Como Jonas esteve três dias e três noites no ventre da baleia, assim estará o Filho do Homem três dias e três noites no seio da terra” (Mateus 12.40)."],
+      ["Qual detalhe da Páscoa João aplica à crucificação de Jesus?", ["O pão sem fermento", "Nenhum osso do cordeiro seria quebrado", "As ervas amargas", "O cajado na mão"], 1, "Êxodo 12.46 manda não quebrar osso do cordeiro, e João registra: “Nenhum dos seus ossos será quebrado” (João 19.36). Paulo afirma: “Cristo, nossa páscoa, foi sacrificado por nós” (1 Coríntios 5.7)."],
+      ["O que Jesus ensinou a partir do maná, em João 6?", ["Que o povo devia guardar o maná", "Que ele é o verdadeiro pão do céu, o pão da vida", "Que o maná ainda cai hoje", "Que Moisés é o pão da vida"], 1, "“Não foi Moisés que vos deu o pão do céu; mas meu Pai vos dá o verdadeiro pão do céu… Eu sou o pão da vida” (João 6.32-35)."],
+      ["Segundo 1 Coríntios 10.4, quem era a rocha que acompanhava Israel no deserto?", ["Moisés", "Cristo", "O templo", "A Lei"], 1, "“Bebiam da pedra espiritual que os seguia; e a pedra era Cristo” (1 Coríntios 10.4). A água da rocha ferida (Êxodo 17.6) aponta para a vida que vem de Cristo."],
+      ["Segundo 1 Coríntios 10.6 e 10.11, como os fatos do deserto aconteceram para nós?", ["Como lendas", "Como figuras e exemplos, para advertência nossa", "Como castigos sem sentido", "Como profecias ainda não cumpridas"], 1, "“E estas coisas foram-nos feitas em figura… e estão escritas para aviso nosso, para quem já são chegados os fins dos séculos” (1 Coríntios 10.6, 11). A palavra traduzida por figura, no grego, é “tipo”."],
+      ["Segundo Hebreus 10.20, o que o véu do templo representava?", ["A Lei de Moisés", "A carne de Cristo, pela qual temos acesso a Deus", "O povo de Israel", "Os anjos"], 1, "“Pelo novo e vivo caminho que ele nos consagrou, pelo véu, isto é, pela sua carne” (Hebreus 10.20). Na morte de Jesus, o véu se rasgou de alto a baixo (Mateus 27.51)."],
+      ["Como Hebreus 8.5 descreve o tabernáculo e o serviço dos sacerdotes?", ["Como a realidade definitiva", "Como exemplar e sombra das coisas celestiais", "Como invenção humana", "Como algo sem significado"], 1, "Deus ordenou a Moisés que fizesse tudo “conforme o modelo” mostrado no monte (Hebreus 8.5; Êxodo 25.40). João diz que o Verbo “habitou entre nós” (João 1.14), com um verbo ligado à ideia de armar tenda."],
+      ["Que personagem do tempo de Abraão é usado em Hebreus como figura do sacerdócio de Cristo?", ["Ló", "Melquisedeque", "Abimeleque", "Eliézer"], 1, "Rei de Salém e sacerdote do Deus Altíssimo (Gênesis 14.18-20). Cristo é sacerdote “segundo a ordem de Melquisedeque” (Hebreus 7.17)."],
+      ["Hebreus 11.19 diz que Abraão recebeu Isaque de volta “em figura” de quê?", ["Da Lei", "Da ressurreição", "Do êxodo", "Do templo"], 1, "Abraão considerou “que Deus era poderoso para até dos mortos o ressuscitar. E daí também, em figura, ele o recobrou” (Hebreus 11.19)."],
+      ["No Dia da Expiação, o que acontecia com o bode emissário?", ["Era queimado no altar", "Levava sobre si as iniquidades do povo para o deserto", "Era vendido", "Era guardado no templo"], 1, "O sumo sacerdote confessava sobre ele as iniquidades de Israel, e o bode as levava “a uma terra solitária” (Levítico 16.21-22). Isaías anuncia o Servo sobre quem o SENHOR fez cair a iniquidade de todos (Isaías 53.6)."],
+      ["Em 1 Pedro 3.20-21, o que corresponde à salvação de Noé na arca, “pela água”?", ["A circuncisão", "O batismo", "A Ceia", "O jejum"], 1, "Pedro diz que o batismo é a figura correspondente, não como purificação da carne, mas como “indagação de uma boa consciência para com Deus, pela ressurreição de Jesus Cristo” (1 Pedro 3.21)."],
+      ["Por que Paulo diz que Adão é “figura daquele que havia de vir” (Romanos 5.14)?", ["Porque Adão era perfeito como Cristo", "Porque ambos são cabeças de uma humanidade: em Adão a morte, em Cristo a vida", "Porque Adão também ressuscitou", "Porque Adão foi sacerdote"], 1, "“Porque, assim como todos morrem em Adão, assim também todos serão vivificados em Cristo” (1 Coríntios 15.22). A correspondência inclui contraste: a desobediência de um e a obediência do outro (Romanos 5.19)."],
+      ["O que é uma analogia homilética?", ["Uma profecia cumprida", "Uma comparação usada na pregação para ensinar, sem afirmar que o texto antigo foi um tipo profético", "Uma tradução literal", "Um livro apócrifo"], 1, "É legítima quando ensina uma verdade bíblica clara. O pregador fiel diz com honestidade quando está fazendo uma aplicação, e não apresenta a sua comparação como se fosse a intenção do autor sagrado."],
+      ["Qual destas é uma tipologia que o próprio Novo Testamento confirma?", ["As cores dos tecidos do tabernáculo representando virtudes", "O cordeiro pascal apontando para Cristo", "Os números das tábuas indicando datas", "A cor do cabelo de Davi"], 1, "Primeira Coríntios 5.7 e João 19.36 ligam a Páscoa a Cristo. Atribuir sentidos proféticos a cores e números sem apoio do texto é especulação, não tipologia."]
+    ]
+  };
+  var TP = {
+    id: "tipologia",
+    re: /tipolog|ant[íi]tipo|sombras? das coisas|figura daquele que havia de vir|analogia homil/i,
+    tit: "Tipologia, sombra, alegoria e analogia: como distinguir?",
+    abre: ["Toda semelhança entre o Antigo Testamento e Cristo é tipologia?", "Qual é a diferença entre tipo, sombra e alegoria?", "Até onde o pregador pode ir nas comparações?"],
+    ctx: [
+      "O próprio Jesus ensinou a ler o Antigo Testamento a partir dele: <em>“começando por Moisés e por todos os profetas, explicava-lhes o que dele se achava em todas as Escrituras”</em> (Lucas 24.27). Os apóstolos seguiram esse caminho. Paulo chama Adão de <em>“figura daquele que havia de vir”</em> (Romanos 5.14); Hebreus chama o tabernáculo de <em>“exemplar e sombra das coisas celestiais”</em> (Hebreus 8.5).",
+      "A <b>tipologia</b> é a correspondência entre uma pessoa, um fato ou uma instituição real do Antigo Testamento e a sua realização maior em Cristo, quando a Escritura a confirma: o cordeiro pascal (1 Coríntios 5.7), a serpente de bronze (João 3.14), Jonas (Mateus 12.40), o maná (João 6.32-35), Melquisedeque (Hebreus 7). A <b>sombra</b> descreve as instituições da Lei que apontavam para a substância que é Cristo (Colossenses 2.17; Hebreus 10.1).",
+      "A <b>alegoria</b> atribui sentidos ocultos aos detalhes do texto. Paulo a usa uma vez, avisando o leitor (Gálatas 4.24), mas ela não pode virar método para tirar do texto o que o autor não disse. A <b>analogia</b> ou ilustração homilética é uma comparação legítima de pregação, desde que o pregador não a apresente como se fosse profecia."
+    ],
+    pal: [
+      "A palavra “tipo”, no grego, designa a marca deixada por um golpe, um molde, um modelo. Tomé a usa ao falar do <em>“sinal dos cravos”</em> (João 20.25). Na teologia, o tipo é como a marca que antecipa a forma da realidade que virá.",
+      "A palavra “antítipo”, no grego, significa aquilo que corresponde ao modelo. Pedro a usa ao dizer que o batismo é a figura que corresponde à salvação de Noé pela água (1 Pedro 3.21). E a palavra “sombra”, no grego, é a imagem que mostra o contorno, mas não é o corpo (Colossenses 2.17)."
+    ],
+    quadro: [["τύπος", "typos", "marca, sinal, molde, modelo; figura que antecipa", "João 20.25; Romanos 5.14; 1 Coríntios 10.6; 1 Timóteo 4.12"], ["ἀντίτυπον", "antitypon", "o que corresponde ao modelo; a realidade que cumpre a figura", "Hebreus 9.24; 1 Pedro 3.21"], ["σκιά", "skia", "sombra; contorno que anuncia a substância", "Colossenses 2.17; Hebreus 8.5; Hebreus 10.1"]],
+    qsent: "Em Romanos 5.14, Adão é o tipo, a marca histórica que antecipa a obra de Cristo, cabeça da nova humanidade.",
+    par: ["O tipo ou a sombra", "A realização em Cristo", [
+      ["Gênesis 2.7; 3.6", "Adão, cabeça da humanidade, desobedece.", "Romanos 5.14, 19", "Cristo, o último Adão, obedece e dá a vida."],
+      ["Êxodo 12.46", "Nenhum osso do cordeiro seria quebrado.", "João 19.36", "“Nenhum dos seus ossos será quebrado.”"],
+      ["Números 21.8-9", "A serpente levantada: quem olha, vive.", "João 3.14-15", "O Filho do Homem levantado: quem crê, tem a vida."],
+      ["Êxodo 16.15", "O maná no deserto.", "João 6.35", "“Eu sou o pão da vida.”"],
+      ["Êxodo 17.6", "A rocha ferida dá água ao povo.", "1 Coríntios 10.4", "“A pedra era Cristo.”"],
+      ["Gênesis 14.18", "Melquisedeque, rei e sacerdote.", "Hebreus 7.17", "Cristo, sacerdote eterno segundo essa ordem."],
+      ["Levítico 16.21-22", "O bode leva as iniquidades ao deserto.", "Isaías 53.6", "O SENHOR fez cair sobre o Servo a iniquidade de todos."],
+      ["Êxodo 26.33", "O véu separa o lugar santíssimo.", "Hebreus 10.20", "O caminho aberto pelo véu, isto é, pela sua carne."],
+      ["Jonas 1.17", "Três dias no ventre do peixe.", "Mateus 12.40", "Três dias no seio da terra."],
+      ["Gênesis 7.23", "Noé salvo na arca pela água.", "1 Pedro 3.21", "O batismo como figura correspondente."]
+    ]],
+    voz: ["A Escola de Alexandria, com Orígenes no século 3, usou muito a interpretação alegórica. A Escola de Antioquia, com nomes como Diodoro de Tarso e Teodoro de Mopsuéstia no século 4, insistiu no sentido histórico e literal do texto. A tipologia responsável preserva a história e reconhece as correspondências que a própria Escritura estabelece."],
+    deg: [
+      ["A Bíblia é uma só história", "Do Gênesis ao Apocalipse, as figuras se encontram em Cristo. Quem lê o Antigo Testamento sem Cristo vê sombras sem corpo."],
+      ["Rigor no púlpito", "Nem toda semelhança é tipo. O pregador fiel distingue o que o texto declara do que é ilustração, para não ensinar como Palavra de Deus o que é criação sua."],
+      ["Não viva de sombras", "Ritual, data e objeto não salvam. A substância é Cristo: quem o tem, tem a realidade que as sombras anunciavam."]
+    ],
+    prov: ["José do Egito é tipo de Cristo ou apenas um paralelo? Que critério decide?", "Por que Paulo avisa que está usando alegoria em Gálatas 4?", "As cores e as medidas do tabernáculo têm sentido profético?"],
+    tranca: ["Critérios para identificar um tipo legítimo", "As escolas de Alexandria e Antioquia", "Tipologia do tabernáculo, das festas e dos sacrifícios", "Avaliação com questões de A a E"]
+  };
+  try {
+    if (window.ETU_APROF) window.ETU_APROF.unshift(TP);
+    if (typeof ETU_DESAFIO === "object") {
+      var v = {};
+      Object.keys(ETU_DESAFIO).forEach(function(k) {
+        v[k] = ETU_DESAFIO[k];
+        delete ETU_DESAFIO[k];
+      });
+      var pos = "Genealogias de Jesus", foi = false;
+      Object.keys(v).forEach(function(k) {
+        ETU_DESAFIO[k] = v[k];
+        if (k === pos) {
+          Object.keys(N).forEach(function(n) {
+            ETU_DESAFIO[n] = N[n];
+          });
+          foi = true;
+        }
+      });
+      if (!foi) Object.keys(N).forEach(function(n) {
+        ETU_DESAFIO[n] = N[n];
       });
     }
   } catch (e) {
