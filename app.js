@@ -436,7 +436,7 @@ function confirmBox(text, onYes) {
   );
 }
 function SupaBackend() {
-  const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+  const sb2 = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
   const site = CONFIG.SITE_URL || location.origin + location.pathname;
   const err = (r) => {
     if (r.error) throw new Error(traduz(r.error.message));
@@ -445,54 +445,54 @@ function SupaBackend() {
   return {
     demo: false,
     async carteirinhas() {
-      return err(await sb.from("carteirinhas_pdf").select("*").eq("user_id", S.user.id)) || [];
+      return err(await sb2.from("carteirinhas_pdf").select("*").eq("user_id", S.user.id)) || [];
     },
     async avisosPessoais() {
-      return err(await sb.from("notificacoes").select("*").eq("user_id", S.user.id).order("criado_em", { ascending: false }).limit(100)) || [];
+      return err(await sb2.from("notificacoes").select("*").eq("user_id", S.user.id).order("criado_em", { ascending: false }).limit(100)) || [];
     },
     async lerAvisos(ids) {
-      if (ids.length) err(await sb.rpc("ler_notificacoes", { p_ids: ids }));
+      if (ids.length) err(await sb2.rpc("ler_notificacoes", { p_ids: ids }));
     },
     async links() {
-      const { data } = await sb.rpc("etu_links");
+      const { data } = await sb2.rpc("etu_links");
       return data && data[0] || {};
     },
     async linksSalvar(g, y) {
-      err(await sb.rpc("etu_links_salvar", { p_grupo: g, p_youtube: y }));
+      err(await sb2.rpc("etu_links_salvar", { p_grupo: g, p_youtube: y }));
     },
     async mensagensAnimo() {
-      return err(await sb.from("mensagens_animo").select("*").eq("ativa", true)) || [];
+      return err(await sb2.from("mensagens_animo").select("*").eq("ativa", true)) || [];
     },
     async animoConfig() {
-      const r = err(await sb.rpc("animo_config"));
+      const r = err(await sb2.rpc("animo_config"));
       return r && r[0] || null;
     },
     async animoSalvar(ativo, dias, modo) {
-      err(await sb.rpc("animo_config_salvar", { p_ativo: ativo, p_dias: dias, p_modo: modo }));
+      err(await sb2.rpc("animo_config_salvar", { p_ativo: ativo, p_dias: dias, p_modo: modo }));
     },
     async animoParados() {
-      return err(await sb.rpc("animo_parados")) || [];
+      return err(await sb2.rpc("animo_parados")) || [];
     },
     async animoPreparar(uid) {
-      const r = err(await sb.rpc("animo_preparar", { p_user: uid }));
+      const r = err(await sb2.rpc("animo_preparar", { p_user: uid }));
       return r && r[0];
     },
     async animoRegistrar(uid, msg, texto, canais) {
-      err(await sb.rpc("animo_registrar", { p_user: uid, p_mensagem: msg, p_texto: texto, p_origem: "manual", p_canais: canais }));
+      err(await sb2.rpc("animo_registrar", { p_user: uid, p_mensagem: msg, p_texto: texto, p_origem: "manual", p_canais: canais }));
     },
     async animoEnviar(uid, canais) {
-      const { data, error } = await sb.functions.invoke("animo", { body: { aluno: uid, canais } });
+      const { data, error } = await sb2.functions.invoke("animo", { body: { aluno: uid, canais } });
       if (error) throw new Error("O envio automático ainda não está ativado no servidor.");
       if (data == null ? void 0 : data.erro) throw new Error(data.erro);
       return data;
     },
     async animoVapid() {
-      const { data } = await sb.rpc("animo_vapid");
+      const { data } = await sb2.rpc("animo_vapid");
       return data || null;
     },
     async pushSalvar(s) {
       const j = s.toJSON();
-      err(await sb.from("push_inscricoes").upsert({ endpoint: j.endpoint, user_id: S.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth }));
+      err(await sb2.from("push_inscricoes").upsert({ endpoint: j.endpoint, user_id: S.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth }));
     },
     async publicarCarteirinha(uid, cid, file) {
       var _a;
@@ -501,91 +501,91 @@ function SupaBackend() {
       const bytes = new Uint8Array(16);
       crypto.getRandomValues(bytes);
       const path = uid + "/" + cid + "/" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("") + ".pdf";
-      err(await sb.storage.from("carteirinhas").upload(path, file, { contentType: "application/pdf", upsert: false }));
-      err(await sb.rpc("publicar_carteirinha", { p_aluno: uid, p_curso: cid, p_arquivo: path }));
+      err(await sb2.storage.from("carteirinhas").upload(path, file, { contentType: "application/pdf", upsert: false }));
+      err(await sb2.rpc("publicar_carteirinha", { p_aluno: uid, p_curso: cid, p_arquivo: path }));
     },
     async baixarCarteirinha(cid) {
-      const card = err(await sb.from("carteirinhas_pdf").select("arquivo").eq("user_id", S.user.id).eq("curso_id", cid).single());
-      return err(await sb.storage.from("carteirinhas").createSignedUrl(card.arquivo, 120, { download: "carteirinha-ETU.pdf" })).signedUrl;
+      const card = err(await sb2.from("carteirinhas_pdf").select("arquivo").eq("user_id", S.user.id).eq("curso_id", cid).single());
+      return err(await sb2.storage.from("carteirinhas").createSignedUrl(card.arquivo, 120, { download: "carteirinha-ETU.pdf" })).signedUrl;
     },
     async registrarDoc(tipo, cid) {
-      const r = await sb.rpc("registrar_documento", { p_tipo: tipo, p_curso: cid });
+      const r = await sb2.rpc("registrar_documento", { p_tipo: tipo, p_curso: cid });
       if (r.error) return null;
       return r.data;
     },
     async validarDoc(cod) {
-      return err(await sb.rpc("validar_documento", { p_codigo: cod })) || [];
+      return err(await sb2.rpc("validar_documento", { p_codigo: cod })) || [];
     },
     async nota(aid) {
       var _a;
       if (!S.user) return "";
-      const r = await sb.from("anotacoes").select("texto").eq("user_id", S.user.id).eq("aula_id", aid).maybeSingle();
+      const r = await sb2.from("anotacoes").select("texto").eq("user_id", S.user.id).eq("aula_id", aid).maybeSingle();
       return ((_a = r.data) == null ? void 0 : _a.texto) || "";
     },
     async salvarNota(aid, t) {
-      err(await sb.from("anotacoes").upsert({ user_id: S.user.id, aula_id: aid, texto: t, atualizado_em: (/* @__PURE__ */ new Date()).toISOString() }));
+      err(await sb2.from("anotacoes").upsert({ user_id: S.user.id, aula_id: aid, texto: t, atualizado_em: (/* @__PURE__ */ new Date()).toISOString() }));
     },
     async canais() {
-      const r = await sb.from("canais_oficiais").select("*").order("id");
+      const r = await sb2.from("canais_oficiais").select("*").order("id");
       return (r.data && r.data.length ? r.data : CANAIS_PADRAO).map((c) => __spreadProps(__spreadValues({}, c), { valor: etuMascaraCNPJ(c.valor) }));
     },
     async salvarCanal(c) {
-      err(await sb.from("canais_oficiais").insert(c));
+      err(await sb2.from("canais_oficiais").insert(c));
     },
     async apagarCanal(id) {
-      err(await sb.from("canais_oficiais").delete().eq("id", id));
+      err(await sb2.from("canais_oficiais").delete().eq("id", id));
     },
     async perguntarDirecao(msgs) {
-      const { data, error } = await sb.functions.invoke("assistente", { body: { mensagens: msgs, modo: "direcao" } });
+      const { data, error } = await sb2.functions.invoke("assistente", { body: { mensagens: msgs, modo: "direcao" } });
       if (error) throw new Error("O assistente não respondeu agora. Tente novamente em instantes.");
       if (data == null ? void 0 : data.erro) throw new Error(data.erro);
       return data;
     },
     async lancamentos() {
-      return err(await sb.from("lancamentos").select("*").order("data", { ascending: false }).limit(5e3));
+      return err(await sb2.from("lancamentos").select("*").order("data", { ascending: false }).limit(5e3));
     },
     async salvarLancamento(l) {
-      return err(await sb.from("lancamentos").insert(l).select("id").single());
+      return err(await sb2.from("lancamentos").insert(l).select("id").single());
     },
     async anexarCaixa(file, mes) {
       const m = /^\d{4}-\d{2}$/.test(mes || "") ? mes : today().slice(0, 7);
       const ext = ((file.name || "").split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || (file.type === "application/pdf" ? "pdf" : "jpg");
       const nome = m.slice(0, 4) + "/" + m.slice(5, 7) + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
-      err(await sb.storage.from("caixa").upload(nome, file, { contentType: file.type || "application/octet-stream", upsert: false }));
+      err(await sb2.storage.from("caixa").upload(nome, file, { contentType: file.type || "application/octet-stream", upsert: false }));
       return nome;
     },
     async linkCaixa(nome, baixar) {
-      return err(await sb.storage.from("caixa").createSignedUrl(nome, 300, baixar ? { download: true } : void 0)).signedUrl;
+      return err(await sb2.storage.from("caixa").createSignedUrl(nome, 300, baixar ? { download: true } : void 0)).signedUrl;
     },
     async anexoLancamento(id, nome) {
-      err(await sb.from("lancamentos").update({ anexo: nome }).eq("id", id));
+      err(await sb2.from("lancamentos").update({ anexo: nome }).eq("id", id));
     },
     async contasPagar() {
-      return err(await sb.from("contas_pagar").select("*").order("vencimento", { ascending: true }).limit(2e3));
+      return err(await sb2.from("contas_pagar").select("*").order("vencimento", { ascending: true }).limit(2e3));
     },
     async salvarContaPagar(c) {
-      return err(await sb.from("contas_pagar").insert(c).select("id").single());
+      return err(await sb2.from("contas_pagar").insert(c).select("id").single());
     },
     async alterarContaPagar(id, c) {
-      err(await sb.from("contas_pagar").update(c).eq("id", id));
+      err(await sb2.from("contas_pagar").update(c).eq("id", id));
     },
     async apagarContaPagar(id) {
-      err(await sb.from("contas_pagar").delete().eq("id", id));
+      err(await sb2.from("contas_pagar").delete().eq("id", id));
     },
     async declaracoesMei() {
-      return err(await sb.from("declaracoes_mei").select("*"));
+      return err(await sb2.from("declaracoes_mei").select("*"));
     },
     async salvarDeclaracaoMei(d) {
-      err(await sb.from("declaracoes_mei").upsert(d));
+      err(await sb2.from("declaracoes_mei").upsert(d));
     },
     async apagarDeclaracaoMei(a) {
-      err(await sb.from("declaracoes_mei").delete().eq("ano_ref", a));
+      err(await sb2.from("declaracoes_mei").delete().eq("ano_ref", a));
     },
     async apagarLancamento(id) {
-      err(await sb.from("lancamentos").delete().eq("id", id));
+      err(await sb2.from("lancamentos").delete().eq("id", id));
     },
     async perguntarContador(msgs, modo = "contabil") {
-      const { data, error } = await sb.functions.invoke("assistente", { body: { mensagens: msgs, modo } });
+      const { data, error } = await sb2.functions.invoke("assistente", { body: { mensagens: msgs, modo } });
       if (error) throw new Error("O assistente não respondeu agora. Tente novamente em instantes.");
       if (data == null ? void 0 : data.erro) throw new Error(data.erro);
       return data;
@@ -600,161 +600,161 @@ function SupaBackend() {
     },
     async _atualizarConta(d) {
       var _a;
-      const { data: { user } } = await sb.auth.getUser();
+      const { data: { user } } = await sb2.auth.getUser();
       if (!user) throw new Error("Entre novamente.");
-      const v = await sb.auth.signInWithPassword({ email: user.email, password: d.atual });
+      const v = await sb2.auth.signInWithPassword({ email: user.email, password: d.atual });
       if (v.error) throw new Error("A senha atual não confere.");
       const up = {};
       if (d.email && d.email.toLowerCase() !== user.email.toLowerCase()) up.email = d.email;
       if (d.pw) up.password = d.pw;
-      if (Object.keys(up).length) err(await sb.auth.updateUser(up));
-      if (d.nome || d.telefone !== void 0) err(await sb.rpc("atualizar_meu_perfil", { p_nome: d.nome || null, p_telefone: (_a = d.telefone) != null ? _a : null }));
+      if (Object.keys(up).length) err(await sb2.auth.updateUser(up));
+      if (d.nome || d.telefone !== void 0) err(await sb2.rpc("atualizar_meu_perfil", { p_nome: d.nome || null, p_telefone: (_a = d.telefone) != null ? _a : null }));
       return up.email ? "Enviamos um e-mail de confirmação para o novo endereço; a troca vale depois que você confirmar." : "";
     },
     async mensagens(sala) {
       var _a;
-      return ((_a = err(await sb.from("mensagens").select("id,sala,user_id,nome,is_direcao,texto,criado_em").eq("sala", sala).eq("apagada", false).order("criado_em", { ascending: false }).limit(80))) == null ? void 0 : _a.reverse()) || [];
+      return ((_a = err(await sb2.from("mensagens").select("id,sala,user_id,nome,is_direcao,texto,criado_em").eq("sala", sala).eq("apagada", false).order("criado_em", { ascending: false }).limit(80))) == null ? void 0 : _a.reverse()) || [];
     },
     async enviarMensagem(sala, texto) {
-      err(await sb.from("mensagens").insert({ sala, texto }));
+      err(await sb2.from("mensagens").insert({ sala, texto }));
     },
     async apagarMensagem(id) {
-      err(await sb.from("mensagens").update({ apagada: true }).eq("id", id));
+      err(await sb2.from("mensagens").update({ apagada: true }).eq("id", id));
     },
     ouvirMensagens(sala, cb) {
-      const ch = sb.channel("sala-" + sala).on("postgres_changes", { event: "*", schema: "public", table: "mensagens", filter: "sala=eq." + sala }, () => cb()).subscribe();
-      return () => sb.removeChannel(ch);
+      const ch = sb2.channel("sala-" + sala).on("postgres_changes", { event: "*", schema: "public", table: "mensagens", filter: "sala=eq." + sala }, () => cb()).subscribe();
+      return () => sb2.removeChannel(ch);
     },
     async escolaConfig() {
-      const r = await sb.from("escola_config").select("*").eq("id", 1).maybeSingle();
+      const r = await sb2.from("escola_config").select("*").eq("id", 1).maybeSingle();
       return r.data || null;
     },
     async saveEscolaConfig(c) {
-      err(await sb.from("escola_config").upsert(__spreadValues({ id: 1 }, c)));
+      err(await sb2.from("escola_config").upsert(__spreadValues({ id: 1 }, c)));
     },
     async aiPublico() {
-      const r = await sb.rpc("assistente_publico");
+      const r = await sb2.rpc("assistente_publico");
       if (r.error) return null;
       return r.data && r.data[0] || null;
     },
     async aiConfig() {
-      return err(await sb.from("assistente_config").select("*").eq("id", 1).maybeSingle());
+      return err(await sb2.from("assistente_config").select("*").eq("id", 1).maybeSingle());
     },
     async saveAiConfig(c) {
-      err(await sb.from("assistente_config").upsert(__spreadProps(__spreadValues({}, c), { id: 1, atualizado_em: (/* @__PURE__ */ new Date()).toISOString() })));
+      err(await sb2.from("assistente_config").upsert(__spreadProps(__spreadValues({}, c), { id: 1, atualizado_em: (/* @__PURE__ */ new Date()).toISOString() })));
     },
     async aiLog() {
-      return err(await sb.from("assistente_log").select("*").order("criado_em", { ascending: false }).limit(60));
+      return err(await sb2.from("assistente_log").select("*").order("criado_em", { ascending: false }).limit(60));
     },
     async perguntar(msgs) {
-      const { data, error } = await sb.functions.invoke("assistente", { body: { mensagens: msgs } });
+      const { data, error } = await sb2.functions.invoke("assistente", { body: { mensagens: msgs } });
       if (error) throw new Error("O assistente não respondeu agora. Tente novamente em instantes ou toque em “Falar com a direção”.");
       if (data == null ? void 0 : data.erro) throw new Error(data.erro);
       return data;
     },
     async abrirAtendimento(a) {
-      err(await sb.rpc("abrir_atendimento", { p_nome: a.nome, p_contato: a.contato, p_mensagem: a.mensagem, p_conversa: a.conversa }));
+      err(await sb2.rpc("abrir_atendimento", { p_nome: a.nome, p_contato: a.contato, p_mensagem: a.mensagem, p_conversa: a.conversa }));
     },
     async atendimentos() {
-      return err(await sb.from("atendimentos").select("*").order("criado_em", { ascending: false }).limit(200));
+      return err(await sb2.from("atendimentos").select("*").order("criado_em", { ascending: false }).limit(200));
     },
     async salvarAtendimento(id, c) {
-      err(await sb.from("atendimentos").update(c).eq("id", id));
+      err(await sb2.from("atendimentos").update(c).eq("id", id));
     },
     async apagarAtendimento(id) {
-      err(await sb.from("atendimentos").delete().eq("id", id));
+      err(await sb2.from("atendimentos").delete().eq("id", id));
     },
     async apagarAiLog() {
-      err(await sb.from("assistente_log").delete().gt("id", 0));
+      err(await sb2.from("assistente_log").delete().gt("id", 0));
     },
     onAuth(cb) {
-      sb.auth.onAuthStateChange((ev, s) => cb(ev, (s == null ? void 0 : s.user) || null));
+      sb2.auth.onAuthStateChange((ev, s) => cb(ev, (s == null ? void 0 : s.user) || null));
     },
     async session() {
       var _a;
-      const { data } = await sb.auth.getSession();
+      const { data } = await sb2.auth.getSession();
       return ((_a = data.session) == null ? void 0 : _a.user) || null;
     },
     async signIn(email, pw) {
-      err(await sb.auth.signInWithPassword({ email, password: pw }));
+      err(await sb2.auth.signInWithPassword({ email, password: pw }));
     },
     async signUp(nome, tel, email, pw, interesse) {
-      err(await sb.auth.signUp({ email, password: pw, options: { data: { nome, telefone: tel, interesse }, emailRedirectTo: site } }));
+      err(await sb2.auth.signUp({ email, password: pw, options: { data: { nome, telefone: tel, interesse }, emailRedirectTo: site } }));
     },
     async signOut() {
-      await sb.auth.signOut();
+      await sb2.auth.signOut();
     },
     async forgot(email) {
-      err(await sb.auth.resetPasswordForEmail(email, { redirectTo: site }));
+      err(await sb2.auth.resetPasswordForEmail(email, { redirectTo: site }));
     },
     async newPassword(pw) {
-      err(await sb.auth.updateUser({ password: pw }));
+      err(await sb2.auth.updateUser({ password: pw }));
     },
     async profile(uid) {
-      return err(await sb.from("perfis").select("*").eq("id", uid).maybeSingle());
+      return err(await sb2.from("perfis").select("*").eq("id", uid).maybeSingle());
     },
     async aulas() {
-      return err(await sb.from("aulas").select("*").order("disc_ordem").order("ordem"));
+      return err(await sb2.from("aulas").select("*").order("disc_ordem").order("ordem"));
     },
     async cursos() {
-      return err(await sb.from("cursos").select("*").order("ordem")).map((c) => __spreadProps(__spreadValues({}, c), { desc: c.descricao }));
+      return err(await sb2.from("cursos").select("*").order("ordem")).map((c) => __spreadProps(__spreadValues({}, c), { desc: c.descricao }));
     },
     async disciplinas() {
-      return err(await sb.from("disciplinas").select("*").order("ordem"));
+      return err(await sb2.from("disciplinas").select("*").order("ordem"));
     },
     async estudos() {
-      return err(await sb.from("estudos").select("*").order("ordem"));
+      return err(await sb2.from("estudos").select("*").order("ordem"));
     },
     async saveEstudo(e) {
       const row = { tipo: e.tipo, titulo: e.titulo, descricao: e.descricao, pdf_url: e.pdf_url, ordem: e.ordem || 0, ativo: e.ativo !== false };
-      e.id ? err(await sb.from("estudos").update(row).eq("id", e.id)) : err(await sb.from("estudos").insert(row));
+      e.id ? err(await sb2.from("estudos").update(row).eq("id", e.id)) : err(await sb2.from("estudos").insert(row));
     },
     async delEstudo(id) {
-      err(await sb.from("estudos").delete().eq("id", id));
+      err(await sb2.from("estudos").delete().eq("id", id));
     },
     async saveDisciplinas(cid, list) {
-      err(await sb.from("disciplinas").delete().eq("curso_id", cid));
-      if (list.length) err(await sb.from("disciplinas").insert(list.map((d, i) => ({ curso_id: cid, ordem: i + 1, nome: d.nome, descricao: d.descricao || null }))));
+      err(await sb2.from("disciplinas").delete().eq("curso_id", cid));
+      if (list.length) err(await sb2.from("disciplinas").insert(list.map((d, i) => ({ curso_id: cid, ordem: i + 1, nome: d.nome, descricao: d.descricao || null }))));
     },
     async saveCurso(c, novo) {
       const row = { titulo: c.titulo, cat: c.cat, tipo: c.tipo, nivel: c.nivel || 0, descricao: c.desc, capa: c.capa || null, ordem: c.ordem || 0, ativo: c.ativo !== false, oferece_certificado: c.oferece_certificado === true, em_breve: c.em_breve === true };
-      novo ? err(await sb.from("cursos").insert(__spreadValues({ id: c.id }, row))) : err(await sb.from("cursos").update(row).eq("id", c.id));
+      novo ? err(await sb2.from("cursos").insert(__spreadValues({ id: c.id }, row))) : err(await sb2.from("cursos").update(row).eq("id", c.id));
     },
     async conteudo(id) {
       var _a, _b, _c, _d, _e, _f;
-      const r1 = await sb.from("aulas_conteudo").select("aula_id,video_url,audio_url").eq("aula_id", id).maybeSingle();
-      const r2 = await sb.from("aulas_apostila").select("pdf_url").eq("aula_id", id).maybeSingle();
+      const r1 = await sb2.from("aulas_conteudo").select("aula_id,video_url,audio_url").eq("aula_id", id).maybeSingle();
+      const r2 = await sb2.from("aulas_apostila").select("pdf_url").eq("aula_id", id).maybeSingle();
       if (!r1.data && !r2.data) return null;
       let pdf = ((_a = r2.data) == null ? void 0 : _a.pdf_url) || "";
       if (isStorage(pdf)) {
         const [b, ...p] = pdf.slice(8).split("/");
-        const sg = await sb.storage.from(b).createSignedUrl(p.join("/"), 3600);
+        const sg = await sb2.storage.from(b).createSignedUrl(p.join("/"), 3600);
         pdf = ((_b = sg.data) == null ? void 0 : _b.signedUrl) || "";
       }
       const assina = async (u) => {
         var _a2;
         if (!isStorage(u)) return u || "";
         const [b, ...p] = u.slice(8).split("/");
-        const sg = await sb.storage.from(b).createSignedUrl(p.join("/"), 3600 * 4);
+        const sg = await sb2.storage.from(b).createSignedUrl(p.join("/"), 3600 * 4);
         return ((_a2 = sg.data) == null ? void 0 : _a2.signedUrl) || "";
       };
       return { aula_id: id, video_url: await assina((_c = r1.data) == null ? void 0 : _c.video_url), video_raw: ((_d = r1.data) == null ? void 0 : _d.video_url) || "", audio_url: await assina((_e = r1.data) == null ? void 0 : _e.audio_url), audio_raw: ((_f = r1.data) == null ? void 0 : _f.audio_url) || "", pdf_url: pdf };
     },
     async apostilaBruta(id) {
       var _a;
-      const r = await sb.from("aulas_apostila").select("pdf_url").eq("aula_id", id).maybeSingle();
+      const r = await sb2.from("aulas_apostila").select("pdf_url").eq("aula_id", id).maybeSingle();
       return ((_a = r.data) == null ? void 0 : _a.pdf_url) || "";
     },
     async enviarArquivo(file, publico) {
       const bucket = publico ? "materiais" : "apostilas";
       const nome = Date.now() + "-" + file.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.-]+/g, "_");
-      err(await sb.storage.from(bucket).upload(nome, file, { contentType: file.type || "application/octet-stream", upsert: false }));
-      return publico ? sb.storage.from(bucket).getPublicUrl(nome).data.publicUrl : "storage:" + bucket + "/" + nome;
+      err(await sb2.storage.from(bucket).upload(nome, file, { contentType: file.type || "application/octet-stream", upsert: false }));
+      return publico ? sb2.storage.from(bucket).getPublicUrl(nome).data.publicUrl : "storage:" + bucket + "/" + nome;
     },
     async listarArquivos() {
       const out = [];
       for (const b of ["apostilas", "materiais"]) {
-        const r = await sb.storage.from(b).list("", { limit: 500, sortBy: { column: "created_at", order: "desc" } });
+        const r = await sb2.storage.from(b).list("", { limit: 500, sortBy: { column: "created_at", order: "desc" } });
         (r.data || []).filter((f) => f.name && !f.name.startsWith(".")).forEach((f) => {
           var _a;
           return out.push({ bucket: b, nome: f.name, tam: ((_a = f.metadata) == null ? void 0 : _a.size) || 0 });
@@ -764,112 +764,112 @@ function SupaBackend() {
     },
     async linkArquivo(b, n) {
       var _a;
-      if (b === "materiais") return sb.storage.from(b).getPublicUrl(n).data.publicUrl;
-      const r = await sb.storage.from(b).createSignedUrl(n, 3600, { download: true });
+      if (b === "materiais") return sb2.storage.from(b).getPublicUrl(n).data.publicUrl;
+      const r = await sb2.storage.from(b).createSignedUrl(n, 3600, { download: true });
       return (_a = r.data) == null ? void 0 : _a.signedUrl;
     },
     async salvarFoto(dataUrl) {
-      err(await sb.rpc("salvar_foto", { p_foto: dataUrl }));
+      err(await sb2.rpc("salvar_foto", { p_foto: dataUrl }));
     },
     async enviarComprovante(cid, valor, arquivo) {
-      return err(await sb.rpc("enviar_comprovante", { p_curso: cid, p_valor: valor, p_arquivo: arquivo }));
+      return err(await sb2.rpc("enviar_comprovante", { p_curso: cid, p_valor: valor, p_arquivo: arquivo }));
     },
     async meusComprovantes(uid) {
-      return err(await sb.from("comprovantes").select("id,curso_id,valor,status,criado_em,obs").eq("user_id", uid).order("criado_em", { ascending: false }));
+      return err(await sb2.from("comprovantes").select("id,curso_id,valor,status,criado_em,obs").eq("user_id", uid).order("criado_em", { ascending: false }));
     },
     async comprovantes() {
-      return err(await sb.from("comprovantes").select("id,user_id,curso_id,valor,status,criado_em,obs").order("criado_em", { ascending: false }));
+      return err(await sb2.from("comprovantes").select("id,user_id,curso_id,valor,status,criado_em,obs").order("criado_em", { ascending: false }));
     },
     async comprovanteArquivo(id) {
-      return err(await sb.from("comprovantes").select("arquivo").eq("id", id).single()).arquivo;
+      return err(await sb2.from("comprovantes").select("arquivo").eq("id", id).single()).arquivo;
     },
     async decidirComprovante(id, aprovar, expira, obs) {
-      err(await sb.rpc("decidir_comprovante", { p_id: id, p_aprovar: aprovar, p_expira: expira || null, p_obs: obs || null }));
+      err(await sb2.rpc("decidir_comprovante", { p_id: id, p_aprovar: aprovar, p_expira: expira || null, p_obs: obs || null }));
     },
     async minhasMatriculas(uid) {
-      return err(await sb.from("matriculas").select("*").eq("user_id", uid));
+      return err(await sb2.from("matriculas").select("*").eq("user_id", uid));
     },
     async progresso(uid) {
-      return err(await sb.from("progresso").select("aula_id").eq("user_id", uid)).map((r) => r.aula_id);
+      return err(await sb2.from("progresso").select("aula_id").eq("user_id", uid)).map((r) => r.aula_id);
     },
     async marcar(uid, aid, feito) {
-      feito ? err(await sb.from("progresso").upsert({ user_id: uid, aula_id: aid })) : err(await sb.from("progresso").delete().eq("user_id", uid).eq("aula_id", aid));
+      feito ? err(await sb2.from("progresso").upsert({ user_id: uid, aula_id: aid })) : err(await sb2.from("progresso").delete().eq("user_id", uid).eq("aula_id", aid));
     },
     async alunos() {
-      const ps = err(await sb.from("perfis").select("*").order("criado_em", { ascending: false }));
-      const ms = err(await sb.from("matriculas").select("*"));
+      const ps = err(await sb2.from("perfis").select("*").order("criado_em", { ascending: false }));
+      const ms = err(await sb2.from("matriculas").select("*"));
       return ps.map((p) => __spreadProps(__spreadValues({}, p), { matriculas: ms.filter((m) => m.user_id === p.id) }));
     },
     async setMatricula(uid, cid, status, expira) {
-      err(await sb.from("matriculas").upsert({ user_id: uid, curso_id: cid, status, expira_em: expira || null }, { onConflict: "user_id,curso_id" }));
+      err(await sb2.from("matriculas").upsert({ user_id: uid, curso_id: cid, status, expira_em: expira || null }, { onConflict: "user_id,curso_id" }));
     },
     async delMatricula(uid, cid) {
-      err(await sb.from("matriculas").delete().eq("user_id", uid).eq("curso_id", cid));
+      err(await sb2.from("matriculas").delete().eq("user_id", uid).eq("curso_id", cid));
     },
     async setBloqueio(uid, bloq) {
-      err(await sb.from("perfis").update({ bloqueado: bloq }).eq("id", uid));
+      err(await sb2.from("perfis").update({ bloqueado: bloq }).eq("id", uid));
     },
     async questoes(aid) {
-      return err(await sb.rpc("questoes_aluno", { p_aula: aid })) || [];
+      return err(await sb2.rpc("questoes_aluno", { p_aula: aid })) || [];
     },
     async questoesAdmin(aid) {
-      return err(await sb.rpc("questoes_admin", { p_aula: aid })) || [];
+      return err(await sb2.rpc("questoes_admin", { p_aula: aid })) || [];
     },
     async saveQuestoes(aid, list) {
-      err(await sb.from("questoes").delete().eq("aula_id", aid));
-      if (list.length) err(await sb.from("questoes").insert(list.map((q, i) => ({ aula_id: aid, ordem: i + 1, enunciado: q.enunciado, alternativas: q.alternativas, correta: q.correta, explicacao: q.explicacao || null }))));
+      err(await sb2.from("questoes").delete().eq("aula_id", aid));
+      if (list.length) err(await sb2.from("questoes").insert(list.map((q, i) => ({ aula_id: aid, ordem: i + 1, enunciado: q.enunciado, alternativas: q.alternativas, correta: q.correta, explicacao: q.explicacao || null }))));
     },
     async corrigir(aid, resp) {
-      return err(await sb.rpc("corrigir_prova", { p_aula: aid, p_resp: resp }));
+      return err(await sb2.rpc("corrigir_prova", { p_aula: aid, p_resp: resp }));
     },
     async tentativas(uid) {
-      return err(await sb.from("tentativas").select("aula_id,nota,aprovado,criado_em").eq("user_id", uid));
+      return err(await sb2.from("tentativas").select("aula_id,nota,aprovado,criado_em").eq("user_id", uid));
     },
     async tentativasTodas() {
-      return err(await sb.from("tentativas").select("user_id,aula_id,nota,aprovado,criado_em"));
+      return err(await sb2.from("tentativas").select("user_id,aula_id,nota,aprovado,criado_em"));
     },
     async fichaObs(uid) {
-      const r = await sb.from("ficha_obs").select("texto,atualizado_em").eq("user_id", uid).maybeSingle();
+      const r = await sb2.from("ficha_obs").select("texto,atualizado_em").eq("user_id", uid).maybeSingle();
       if (r.error) throw new Error("Rode o arquivo 09_ficha.sql no Supabase para guardar as anotações.");
       return r.data || { texto: "" };
     },
     async salvarFichaObs(uid, t) {
-      err(await sb.from("ficha_obs").upsert({ user_id: uid, texto: t, atualizado_em: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "user_id" }));
+      err(await sb2.from("ficha_obs").upsert({ user_id: uid, texto: t, atualizado_em: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "user_id" }));
     },
     async todosProgressos() {
-      return err(await sb.from("progresso").select("user_id,aula_id"));
+      return err(await sb2.from("progresso").select("user_id,aula_id"));
     },
     async mural() {
-      return err(await sb.from("mural").select("*").order("criado_em", { ascending: false }));
+      return err(await sb2.from("mural").select("*").order("criado_em", { ascending: false }));
     },
     async saveMural(m) {
       const row = { tipo: m.tipo, titulo: m.titulo, texto: m.texto, video_url: m.video_url };
-      m.id ? err(await sb.from("mural").update(row).eq("id", m.id)) : err(await sb.from("mural").insert(row));
+      m.id ? err(await sb2.from("mural").update(row).eq("id", m.id)) : err(await sb2.from("mural").insert(row));
     },
     async delMural(id) {
-      err(await sb.from("mural").delete().eq("id", id));
+      err(await sb2.from("mural").delete().eq("id", id));
     },
     async votar(mid, op) {
-      err(await sb.from("enquete_votos").upsert({ mural_id: mid, user_id: S.user.id, opcao: op }, { onConflict: "mural_id,user_id" }));
+      err(await sb2.from("enquete_votos").upsert({ mural_id: mid, user_id: S.user.id, opcao: op }, { onConflict: "mural_id,user_id" }));
     },
     async meusVotos() {
       if (!S.user) return [];
-      return err(await sb.from("enquete_votos").select("mural_id,opcao").eq("user_id", S.user.id));
+      return err(await sb2.from("enquete_votos").select("mural_id,opcao").eq("user_id", S.user.id));
     },
     async resultado(mid) {
-      return err(await sb.rpc("enquete_resultado", { p_mural: mid }));
+      return err(await sb2.rpc("enquete_resultado", { p_mural: mid }));
     },
     async saveAula(a, c) {
       const row = { curso_id: a.curso_id, modulo: a.modulo, disc_ordem: a.disc_ordem || 1, ordem: a.ordem, titulo: a.titulo, descricao: a.descricao, previa: a.previa, horas: a.horas || 0, previa_texto: a.previa_texto || null, apostila_amostra: !!a.apostila_amostra };
       let id = a.id;
-      if (id) err(await sb.from("aulas").update(row).eq("id", id));
-      else id = err(await sb.from("aulas").insert(row).select("id").single()).id;
-      err(await sb.from("aulas_conteudo").upsert({ aula_id: id, video_url: c.video_url, audio_url: c.audio_url || null }));
-      err(await sb.from("aulas_apostila").upsert({ aula_id: id, pdf_url: c.pdf_url }));
+      if (id) err(await sb2.from("aulas").update(row).eq("id", id));
+      else id = err(await sb2.from("aulas").insert(row).select("id").single()).id;
+      err(await sb2.from("aulas_conteudo").upsert({ aula_id: id, video_url: c.video_url, audio_url: c.audio_url || null }));
+      err(await sb2.from("aulas_apostila").upsert({ aula_id: id, pdf_url: c.pdf_url }));
       return id;
     },
     async delAula(id) {
-      err(await sb.from("aulas").delete().eq("id", id));
+      err(await sb2.from("aulas").delete().eq("id", id));
     }
   };
 }
@@ -1517,6 +1517,13 @@ async function refreshUser() {
         if (c.tolerancia_dias != null) CONFIG.TOLERANCIA_DIAS = +c.tolerancia_dias;
         if (c.aviso_dias != null) CONFIG.AVISO_DIAS = +c.aviso_dias;
         if (c.nota_minima != null) CONFIG.NOTA_MINIMA = +c.nota_minima;
+        if (c.biblioteca_download != null) {
+          CONFIG.BIB_DOWNLOAD = !!c.biblioteca_download;
+          try {
+            if (location.hash === "#estudos") renderEstudos();
+          } catch (e) {
+          }
+        }
         if (c.video_destaque) CONFIG.VIDEO_DESTAQUE = c.video_destaque;
         if (c.video_titulo) CONFIG.VIDEO_TITULO = c.video_titulo;
         drawVideoDiretor();
@@ -2635,6 +2642,37 @@ async function drawArquivos() {
 function drawEstudosAdm() {
   const el = $("#tbEstudos");
   if (!el) return;
+  try {
+    const tb = el.closest("table");
+    if (tb && !document.getElementById("bibDl")) {
+      const d = document.createElement("div");
+      d.id = "bibDl";
+      d.className = "panel";
+      d.style.cssText = "margin:0 0 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+      d.innerHTML = '<div><b>Download dos PDFs da Biblioteca grátis</b><br><span style="font-size:14.5px;color:var(--muted)" id="bibDlTx"></span></div><button type="button" class="btn btn-sm" id="bibDlBt"></button><div class="msg" id="bibDlMsg" style="flex-basis:100%"></div>';
+      tb.parentNode.insertBefore(d, tb);
+      const pinta = () => {
+        const on = !!CONFIG.BIB_DOWNLOAD;
+        $("#bibDlTx").textContent = on ? "DESTRANCADO: os visitantes podem ler e baixar os PDFs." : "TRANCADO: os visitantes só leem dentro da plataforma, sem baixar e sem copiar o texto.";
+        const b = $("#bibDlBt");
+        b.textContent = on ? "🔒 Trancar download" : "🔓 Destrancar download";
+        b.className = "btn btn-sm " + (on ? "btn-red" : "btn-gold");
+      };
+      pinta();
+      $("#bibDlBt").onclick = async () => {
+        const novo = !CONFIG.BIB_DOWNLOAD;
+        try {
+          await API.saveEscolaConfig({ biblioteca_download: novo });
+          CONFIG.BIB_DOWNLOAD = novo;
+          pinta();
+          show($("#bibDlMsg"), novo ? "Download liberado na Biblioteca grátis." : "Download trancado. Os visitantes agora só leem.", "ok");
+        } catch (e) {
+          show($("#bibDlMsg"), "Não foi possível salvar. Execute primeiro o comando 20_biblioteca_download.sql no Supabase. (" + e.message + ")", "err");
+        }
+      };
+    }
+  } catch (e) {
+  }
   el.innerHTML = S.estudos.map((e) => `<tr><td><span class="pill lock">${esc((e.tipo || "").toUpperCase())}</span></td><td><b>${esc(e.titulo)}</b><br><span style="font-size:14px;color:var(--muted)">${esc(e.descricao || "")}</span></td>
     <td>${e.ativo === false ? '<span class="pill off">OCULTO</span>' : '<span class="pill ok">VISÍVEL</span>'}</td>
     <td><div class="chips"><button class="btn btn-line btn-sm" data-ee="${e.id}">Editar</button><button class="btn btn-red btn-sm" data-ed2="${e.id}">Excluir</button></div></td></tr>`).join("") || '<tr><td colspan="4">Nenhum estudo cadastrado.</td></tr>';
@@ -3868,7 +3906,7 @@ function renderEstudos() {
     const c = E_CAT[e.tipo] || { cor: "navy", rot: (e.tipo || "").toUpperCase() };
     return `<article class="ecard"><div class="capa cap-${c.cor}"><img src="${BRASAO}" alt=""><span>${esc(c.rot)}</span></div>
     <div class="bd"><span class="pill ok" style="align-self:flex-start">GRÁTIS</span><h3>${esc(e.titulo)}</h3><p>${esc(e.descricao || "")}</p>
-    <div class="res" style="margin-top:6px">${e.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}">Ler</button><a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}</div></div></article>`;
+    <div class="res" style="margin-top:6px">${e.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}" ${CONFIG.BIB_DOWNLOAD ? "" : 'data-prot="1"'}>Ler</button>${CONFIG.BIB_DOWNLOAD ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : '<span class="pill lock" title="Leitura somente na plataforma">🔒 SOMENTE LEITURA</span>'}` : ""}</div></div></article>`;
   }).join("") : `<div class="panel"><p style="margin:0">${esc(cat.vazio)}</p></div>`;
 }
 (function() {
@@ -5072,7 +5110,8 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-ler]");
   if (b) {
     e.preventDefault();
-    abrirLeitor(b.dataset.ler, b.dataset.tit);
+    if (b.dataset.prot === "1") etuLeitorProtegido(b.dataset.ler, b.dataset.tit);
+    else abrirLeitor(b.dataset.ler, b.dataset.tit);
   }
 });
 function drawVideoDiretor() {
@@ -5811,7 +5850,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 76 · 03/12/2026";
+  var VERSAO = "Versão 77 · 04/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10443,3 +10482,94 @@ ${P.length ? "" : '<div class="panel"><p style="margin:0">As apostilas da loja a
   } catch (e) {
   }
 })();
+if (typeof CONFIG === "object" && CONFIG.BIB_DOWNLOAD === void 0) CONFIG.BIB_DOWNLOAD = false;
+function etuCarregaPdfjs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((ok, falha) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    s.onload = () => {
+      try {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        ok(window.pdfjsLib);
+      } catch (e) {
+        falha(e);
+      }
+    };
+    s.onerror = () => falha(new Error("sem conexão"));
+    document.head.appendChild(s);
+  });
+}
+function etuLeitorProtegido(url, titulo) {
+  if (/drive\.google\.com/.test(url || "")) {
+    abrirLeitor(url, titulo);
+    return;
+  }
+  const L = document.createElement("div");
+  L.className = "leitor leitor-prot";
+  L.setAttribute("role", "dialog");
+  L.setAttribute("aria-label", "Leitura: " + (titulo || ""));
+  L.innerHTML = `<style>.leitor-prot .lp-corpo{flex:1;overflow:auto;background:#5b5f6b;padding:12px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.leitor-prot canvas{display:block;margin:0 auto 12px;max-width:100%;height:auto;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none}
+.leitor-prot .lp-pg{position:relative;width:fit-content;max-width:100%;margin:0 auto}
+.leitor-prot .lp-pg::after{content:'Escola Teológica União · leitura na plataforma';position:absolute;left:0;right:0;bottom:22px;text-align:center;font:600 12px Georgia,serif;letter-spacing:.08em;color:rgba(15,30,61,.28);pointer-events:none}
+.leitor-prot .lp-st{color:#fff;text-align:center;padding:30px 16px;font-size:16px}
+.leitor-prot .lp-av{font-size:13px;color:#E2C47A;margin-left:auto;margin-right:8px}
+@media print{body.leitor-aberto *{display:none!important}}</style>
+<div class="leitor-top"><img src="${BRASAO}" alt=""><b>${esc(titulo || "Leitura")}</b><span class="lp-av">🔒 Somente leitura</span><button type="button" class="btn btn-gold btn-sm" data-fechar>Fechar</button></div>
+<div class="lp-corpo"><div class="lp-st">Abrindo a apostila…</div></div>`;
+  document.body.appendChild(L);
+  document.body.classList.add("leitor-aberto");
+  const corpo = L.querySelector(".lp-corpo");
+  const bloq = (e) => {
+    e.preventDefault();
+    return false;
+  };
+  ["contextmenu", "copy", "cut", "dragstart", "selectstart"].forEach((t) => L.addEventListener(t, bloq));
+  const tecla = (e) => {
+    if (e.key === "Escape") {
+      fechar();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && /^[spc]$/i.test(e.key)) {
+      e.preventDefault();
+    }
+  };
+  const fechar = () => {
+    L.remove();
+    document.body.classList.remove("leitor-aberto");
+    removeEventListener("keydown", tecla);
+  };
+  addEventListener("keydown", tecla);
+  L.querySelector("[data-fechar]").onclick = fechar;
+  (async () => {
+    var _a;
+    try {
+      let u = url;
+      if (isStorage(u)) {
+        const [b, ...p] = u.slice(8).split("/");
+        const sg = await sb.storage.from(b).createSignedUrl(p.join("/"), 900);
+        u = ((_a = sg.data) == null ? void 0 : _a.signedUrl) || "";
+      }
+      const lib = await etuCarregaPdfjs();
+      const doc = await lib.getDocument({ url: u }).promise;
+      corpo.innerHTML = "";
+      const larg = Math.min(900, corpo.clientWidth - 16), dpr = Math.min(2, window.devicePixelRatio || 1);
+      for (let n = 1; n <= doc.numPages; n++) {
+        if (!document.body.contains(L)) return;
+        const pg = await doc.getPage(n), v0 = pg.getViewport({ scale: 1 }), esc_ = larg / v0.width, v = pg.getViewport({ scale: esc_ * dpr });
+        const c = document.createElement("canvas");
+        c.width = v.width;
+        c.height = v.height;
+        c.style.width = Math.round(v.width / dpr) + "px";
+        const w = document.createElement("div");
+        w.className = "lp-pg";
+        w.appendChild(c);
+        corpo.appendChild(w);
+        await pg.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+      }
+    } catch (e) {
+      corpo.innerHTML = '<div class="lp-st">Não foi possível abrir a apostila agora. Verifique a internet e tente de novo.</div>';
+    }
+  })();
+}
