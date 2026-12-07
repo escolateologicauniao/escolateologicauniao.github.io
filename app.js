@@ -1831,19 +1831,112 @@ function statsHTML(cid, dark) {
   const box = (n, l) => `<div style="flex:1;text-align:center;padding:8px 4px;border:1px solid ${dark ? "rgba(201,162,74,.5)" : "#E1D4B2"};border-radius:8px;background:${dark ? "rgba(255,255,255,.05)" : "#fffaf0"}"><b class="cz" style="display:block;font-size:20px;color:${dark ? "var(--gold2)" : "var(--navy)"}">${n}</b><span style="font-size:13px;color:${dark ? "#D9D0B8" : "var(--muted)"}">${l}</span></div>`;
   return `<div style="display:flex;gap:8px">${box(t.disc || "—", "disciplina" + (t.disc === 1 ? "" : "s"))}${box(t.aulas || "—", "aula" + (t.aulas === 1 ? "" : "s"))}${box(t.horas ? String(+t.horas.toFixed(1)).replace(".", ",") : "—", "horas")}</div>`;
 }
+function etuSeqOk(cid, a) {
+  if (!a) return true;
+  if (S.profile && S.profile.is_admin) return true;
+  if (a.previa || S.prog.includes(a.id)) return true;
+  const l = lessonsOf(cid), i = l.findIndex((x) => x.id === a.id);
+  return i < 0 || l.slice(0, i).every((x) => x.previa || S.prog.includes(x.id));
+}
+function etuPendente(cid, a) {
+  const l = lessonsOf(cid), i = l.findIndex((x) => x.id === a.id);
+  return l.slice(0, Math.max(0, i)).find((x) => !x.previa && !S.prog.includes(x.id));
+}
+function etuDiscDe(cid, aid) {
+  return discsOf(cid).find((d) => d.aulas.some((x) => x.id === aid));
+}
+function etuVlCard(cid, a, current, ok, extra) {
+    const pago = a.previa || ok;
+    const seq = pago ? etuSeqOk(cid, a) : true;
+    const open = pago && seq;
+    const done = S.prog.includes(a.id);
+    const ic = done ? '<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" aria-label="concluída"><path d="M4 12l5 5L20 6"/></svg>' : open ? '<svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z" fill="#0F1E3D"/></svg>' : !pago ? '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-label="bloqueada"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' : '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-label="em sequência"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    const stt = done ? '<em class="vl-ok">✓ Aula concluída</em>' : !pago ? '<em class="vl-lock">🔒 Desbloquear este conteúdo</em>' : !seq ? '<em class="vl-seq">🔒 Libera ao concluir a aula anterior</em>' : a.previa && !ok ? '<em class="vl-free">▶ Aula grátis · assistir</em>' : '<em class="vl-go">▶ Assistir agora</em>';
+    return `<button class="les vl ${current === a.id ? "on" : ""}${open ? "" : " off"}${done ? " ok" : ""}" data-aula="${a.id}"${extra || ""}><span class="vl-th"><img src="${BRASAO}" alt=""><b>${a.ordem}</b><span class="vl-ic">${ic}</span></span><span class="vl-tx"><small>AULA ${a.ordem}${a.horas ? " · " + a.horas + " h" : ""}${a.previa ? " · GRÁTIS" : ""}</small><b>${esc(a.titulo)}</b>${stt}</span></button>`;
+}
+function etuNotaTxt(n) {
+  return String(+(+n).toFixed(1)).replace(".", ",") + "%";
+}
+function etuQuizCard(cid, d, a) {
+  const best = bestOf(a.id);
+  const k = esc(d.n + "|" + d.nome);
+  const st = best ? best.aprovado ? `<em class="ap">Aprovado! · Nota ${etuNotaTxt(best.nota)}</em>` : `<em class="rp">Nota ${etuNotaTxt(best.nota)} · mínimo ${CONFIG.NOTA_MINIMA}%</em>` : `<em>Prova ainda não realizada</em>`;
+  return `<div class="cg-quiz${best && best.aprovado ? " ok" : ""}"><span class="ck">${best && best.aprovado ? "✓" : "?"}</span><div class="tx"><small>Teste seu conhecimento</small><b>Aula ${a.ordem} — ${esc(a.titulo)}</b>${st}</div><button type="button" class="btn ${best ? "btn-navy" : "btn-gold"} btn-sm" data-cgaula="${k}|${a.id}" data-prova="1">${best ? "Refazer" : "Fazer a prova"}</button></div>`;
+}
+function etuGradeCurso(cid) {
+  const c = curso(cid), ds = discsOf(cid), ok = hasAccess(cid);
+  S._qn = S._qn || {};
+  const lista = ds.map((d) => {
+    const k = esc(d.n + "|" + d.nome);
+    const cab = `<div class="cg-mod"><div><small>DISCIPLINA ${d.n}</small><b>${esc(d.nome)}</b></div><span>${d.aulas.length} aula${d.aulas.length === 1 ? "" : "s"}</span></div>`;
+    if (!d.aulas.length) return cab + `<p class="cg-prep">Aulas em preparação.</p>`;
+    return cab + d.aulas.map((a) => etuVlCard(cid, a, null, ok, ` data-cgaula="${k}|${a.id}"`) + (S.user && (bestOf(a.id) || S._qn[a.id] > 0) ? etuQuizCard(cid, d, a) : "")).join("");
+  }).join("") || `<p class="cg-prep">As disciplinas deste curso estão em preparação.</p>`;
+  const t = totais(cid);
+  const info = `<div class="cg-info"><h3>Sobre o curso</h3><p>${esc(c.desc || "")}</p>
+    <p><b>Carga horária:</b> ${t.horas ? fmtH(t.horas) : "a definir"} · <b>${t.disc}</b> disciplina${t.disc === 1 ? "" : "s"} · <b>${t.aulas}</b> aula${t.aulas === 1 ? "" : "s"}</p>
+    <h3>Como funciona</h3><ul><li>Cada disciplina tem as suas vídeo-aulas, na ordem do curso.</li><li>As aulas se abrem uma depois da outra: conclua uma para liberar a seguinte.</li><li>Depois das aulas vem o <b>Teste seu conhecimento</b>, com nota na hora e a opção de refazer.</li><li>Ao concluir todas as aulas e provas, o certificado fica disponível para emitir.</li></ul>
+    <h3>Disciplinas</h3><ol>${ds.map((d) => `<li><b>${esc(d.nome)}</b> — ${d.aulas.length} aula${d.aulas.length === 1 ? "" : "s"}${d.aulas.reduce((x, a) => x + (+a.horas || 0), 0) ? " · " + fmtH(d.aulas.reduce((x, a) => x + (+a.horas || 0), 0)) : ""}</li>`).join("")}</ol>
+    <p class="cg-livre">${/bacharel/i.test(c.titulo || "") ? "Bacharel em Teologia — Curso Livre de Teologia. " : ""}Curso livre de formação bíblica, teológica e ministerial. Não equivale a curso de graduação ou pós-graduação.</p></div>`;
+  return `<div class="cg-tabs" role="tablist"><button type="button" class="on" data-cgtab="a">Aulas</button><button type="button" data-cgtab="i">Informações</button></div><div id="cgA">${lista}</div><div id="cgI" class="hidden">${info}</div>`;
+}
+function etuLigaGrade(cid) {
+  const g = $("#grade");
+  g.querySelectorAll("[data-cgtab]").forEach((b) => b.onclick = () => {
+    g.querySelectorAll("[data-cgtab]").forEach((x) => x.classList.toggle("on", x === b));
+    $("#cgA").classList.toggle("hidden", b.dataset.cgtab !== "a");
+    $("#cgI").classList.toggle("hidden", b.dataset.cgtab !== "i");
+  });
+  g.querySelectorAll("[data-cgaula]").forEach((b) => b.onclick = () => {
+    if (b.querySelector('[aria-label="bloqueada"]')) return;
+    const p = b.dataset.cgaula.split("|");
+    S.disc = p[0] + "|" + p[1];
+    S.aula = p[2];
+    const prova = !!b.dataset.prova;
+    openCurso(cid);
+    const cp = $("#coursePlayer");
+    cp && cp.scrollIntoView({ behavior: "smooth" });
+    if (prova) {
+      let n = 0;
+      const t = setInterval(() => {
+        const f = document.querySelector("#quizForm");
+        if (f || ++n > 30) {
+          clearInterval(t);
+          f && f.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 150);
+    }
+  });
+  if (!S.user || !hasAccess(cid) || S._qnBusy) return;
+  const falta = lessonsOf(cid).filter((a) => !(a.id in S._qn));
+  if (!falta.length) return;
+  S._qnBusy = true;
+  Promise.all(falta.map((a) => API.questoes(a.id).then((q) => S._qn[a.id] = (q || []).length).catch(() => S._qn[a.id] = 0))).then(() => {
+    S._qnBusy = false;
+    if (!S.disc && S.discCurso === cid && $("#cgA") && falta.some((a) => S._qn[a.id] > 0)) {
+      const aba = $("#cgI") && !$("#cgI").classList.contains("hidden");
+      $("#grade").innerHTML = etuGradeCurso(cid);
+      etuLigaGrade(cid);
+      if (aba) $("#grade").querySelector('[data-cgtab="i"]').click();
+    }
+  });
+}
 function sideHTML(list, cid, current, previewOnly) {
-  let html = `<h4>${previewOnly ? "AULAS DE PRÉVIA" : "CONTEÚDO DO CURSO"}</h4>`, mod = null;
   const ok = hasAccess(cid);
+  const n = list.length, dn = list.filter((a) => S.prog.includes(a.id)).length, pct = n ? Math.round(dn * 100 / n) : 0;
+  let html = `<h4>${previewOnly ? "AULAS DE PRÉVIA" : "VÍDEO-AULAS DA DISCIPLINA"}</h4>`, mod = null;
+  if (S.user && ok && n) html += `<div class="vl-prog"><span>${dn} de ${n} aula${n === 1 ? "" : "s"} concluída${dn === 1 ? "" : "s"} · ${pct}%</span><div class="vl-bar"><i style="width:${pct}%"></i></div></div>`;
+  if (S.user && ok && n && dn === n) {
+    const ds = discsOf(cid), i = ds.findIndex((d) => d.aulas.some((x) => x.id === list[0].id)), nx = ds.slice(i + 1).find((d) => d.aulas.length);
+    html += `<div class="vl-fim"><b>✓ Disciplina concluída. Glória a Deus!</b>${nx ? `<span>Próxima: Disciplina ${nx.n} — ${esc(nx.nome)}</span><button type="button" class="btn btn-gold btn-sm" data-irdisc="${esc(cid)}|${esc(nx.n + "|" + nx.nome)}|">Ir para a próxima disciplina →</button>` : "<span>Você concluiu a última disciplina deste curso.</span>"}</div>`;
+  }
   list.forEach((a) => {
     const mk = (a.disc_ordem || 1) + "|" + a.modulo;
     if (mk !== mod) {
       mod = mk;
       html += `<div class="mod">Disciplina ${a.disc_ordem || 1} — ${esc(a.modulo)}${ok ? "" : ' <span style="color:#B23A3A;font-weight:700" title="Disciplina trancada: exclusiva para alunos matriculados">🔒</span>'}</div>`;
     }
-    const open = a.previa || ok;
-    const done = S.prog.includes(a.id);
-    const ic = done ? '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="2.4" aria-label="concluída"><path d="M4 12l5 5L20 6"/></svg>' : open ? '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A8842F" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="#A8842F"/></svg>' : '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B23A3A" stroke-width="2.4" aria-label="bloqueada"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-    html += `<button class="les ${current === a.id ? "on" : ""}" data-aula="${a.id}">${ic}<span>${a.ordem}. ${esc(a.titulo)}${a.previa && !ok ? ' <span class="pill ok" style="font-size:9px;padding:2px 6px">PRÉVIA</span>' : ""}</span></button>`;
+    html += etuVlCard(cid, a, current, ok);
   });
   if (!list.length) html += `<p style="padding:14px 16px;margin:0;color:var(--muted)">As aulas deste curso estão em preparação.</p>`;
   return html;
@@ -1902,7 +1995,13 @@ function videoBox(v, title, raw) {
 async function stageHTML(a, cid) {
   if (!a) return { html: `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz">Aulas em preparação</span></div></div>` };
   const full = hasAccess(cid);
+  const seqBloq = full && !a.previa && !etuSeqOk(cid, a);
   const readbar = `<div class="readbar" aria-label="Ajustes de leitura">Leitura: <button type="button" data-fs="-1" aria-label="Diminuir texto">A−</button><button type="button" data-fs="1" aria-label="Aumentar texto">A+</button><button type="button" data-night style="min-width:120px">${document.body.classList.contains("night") ? "Modo claro" : "Modo noturno"}</button></div>`;
+  if (seqBloq) {
+    const pd = etuPendente(cid, a), dd = pd ? etuDiscDe(cid, pd.id) : null;
+    return { html: readbar + `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz" style="color:#E2C47A">AULA AINDA BLOQUEADA</span></div></div>
+      <h3>${esc(a.titulo)}</h3><div class="seq-lock"><b>🔒 Esta aula será liberada em sequência</b><p>As aulas do curso abrem uma depois da outra, para que você aprenda na ordem certa. Conclua a aula anterior (assista e faça a prova, ou marque como concluída) e esta aula se abre automaticamente.</p>${pd ? `<p style="margin:8px 0 0">Próxima aula a concluir: <b>Aula ${pd.ordem} — ${esc(pd.titulo)}</b>${dd ? ` (Disciplina ${dd.n})` : ""}</p><div class="res" style="margin-top:12px"><button type="button" class="btn btn-gold btn-sm" data-irdisc="${esc(cid)}|${dd ? esc(dd.n + "|" + dd.nome) : ""}|${pd.id}">Ir para essa aula</button></div>` : ""}</div>` };
+  }
   if (!full && !a.previa) {
     return { html: readbar + `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz" style="color:#E2C47A">AULA EXCLUSIVA PARA MATRICULADOS</span></div></div>
       <h3>${esc(a.titulo)}</h3><p class="desc">${esc(a.descricao || "")}</p>${lockHTML()}` };
@@ -1956,7 +2055,7 @@ async function stageHTML(a, cid) {
 }
 async function mountPlayer(container, cid, list, previewOnly, onChange) {
   var _a;
-  let cur = S.aula && list.some((a) => a.id === S.aula) ? S.aula : (_a = list.find((a) => (a.previa || hasAccess(cid)) && !S.prog.includes(a.id)) || list.find((a) => a.previa || hasAccess(cid)) || list[0]) == null ? void 0 : _a.id;
+  let cur = S.aula && list.some((a) => a.id === S.aula) ? S.aula : (_a = list.find((a) => (a.previa || hasAccess(cid)) && etuSeqOk(cid, a) && !S.prog.includes(a.id)) || list.find((a) => a.previa || hasAccess(cid)) || list[0]) == null ? void 0 : _a.id;
   async function draw() {
     const a = list.find((x) => x.id === cur);
     const st = await stageHTML(a, cid);
@@ -2122,7 +2221,7 @@ function openCurso(cid) {
   $("#pSub").textContent = hasAccess(cid) ? ((_b = S.profile) == null ? void 0 : _b.is_admin) ? "Visualização da Direção" : "Acesso liberado" + ((m == null ? void 0 : m.expira_em) ? " até " + fmtDate(m.expira_em) : "") : c.cat || "Curso livre de teologia";
   const avM = avisoMensalidade(m, c.titulo);
   $("#courseHead").innerHTML = (avM ? `<div style="margin-top:22px">${avM}</div>` : "") + `<div class="panel" style="margin:24px 0 0;display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center" id="chBox">
-    <div>${c.tipo === "extra" && c.capa ? `<img src="${c.capa}" alt="" style="width:100%;max-height:200px;object-fit:cover;border-radius:8px;border:1px solid var(--gold);margin-bottom:10px">` : ""}<p style="margin:0">${esc(c.desc || "")}</p>
+    <div>${c.capa ? `<img src="${c.capa}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid var(--gold);margin-bottom:10px">` : ""}${/bacharel/i.test(c.titulo || "") ? '<p class="cg-livre" style="margin:0 0 8px">Bacharel em Teologia — Curso Livre de Teologia. Não equivale a graduação reconhecida pelo MEC.</p>' : ""}<p style="margin:0">${esc(c.desc || "")}</p>
     ${hasAccess(cid) ? "" : `<div class="res" style="margin-top:12px"><a class="btn btn-gold btn-sm" href="#${S.user ? "matricula" : "cadastro"}">${S.user ? "Fazer a matrícula" : "Inscrever-se"}</a><a class="btn btn-line btn-sm" href="#matricula">Como funciona a matrícula</a></div>`}</div>
     <div>${statsHTML(cid)}</div></div>${acoesCurso(cid)}${S.user && cursoConcluido(cid) ? certBar(c) : ""}`;
   ligaAcoesCurso(cid);
@@ -2136,39 +2235,17 @@ function openCurso(cid) {
   }
   const atual = ds.find((d) => key(d) === S.disc);
   if (!atual) {
-    $("#grade").innerHTML = `<div class="panel" style="margin-top:22px"><h3>${c.tipo === "extra" ? "Conteúdo do curso" : "Disciplinas do curso"}</h3>
-      <p style="margin:0 0 6px;color:var(--muted);font-size:16px">${ds.length} disciplina${ds.length === 1 ? "" : "s"}, na ordem do curso. Toque em uma disciplina para ver as aulas.</p>
-      ${ds.length ? ds.map((d) => {
-      const h2 = d.aulas.reduce((t, a) => t + (+a.horas || 0), 0);
-      const dn = d.aulas.filter((a) => S.prog.includes(a.id)).length;
-      const gr = d.aulas.some((a) => a.previa);
-      if (!d.aulas.length) return `<div class="disc-row" style="opacity:.85">
-          <span class="cz" style="width:44px;height:44px;border-radius:50%;background:#E9E1CC;color:var(--navy);display:flex;align-items:center;justify-content:center;border:2px solid var(--gold);font-weight:700">${d.n}</span>
-          <span><span class="cz" style="display:block;font-size:11px;letter-spacing:.16em;color:var(--goldd)">DISCIPLINA ${d.n}</span><b style="font-size:18px;color:var(--navy)">${esc(d.nome)}</b>
-            ${d.desc ? `<span style="display:block;font-size:15px;color:var(--muted)">${esc(d.desc)}</span>` : ""}</span>
-          <span class="pill lock">EM PREPARAÇÃO</span></div>`;
-      return `<button type="button" class="disc-row" data-disc="${esc(key(d))}" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid">
-          <span class="cz" style="width:44px;height:44px;border-radius:50%;background:var(--navy);color:var(--gold2);display:flex;align-items:center;justify-content:center;border:2px solid var(--gold);font-weight:700">${d.n}</span>
-          <span><span class="cz" style="display:block;font-size:11px;letter-spacing:.16em;color:var(--goldd)">DISCIPLINA ${d.n}${gr ? ' · <span style="color:var(--ok)">COM AULA GRÁTIS</span>' : ""}</span><b style="font-size:18px;color:var(--navy)">${esc(d.nome)}</b>
-            ${d.desc ? `<span style="display:block;font-size:15px;color:var(--muted)">${esc(d.desc)}</span>` : ""}
-            <span style="display:block;font-size:15px;color:var(--ink);margin-top:2px">${d.aulas.length} aula${d.aulas.length > 1 ? "s" : ""} · ${fmtH(h2)}${S.user && hasAccess(cid) ? ` · ${dn} concluída${dn === 1 ? "" : "s"}` : ""}</span></span>
-          <span class="btn btn-gold btn-sm">Ver aulas</span></button>`;
-    }).join("") : `<p style="margin:0">As disciplinas deste curso estão em preparação.</p>`}</div>`;
+    $("#grade").innerHTML = etuGradeCurso(cid);
     $("#coursePlayer").innerHTML = "";
     $("#coursePlayer").style.display = "none";
-    $$("[data-disc]").forEach((b) => b.onclick = () => {
-      S.disc = b.dataset.disc;
-      S.aula = null;
-      openCurso(cid);
-      $("#grade").scrollIntoView({ behavior: "smooth" });
-    });
+    etuLigaGrade(cid);
     return;
   }
   const h = atual.aulas.reduce((t, a) => t + (+a.horas || 0), 0);
   $("#grade").innerHTML = `<div class="panel" style="margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
     <div><span class="cz" style="font-size:11px;letter-spacing:.16em;color:var(--goldd)">DISCIPLINA ${atual.n}</span><h3 style="margin:2px 0 0;font-size:20px">${esc(atual.nome)}</h3>
     <span style="font-size:15px;color:var(--muted)">${atual.aulas.length} aula${atual.aulas.length > 1 ? "s" : ""} · ${fmtH(h)}</span></div>
-    <button type="button" class="btn btn-line btn-sm" id="voltarDisc">← Todas as disciplinas</button></div>`;
+    <button type="button" class="btn btn-line btn-sm" id="voltarDisc">← Todas as aulas do curso</button></div>`;
   $("#voltarDisc").onclick = () => {
     S.disc = null;
     openCurso(cid);
@@ -5864,7 +5941,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 80 · 07/12/2026";
+  var VERSAO = "Versão 83 · 07/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10660,7 +10737,6 @@ const ETU_SALAS = [
   { n: 3, id: "ebd", nome: "Escola Dominical", sub: "Lições e manuais", d: "Lições comentadas e manuais para o professor da Escola Bíblica Dominical.", v: "Ensina a criança no caminho em que deve andar (Pv 22.6)", tipo: "Escola Dominical", tag: "ebd", cor: "#173F2E" },
   { n: 4, id: "estudos", nome: "Estudos Bíblicos", sub: "A Palavra para a vida", d: "Estudos da Palavra de Deus para a vida cristã, o ensino e o ministério.", v: "Lâmpada para os meus pés é tua palavra (Sl 119.105)", tipo: "Estudo", tag: "estudos", cor: "#14203B" },
   { n: 5, id: "escatologia", nome: "Escatologia", sub: "As últimas coisas", d: "Arrebatamento, Tribunal de Cristo, Bodas do Cordeiro, Grande Tribulação, Milênio e eternidade, na linha pré-tribulacionista.", v: "Ora vem, Senhor Jesus (Ap 22.20)", tag: "escatologia", kw: /escatolog|arrebatamento|tribunal de cristo|bodas do cordeiro|apocalipse|mil[eê]nio|tribula|anticristo|daniel/i, cor: "#3B2A6B" },
-  { n: 6, id: "cristologia", nome: "Cristologia", sub: "Cristo em Toda a Escritura", d: "A Pessoa e a obra do Senhor Jesus Cristo, de Gênesis a Apocalipse.", v: "São elas que de mim testificam (Jo 5.39)", tag: "cristologia", kw: /cristolog|cristo em toda/i, cor: "#8A6A22" },
   { n: 7, id: "mulheres", nome: "Mulheres", sub: "Mulheres da Palavra", d: "Estudos e mensagens para as mulheres da igreja.", v: "A mulher que teme ao SENHOR, essa será louvada (Pv 31.30)", tag: "mulheres", kw: /\bmulher/i, cor: "#7A2E55" },
   { n: 8, id: "jovens", nome: "Jovens", sub: "Firmes na fé", d: "Estudos e mensagens para a juventude cristã.", v: "Ninguém despreze a tua mocidade (1 Tm 4.12)", tag: "jovens", kw: /\bjove[nm]|mocidade|juventude/i, cor: "#1E4FA3" },
   { n: 9, id: "criancas", nome: "Crianças", sub: "Pequenos na Palavra", d: "Materiais para o ensino bíblico das crianças.", v: "Deixai vir os meninos a mim (Mc 10.14)", tag: "criancas", kw: /crian[çc]a|infantil/i, cor: "#2F6B4F" },
@@ -10669,6 +10745,7 @@ const ETU_SALAS = [
   { n: 12, id: "revistas", nome: "Revistas", sub: "Para ler e estudar", d: "Revistas temáticas da Escola Teológica União.", v: "Examinais as Escrituras (Jo 5.39)", tipo: "Revista", tag: "revistas", cor: "#6E5418" },
   { n: 13, id: "desafio", nome: "Desafio Bíblico", sub: "Perguntas e aprofundamento", d: "Teste o seu conhecimento da Bíblia e aprofunde cada resposta.", v: "Esquadrinhai as Escrituras (Jo 5.39)", href: "#desafio", cor: "#14203B" }
 ];
+ETU_SALAS.forEach((x, i) => x.n = i + 1);
 let SALA_ATUAL = null;
 function etuSemTags(t) { return String(t || "").replace(/(^|\s)#[a-zçãéíóú]+/gi, "").trim(); }
 function etuDaSala(s) {
@@ -10697,6 +10774,7 @@ function etuSalas() {
       <p class="vs">“Lâmpada para os meus pés é tua palavra e luz, para o meu caminho.” <span>Salmo 119.105</span></p>
       <p>Cada sala reúne materiais gratuitos de um assunto ou para um público. Leia as primeiras páginas, aprenda, e continue a jornada nos cursos da escola.</p></div>
       <div class="sl-grid">${ETU_SALAS.map((x) => { const q = x.href ? "" : etuDaSala(x).length; return `<button type="button" class="sl-card" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${x.href ? '<em>Abrir</em>' : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>`; }).join("")}</div>
+      ${etuCursosSalas()}
       <div class="sl-cursos"><b>Quer o certificado e a carteirinha?</b> Os materiais das salas são gratuitos e servem para estudo. A formação completa, com provas, certificado e carteira de estudante, está nos cursos da escola. <a class="btn btn-gold btn-sm" href="#cursos">Conhecer os cursos</a></div>`;
   } else {
     const l = etuDaSala(s);
@@ -10717,7 +10795,29 @@ function etuSalas() {
     if (x && x.href) { location.hash = x.href.slice(1); return; }
     SALA_ATUAL = b.dataset.sala; etuSalas(); try { window.scrollTo(0, 0); } catch (e) {}
   });
+  box.querySelectorAll("[data-disc]").forEach((b) => b.onclick = () => {
+    const [cid, ...k] = b.dataset.disc.split("|");
+    S.pendDisc = k.join("|");
+    location.hash = "curso-" + cid;
+  });
   box.querySelectorAll("[data-sala-volta]").forEach((b) => b.onclick = (ev) => { ev.preventDefault(); SALA_ATUAL = null; etuSalas(); try { window.scrollTo(0, 0); } catch (e) {} });
+}
+function etuCursosSalas() {
+  let cs = [];
+  try { cs = ativosCursos(); } catch (e) { return ""; }
+  const form = cs.filter((c) => c.tipo !== "extra"), extra = cs.filter((c) => c.tipo === "extra");
+  const cores = ["#14203B", "#7A1F2B", "#173F2E", "#5A4513", "#3B2A6B"];
+  const bloco = (c, k) => {
+    const ds = discsOf(c.id), acc = hasAccess(c.id), breve = c.em_breve === true;
+    const cor = cores[k % cores.length];
+    const cards = ds.length ? ds.map((d) => {
+      const prev = d.aulas.some((a) => a.previa);
+      const st = breve ? '<em>Em breve</em>' : acc ? '<em class="dok">✓ Liberada para você</em>' : `<em class="dtr">🔒 Trancada${prev ? " · prévia grátis" : ""}</em>`;
+      return `<button type="button" class="sl-card${!acc && !breve ? " tranc" : ""}" data-disc="${esc(c.id)}|${d.n}|${esc(d.nome)}" style="--c:${cor}"><span class="num">${d.n}</span><b>${esc(d.nome)}</b><small>${d.aulas.length} ${d.aulas.length === 1 ? "aula" : "aulas"}</small>${st}</button>`;
+    }).join("") : '<div class="panel" style="grid-column:1/-1"><p style="margin:0">As disciplinas deste curso serão publicadas em breve.</p></div>';
+    return `<div class="sl-curso"><div class="sl-ch" style="--c:${cor}"><div><div class="k">${esc((c.tipo === "extra" ? "CURSO EXTRA" : "FORMAÇÃO EM TEOLOGIA"))}</div><h3>${esc(c.titulo)}</h3>${breve ? "<p>Em breve.</p>" : acc ? "<p>Você está matriculado: todas as disciplinas estão liberadas.</p>" : "<p>Disciplinas exclusivas para alunos matriculados. A primeira aula de algumas disciplinas é prévia grátis.</p>"}</div><a class="btn btn-gold btn-sm" href="#curso-${esc(c.id)}">Ver o curso</a></div><div class="sl-row">${cards}</div>${ds.length > 2 ? '<div class="sl-desl">Deslize para o lado para ver todas as disciplinas →</div>' : ""}</div>`;
+  };
+  return `<div class="sl-sep"><span>CURSOS DA ESCOLA</span><p>Formação completa com provas, certificado e carteira de estudante. Cada disciplina fica no seu curso.</p></div>${form.map(bloco).join("")}${extra.length ? `<div class="sl-sep"><span>ESPECIALIZAÇÕES E CURSOS EXTRAS</span></div>${extra.map((c, k) => bloco(c, k + 2)).join("")}` : ""}`;
 }
 function etuPorqueCurso() {
   const v = document.querySelector('[data-view="cursos"] .wrap');
@@ -10744,6 +10844,10 @@ function etuPorqueCurso() {
 .sl-card:hover,.sl-card:focus{transform:translateY(-2px)}
 .sl-card .num,.sl-head .num{font-family:Cinzel,serif;font-weight:700;color:#0F1E3D;background:#E2C47A;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:16px;font-variant-numeric:lining-nums}
 .sl-card b{font-size:17px;line-height:1.2;margin-top:6px}.sl-card small{color:#F3E6C4;font-size:13.5px}.sl-card em{margin-top:auto;font-style:normal;font-size:12.5px;color:#E2C47A;letter-spacing:.04em}
+.sl-sep{text-align:center;margin:34px 0 16px}.sl-sep span{display:inline-block;font-family:Cinzel,serif;font-weight:700;letter-spacing:.18em;color:#14203B;border-top:2px solid #C9A24A;border-bottom:2px solid #C9A24A;padding:8px 18px;font-size:15px}.sl-sep p{margin:10px auto 0;max-width:620px;color:var(--muted)}
+.sl-curso{margin:0 0 22px}.sl-ch{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(160deg,var(--c),#0F1E3D 140%);color:#fff;border:1px solid #C9A24A;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.sl-ch .k{font-family:Cinzel,serif;font-size:11.5px;letter-spacing:.18em;color:#E2C47A}.sl-ch h3{color:#fff;margin:4px 0}.sl-ch p{margin:0;color:#F3E6C4;font-size:14.5px}
+.sl-card em.dtr{color:#fff;background:#B23A3A;border-radius:6px;padding:3px 8px;align-self:flex-start}.sl-card em.dok{color:#BDE5C8}.sl-card.tranc{box-shadow:0 0 0 2px #B23A3A inset,0 4px 14px rgba(15,30,61,.18)}
 .sl-cursos{margin-top:22px;border:1px dashed #C9A24A;border-radius:12px;padding:16px;background:#FFFBF2;line-height:1.5}
 .sl-cursos .btn{margin-left:8px}
 .sl-trilha{font-size:14px;color:var(--muted);margin-bottom:10px}.sl-trilha a{color:inherit}
@@ -10755,7 +10859,40 @@ function etuPorqueCurso() {
 #porqueCurso p{margin:8px 0}#porqueCurso i{color:#fff}#porqueCurso b{color:#fff}
 #porqueCurso .it{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#porqueCurso .it span{border:1px solid #C9A24A;border-radius:20px;padding:5px 12px;font-size:14px;color:#fff}
 #porqueCurso .obs{font-size:13.5px;font-style:italic;color:#d9cfb4}
-.aviso-tranca h3{color:#B23A3A!important}.aviso-tranca .faixa{background:#B23A3A;color:#fff;border-radius:10px;padding:14px;line-height:1.5;font-size:16px}`;
+.aviso-tranca h3{color:#B23A3A!important}
+.sl-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.sl-row>.sl-card{flex:0 0 172px;scroll-snap-align:start}.sl-row>.panel{flex:1 0 100%}
+.sl-desl{font-size:13px;color:var(--muted);text-align:right;margin-top:-4px;font-style:italic}
+.side button.les.vl{display:flex;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid #EADFC4}
+.side button.les.vl .vl-th{position:relative;flex:0 0 112px;height:66px;border-radius:8px;overflow:hidden;background:linear-gradient(150deg,#1B2F5E,#0F1E3D);border:1px solid #C9A24A;display:flex;align-items:center;justify-content:center}
+.vl-th img{position:absolute;width:58px;opacity:.16;left:6px;top:4px}
+.vl-th>b{position:absolute;right:8px;bottom:2px;font-family:Cinzel,serif;color:#E2C47A;font-size:22px;font-variant-numeric:lining-nums}
+.vl-ic{width:34px;height:34px;border-radius:50%;background:#E2C47A;display:flex;align-items:center;justify-content:center;z-index:1}
+.side button.les.vl .vl-ic .ic{margin:0;flex:none}
+.les.vl.ok .vl-ic{background:#1F6B45}.les.vl.off .vl-ic{background:#B23A3A}.les.vl.off .vl-th{filter:grayscale(.55)}
+.vl-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vl-tx small{font-family:Cinzel,serif;font-size:11px;letter-spacing:.12em;color:var(--goldd)}
+.vl-tx b{font-size:16px;line-height:1.25}
+.vl-tx em{font-style:normal;font-size:13px;font-weight:700;align-self:flex-start;border-radius:5px;padding:2px 7px;margin-top:3px}
+.vl-ok{color:#fff;background:#1F6B45}.vl-lock{color:#fff;background:#B23A3A}.vl-seq{color:#B23A3A;border:1px solid #B23A3A}.vl-free{color:#1F6B45;border:1px solid #1F6B45}.vl-go{color:#0F1E3D;background:#E2C47A}
+.vl-prog{padding:10px 14px;font-size:14px;color:var(--muted)}.vl-bar{height:8px;background:#EADFC4;border-radius:6px;overflow:hidden;margin-top:6px}.vl-bar i{display:block;height:100%;background:linear-gradient(90deg,#C9A24A,#1F6B45)}
+.vl-fim{margin:4px 12px 10px;background:#EAF5EE;border:1px solid #1F6B45;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;color:#1F6B45}.vl-fim span{color:var(--ink);font-size:14.5px}.vl-fim .btn{align-self:flex-start}
+.seq-lock{background:#FFF4F2;border:2px solid #B23A3A;border-radius:10px;padding:14px 16px;margin-top:12px;line-height:1.5}.seq-lock b{color:#B23A3A;font-size:17px}.seq-lock p{margin:6px 0 0}
+body.night .vl-fim,body.night .seq-lock{background:#121c38}
+@media (max-width:900px){#coursePlayer .stage{order:-1}}
+button.les.vl{display:flex;gap:12px;align-items:center;padding:10px 12px;border:0;border-radius:0;border-top:1px solid #EADFC4;width:100%;text-align:left;background:none;font:inherit;color:var(--ink);cursor:pointer}
+button.les.vl .vl-th{position:relative;flex:0 0 112px;height:66px;border-radius:8px;overflow:hidden;background:linear-gradient(150deg,#1B2F5E,#0F1E3D);border:1px solid #C9A24A;display:flex;align-items:center;justify-content:center}
+button.les.vl .vl-ic .ic{margin:0;flex:none}
+.cg-tabs{display:flex;background:#EFE6CF;border-radius:10px;padding:4px;margin:22px 0 10px}.cg-tabs button{flex:1;border:0;background:none;font:inherit;font-family:Cinzel,serif;letter-spacing:.08em;font-weight:700;color:var(--navy);padding:10px;border-radius:8px;cursor:pointer}.cg-tabs button.on{background:#0F1E3D;color:#E2C47A}
+#cgA{background:var(--paper);border:1px solid #E1D4B2;border-radius:12px;overflow:hidden}
+.cg-mod{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;background:#0F1E3D;color:#fff;padding:12px 14px;border-top:3px solid #C9A24A}.cg-mod small{display:block;font-family:Cinzel,serif;font-size:11px;letter-spacing:.16em;color:#E2C47A}.cg-mod b{font-size:17px;text-transform:uppercase;letter-spacing:.03em}.cg-mod span{font-size:13.5px;color:#F3E6C4;white-space:nowrap}
+.cg-prep{padding:12px 14px;margin:0;color:var(--muted)}
+.cg-quiz{display:flex;align-items:center;gap:12px;margin:8px 12px 12px;background:#F7F1E3;border:1px solid #C9A24A;border-radius:10px;padding:12px}.cg-quiz.ok{background:#EAF5EE;border-color:#1F6B45}
+.cg-quiz .ck{flex:0 0 30px;height:30px;border-radius:6px;border:2px solid #A8842F;color:#A8842F;display:flex;align-items:center;justify-content:center;font-weight:700}.cg-quiz.ok .ck{border-color:#1F6B45;color:#1F6B45}
+.cg-quiz .tx{flex:1;min-width:0;display:flex;flex-direction:column}.cg-quiz small{font-size:13px;color:var(--muted)}.cg-quiz b{font-size:15.5px;line-height:1.25}.cg-quiz em{font-style:normal;font-size:14px;color:var(--muted)}.cg-quiz em.ap{color:#1F6B45;font-weight:700}.cg-quiz em.rp{color:#B23A3A;font-weight:700}
+.cg-info{background:var(--paper);border:1px solid #E1D4B2;border-radius:12px;padding:16px 18px;line-height:1.55}.cg-info h3{margin:14px 0 6px}.cg-info h3:first-child{margin-top:0}
+.cg-livre{font-size:14px;font-style:italic;color:#7A1F2B}
+body.night #cgA,body.night .cg-info,body.night .cg-quiz{background:#121c38;color:#E8E2D0}body.night .cg-tabs{background:#1d2a55}.aviso-tranca .faixa{background:#B23A3A;color:#fff;border-radius:10px;padding:14px;line-height:1.5;font-size:16px}`;
     document.head.appendChild(st);
     if (!document.querySelector('[data-view="salas"]')) {
       const ref = document.querySelector('[data-view="estudos"]');
@@ -10801,3 +10938,20 @@ function etuPorqueCurso() {
     }, true);
   } catch (e) {}
 })();
+
+document.addEventListener("click", function (e) {
+  const b = e.target.closest && e.target.closest("[data-irdisc]");
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const p = b.dataset.irdisc.split("|"), cid = p[0], aula = p[3] || null;
+  S.disc = p[1] ? p[1] + "|" + p[2] : S.disc;
+  S.discCurso = cid;
+  S.aula = aula;
+  try {
+    openCurso(cid);
+    const g = document.querySelector("#grade");
+    g && g.scrollIntoView({ behavior: "smooth" });
+  } catch (er) {
+  }
+}, true);
