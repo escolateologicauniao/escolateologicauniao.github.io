@@ -1678,6 +1678,8 @@ async function route() {
   if (view === "videoaulas") renderVideoaulas();
   if (view === "estudos") renderEstudos();
   if (view === "loja") etuLoja();
+  if (view === "salas") etuSalas();
+  if (view === "cursos") etuPorqueCurso();
   if (view === "verificar") drawVerificar();
   if (view === "validar") drawValidar();
   if (view === "idioma") drawIdioma();
@@ -1836,11 +1838,11 @@ function sideHTML(list, cid, current, previewOnly) {
     const mk = (a.disc_ordem || 1) + "|" + a.modulo;
     if (mk !== mod) {
       mod = mk;
-      html += `<div class="mod">Disciplina ${a.disc_ordem || 1} — ${esc(a.modulo)}</div>`;
+      html += `<div class="mod">Disciplina ${a.disc_ordem || 1} — ${esc(a.modulo)}${ok ? "" : ' <span style="color:#B23A3A;font-weight:700" title="Disciplina trancada: exclusiva para alunos matriculados">🔒</span>'}</div>`;
     }
     const open = a.previa || ok;
     const done = S.prog.includes(a.id);
-    const ic = done ? '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="2.4" aria-label="concluída"><path d="M4 12l5 5L20 6"/></svg>' : open ? '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A8842F" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="#A8842F"/></svg>' : '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a8f9c" stroke-width="2" aria-label="bloqueada"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    const ic = done ? '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="2.4" aria-label="concluída"><path d="M4 12l5 5L20 6"/></svg>' : open ? '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A8842F" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="#A8842F"/></svg>' : '<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B23A3A" stroke-width="2.4" aria-label="bloqueada"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
     html += `<button class="les ${current === a.id ? "on" : ""}" data-aula="${a.id}">${ic}<span>${a.ordem}. ${esc(a.titulo)}${a.previa && !ok ? ' <span class="pill ok" style="font-size:9px;padding:2px 6px">PRÉVIA</span>' : ""}</span></button>`;
   });
   if (!list.length) html += `<p style="padding:14px 16px;margin:0;color:var(--muted)">As aulas deste curso estão em preparação.</p>`;
@@ -1886,7 +1888,7 @@ function previaHTML(a) {
   return `<div class="previa-box"><div class="k">${a.previa ? "PRÉVIA GRATUITA" : "LEITURA DA AULA"}</div><p class="verse">${esc(first)}</p>${parts.map((p) => `<p>${esc(p)}</p>`).join("")}</div>`;
 }
 function lockHTML() {
-  return `<div class="lockbox"><h4>CURSO COMPLETO PARA ALUNOS MATRICULADOS</h4>
+  return `<div class="lockbox"><div style="background:#B23A3A;color:#fff;border-radius:8px;padding:12px 14px;margin:-4px 0 14px;font-size:16px;line-height:1.45"><b style="font-size:17px">🔒 Esta disciplina está trancada</b><br>Ela faz parte do curso e só abre para alunos matriculados, com a matrícula ou a mensalidade em dia. Se você ainda não fez a matrícula, toque em “Fazer a matrícula”. Se já pagou, envie o comprovante em <b>Minha Área › Meus pagamentos</b>: assim que a Direção confirmar, a disciplina abre automaticamente para você.</div><h4>CURSO COMPLETO PARA ALUNOS MATRICULADOS</h4>
     <ul><li>Aula completa e apostila em PDF para ler e baixar</li><li>Prova da aula com resultado na hora</li><li>Progresso, carga horária e certificado ao concluir o curso</li><li>Carteira de estudante de curso livre</li></ul>
     <p style="margin:12px 0 0">Matrícula via Pix — chave (telefone): <b style="color:#fff">${esc(CONFIG.PIX_CHAVE)}</b></p>
     <div class="res" style="margin-top:12px"><a class="btn btn-gold btn-sm" href="#${S.user ? "matricula" : "cadastro"}">${S.user ? "Fazer a matrícula" : "Inscrever-se"}</a><a class="btn btn-ghost btn-sm" href="#matricula">Como funciona</a></div></div>`;
@@ -2700,11 +2702,11 @@ function drawEstudosAdm() {
 }
 function dlgEstudo(e) {
   var _a;
-  const tipos = ["Esboço de pregação", "Estudo", "Revista", "Escola Dominical", "Apostila"];
+  const tipos = ["Esboço de pregação", "Estudo", "Revista", "Escola Dominical", "Apostila", "Sala Teológica"];
   modal(`<h3>${(e == null ? void 0 : e.id) ? "Editar estudo" : (e == null ? void 0 : e.tipo) === "Escola Dominical" ? "Nova lição da Escola Bíblica Dominical" : "Novo estudo"}</h3>
     <label for="esTipo">Tipo</label><select id="esTipo">${tipos.map((t) => `<option ${(e == null ? void 0 : e.tipo) === t ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label for="esTit">Título</label><input id="esTit" value="${esc((e == null ? void 0 : e.titulo) || "")}">
-    <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc((e == null ? void 0 : e.descricao) || "")}</textarea>
+    <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc((e == null ? void 0 : e.descricao) || "")}</textarea><p style="font-size:14px;color:var(--muted);margin:4px 0 0">Para o material aparecer também em outras salas, escreva no fim da descrição: #teologica #escatologia #cristologia #mulheres #jovens #criancas #lideres #professores (as marcas não aparecem para o aluno).</p>
     <label for="esPdf">Link do PDF (Google Drive, “Qualquer pessoa com o link”)</label><input id="esPdf" value="${esc((e == null ? void 0 : e.pdf_url) || "")}" placeholder="https://drive.google.com/file/d/...">${uploadField("esPdf", true)}
     <div class="grid2"><div><label for="esOrd">Ordem</label><input id="esOrd" type="number" value="${(_a = e == null ? void 0 : e.ordem) != null ? _a : S.estudos.length + 1}"></div>
     <div class="check" style="margin-top:42px"><input type="checkbox" id="esAt" ${(e == null ? void 0 : e.ativo) === false ? "" : "checked"}><label for="esAt" style="margin:0;font-family:inherit;font-size:16px;letter-spacing:0;color:var(--ink);font-weight:400">Visível</label></div></div>
@@ -3917,7 +3919,7 @@ function renderEstudos() {
   $("#eLista").innerHTML = v.length ? v.map((e) => {
     const c = E_CAT[e.tipo] || { cor: "navy", rot: (e.tipo || "").toUpperCase() };
     return `<article class="ecard"><div class="capa cap-${c.cor}"><img src="${BRASAO}" alt=""><span>${esc(c.rot)}</span></div>
-    <div class="bd"><span class="pill ok" style="align-self:flex-start">GRÁTIS</span><h3>${esc(e.titulo)}</h3><p>${esc(e.descricao || "")}</p>
+    <div class="bd"><span class="pill ok" style="align-self:flex-start">GRÁTIS</span><h3>${esc(e.titulo)}</h3><p>${esc(etuSemTags(e.descricao))}</p>
     <div class="res" style="margin-top:6px">${e.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}" ${CONFIG.BIB_DOWNLOAD ? "" : 'data-prot="1"'}>Ler</button>${CONFIG.BIB_DOWNLOAD ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : '<span class="pill lock" title="Leitura somente na plataforma">🔒 SOMENTE LEITURA</span>'}` : ""}</div></div></article>`;
   }).join("") : `<div class="panel"><p style="margin:0">${esc(cat.vazio)}</p></div>`;
 }
@@ -3992,7 +3994,7 @@ function renderVideoaulas() {
     const done = S.prog.includes(a.id);
     return `<button type="button" class="vcard" data-va="${a.id}" aria-label="Assistir: ${esc(a.titulo)}">
         <span class="vthumb"><img class="br" src="${BRASAO}" alt=""><span class="num">AULA ${a.ordem}</span>
-          <span class="tag">${done ? '<span class="pill ok">CONCLUÍDA</span>' : a.previa && !ok ? '<span class="pill ok">GRÁTIS</span>' : livre ? "" : '<span class="pill lock">MATRICULADOS</span>'}</span>${livre ? play : lock}</span>
+          <span class="tag">${done ? '<span class="pill ok">CONCLUÍDA</span>' : a.previa && !ok ? '<span class="pill ok">GRÁTIS</span>' : livre ? "" : '<span class="pill off">🔒 MATRICULADOS</span>'}</span>${livre ? play : lock}</span>
         <span class="vbody"><span class="t" style="display:block">${esc(a.titulo)}</span><span class="m" style="display:block">${esc(d.nome)}${a.horas ? " · " + fmtH(+a.horas) : ""}</span></span></button>`;
   }).join("")}</div>`).join("");
   $$("[data-va]").forEach((b) => b.onclick = () => {
@@ -5862,7 +5864,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 78 · 04/12/2026";
+  var VERSAO = "Versão 80 · 07/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10649,4 +10651,153 @@ function etuLeitorProtegido(url, titulo) {
     addEventListener("pageshow", () => mostra(false));
   } catch (e) {
   }
+})();
+
+/* ===== v80: Salas de estudo, mensagem dos cursos, aviso vermelho ===== */
+const ETU_SALAS = [
+  { n: 1, id: "teologica", nome: "Sala Teológica", sub: "Textos difíceis da Bíblia", d: "Passagens que muitos interpretam de forma errada, estudadas palavra por palavra: contexto, original, equívocos e o que o texto ensina.", v: "Procura apresentar-te a Deus aprovado… que maneja bem a palavra da verdade (2 Tm 2.15)", tipo: "Sala Teológica", tag: "teologica", kw: /texto[s]? dif[ií]c|jeft[ée]|en-dor|sala teol/i, cor: "#5E1626" },
+  { n: 2, id: "esbocos", nome: "Esboços de Pregação", sub: "Do estudo ao púlpito", d: "Sermões organizados a partir do texto bíblico, prontos para o estudo e para a pregação.", v: "Que pregues a palavra, instes a tempo e fora de tempo (2 Tm 4.2)", tipo: "Esboço de pregação", tag: "esbocos", cor: "#7A1F2B" },
+  { n: 3, id: "ebd", nome: "Escola Dominical", sub: "Lições e manuais", d: "Lições comentadas e manuais para o professor da Escola Bíblica Dominical.", v: "Ensina a criança no caminho em que deve andar (Pv 22.6)", tipo: "Escola Dominical", tag: "ebd", cor: "#173F2E" },
+  { n: 4, id: "estudos", nome: "Estudos Bíblicos", sub: "A Palavra para a vida", d: "Estudos da Palavra de Deus para a vida cristã, o ensino e o ministério.", v: "Lâmpada para os meus pés é tua palavra (Sl 119.105)", tipo: "Estudo", tag: "estudos", cor: "#14203B" },
+  { n: 5, id: "escatologia", nome: "Escatologia", sub: "As últimas coisas", d: "Arrebatamento, Tribunal de Cristo, Bodas do Cordeiro, Grande Tribulação, Milênio e eternidade, na linha pré-tribulacionista.", v: "Ora vem, Senhor Jesus (Ap 22.20)", tag: "escatologia", kw: /escatolog|arrebatamento|tribunal de cristo|bodas do cordeiro|apocalipse|mil[eê]nio|tribula|anticristo|daniel/i, cor: "#3B2A6B" },
+  { n: 6, id: "cristologia", nome: "Cristologia", sub: "Cristo em Toda a Escritura", d: "A Pessoa e a obra do Senhor Jesus Cristo, de Gênesis a Apocalipse.", v: "São elas que de mim testificam (Jo 5.39)", tag: "cristologia", kw: /cristolog|cristo em toda/i, cor: "#8A6A22" },
+  { n: 7, id: "mulheres", nome: "Mulheres", sub: "Mulheres da Palavra", d: "Estudos e mensagens para as mulheres da igreja.", v: "A mulher que teme ao SENHOR, essa será louvada (Pv 31.30)", tag: "mulheres", kw: /\bmulher/i, cor: "#7A2E55" },
+  { n: 8, id: "jovens", nome: "Jovens", sub: "Firmes na fé", d: "Estudos e mensagens para a juventude cristã.", v: "Ninguém despreze a tua mocidade (1 Tm 4.12)", tag: "jovens", kw: /\bjove[nm]|mocidade|juventude/i, cor: "#1E4FA3" },
+  { n: 9, id: "criancas", nome: "Crianças", sub: "Pequenos na Palavra", d: "Materiais para o ensino bíblico das crianças.", v: "Deixai vir os meninos a mim (Mc 10.14)", tag: "criancas", kw: /crian[çc]a|infantil/i, cor: "#2F6B4F" },
+  { n: 10, id: "lideres", nome: "Líderes, Obreiros e Pastores", sub: "Para quem serve", d: "Estudos para quem lidera, cuida do rebanho e serve na obra de Deus.", v: "Apascentai o rebanho de Deus que está entre vós (1 Pe 5.2)", tag: "lideres", kw: /l[ií]der|obreir|pastor/i, cor: "#0F1E3D" },
+  { n: 11, id: "professores", nome: "Professores", sub: "EBD e Teologia", d: "Recursos para professores da Escola Dominical e de Teologia.", v: "O que ensina, esmere-se no fazê-lo (Rm 12.7)", tag: "professores", kw: /professor/i, cor: "#5A4513" },
+  { n: 12, id: "revistas", nome: "Revistas", sub: "Para ler e estudar", d: "Revistas temáticas da Escola Teológica União.", v: "Examinais as Escrituras (Jo 5.39)", tipo: "Revista", tag: "revistas", cor: "#6E5418" },
+  { n: 13, id: "desafio", nome: "Desafio Bíblico", sub: "Perguntas e aprofundamento", d: "Teste o seu conhecimento da Bíblia e aprofunde cada resposta.", v: "Esquadrinhai as Escrituras (Jo 5.39)", href: "#desafio", cor: "#14203B" }
+];
+let SALA_ATUAL = null;
+function etuSemTags(t) { return String(t || "").replace(/(^|\s)#[a-zçãéíóú]+/gi, "").trim(); }
+function etuDaSala(s) {
+  const l = (S.estudos || []).filter((e) => e.ativo !== false);
+  return l.filter((e) => {
+    const txt = (e.titulo || "") + " " + (e.descricao || "");
+    if (s.tipo && e.tipo === s.tipo) return true;
+    if (s.tag && new RegExp("(^|\\s)#" + s.tag + "\\b", "i").test(e.descricao || "")) return true;
+    if (s.kw && s.kw.test(txt)) return true;
+    return false;
+  });
+}
+function etuSalaCard(e) {
+  const c = (typeof E_CAT !== "undefined" && E_CAT[e.tipo]) || { cor: "navy", rot: (e.tipo || "").toUpperCase() };
+  const prot = CONFIG.BIB_DOWNLOAD ? "" : ' data-prot="1"';
+  return `<article class="ecard"><div class="capa cap-${c.cor}"><img src="${BRASAO}" alt=""><span>${esc(c.rot || "")}</span></div>
+  <div class="bd"><span class="pill ok" style="align-self:flex-start">GRÁTIS</span><h3>${esc(e.titulo)}</h3><p>${esc(etuSemTags(e.descricao))}</p>
+  <div class="res" style="margin-top:6px">${e.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}"${prot}>Ler</button>${CONFIG.BIB_DOWNLOAD ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : '<span class="pill lock">🔒 SOMENTE LEITURA</span>'}` : ""}</div></div></article>`;
+}
+function etuSalas() {
+  const box = document.getElementById("salasBox");
+  if (!box) return;
+  const s = SALA_ATUAL && ETU_SALAS.find((x) => x.id === SALA_ATUAL);
+  if (!s) {
+    box.innerHTML = `<div class="sl-hero"><div class="k">SALAS DE ESTUDO</div><h2>Escolha a sala e entre</h2>
+      <p class="vs">“Lâmpada para os meus pés é tua palavra e luz, para o meu caminho.” <span>Salmo 119.105</span></p>
+      <p>Cada sala reúne materiais gratuitos de um assunto ou para um público. Leia as primeiras páginas, aprenda, e continue a jornada nos cursos da escola.</p></div>
+      <div class="sl-grid">${ETU_SALAS.map((x) => { const q = x.href ? "" : etuDaSala(x).length; return `<button type="button" class="sl-card" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${x.href ? '<em>Abrir</em>' : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>`; }).join("")}</div>
+      <div class="sl-cursos"><b>Quer o certificado e a carteirinha?</b> Os materiais das salas são gratuitos e servem para estudo. A formação completa, com provas, certificado e carteira de estudante, está nos cursos da escola. <a class="btn btn-gold btn-sm" href="#cursos">Conhecer os cursos</a></div>`;
+  } else {
+    const l = etuDaSala(s);
+    box.innerHTML = `<div class="sl-trilha"><a href="#salas" data-sala-volta>Salas</a> › Sala ${s.n}: ${esc(s.nome)}</div>
+      <div class="sl-head" style="--c:${s.cor}"><span class="num">${s.n}</span><div><div class="k">SALA ${s.n}</div><h2>${esc(s.nome)}</h2><p>${esc(s.d)}</p><p class="vs">${esc(s.v)}</p></div></div>
+      <div class="sl-busca"><input id="slBusca" placeholder="Buscar nesta sala"><span>${l.length} ${l.length === 1 ? "material" : "materiais"}</span></div>
+      <div class="egrid" id="slLista">${l.length ? l.map(etuSalaCard).join("") : `<div class="panel"><p style="margin:0">Em breve, novos materiais nesta sala.</p></div>`}</div>
+      <div class="res" style="margin-top:18px"><button type="button" class="btn btn-line btn-sm" data-sala-volta>Voltar às salas</button></div>`;
+    const inp = document.getElementById("slBusca");
+    if (inp) inp.oninput = () => {
+      const q = inp.value.trim().toLowerCase();
+      const f = l.filter((e) => !q || ((e.titulo || "") + " " + (e.descricao || "")).toLowerCase().includes(q));
+      document.getElementById("slLista").innerHTML = f.length ? f.map(etuSalaCard).join("") : '<div class="panel"><p style="margin:0">Nada encontrado nesta sala.</p></div>';
+    };
+  }
+  box.querySelectorAll("[data-sala]").forEach((b) => b.onclick = () => {
+    const x = ETU_SALAS.find((y) => y.id === b.dataset.sala);
+    if (x && x.href) { location.hash = x.href.slice(1); return; }
+    SALA_ATUAL = b.dataset.sala; etuSalas(); try { window.scrollTo(0, 0); } catch (e) {}
+  });
+  box.querySelectorAll("[data-sala-volta]").forEach((b) => b.onclick = (ev) => { ev.preventDefault(); SALA_ATUAL = null; etuSalas(); try { window.scrollTo(0, 0); } catch (e) {} });
+}
+function etuPorqueCurso() {
+  const v = document.querySelector('[data-view="cursos"] .wrap');
+  if (!v || document.getElementById("porqueCurso")) return;
+  const d = document.createElement("div");
+  d.id = "porqueCurso";
+  d.innerHTML = `<div class="k">POR QUE FAZER O CURSO COMPLETO?</div>
+  <p>Conhecimento bíblico não se mede por papel. A carteirinha não expulsa demônios, e o certificado não unge ninguém. Mas um obreiro preparado honra o chamado: <i>“Procura apresentar-te a Deus aprovado, como obreiro que não tem de que se envergonhar, que maneja bem a palavra da verdade”</i> (2 Tm 2.15).</p>
+  <p>Ao concluir o curso, você recebe o <b>certificado</b> e a <b>carteira de estudante</b> da Escola Teológica União. São documentos que registram a sua dedicação e o seu preparo, como uma identidade da sua formação, e ajudam você a se apresentar a igrejas, ministérios e lideranças que valorizam o obreiro estudioso.</p>
+  <div class="it"><span>📖 Formação do Básico ao Avançado</span><span>📝 Provas com resultado na hora</span><span>🎓 Certificado ao concluir</span><span>🪪 Carteira de estudante</span></div>
+  <p class="obs">Curso livre de formação bíblica, teológica e ministerial. Não equivale a graduação. A compra avulsa de apostilas na Loja não inclui matrícula, certificado nem carteirinha.</p>`;
+  const st = v.querySelector(".sec-title");
+  if (st) st.after(d); else v.prepend(d);
+}
+(function () {
+  try {
+    const st = document.createElement("style");
+    st.textContent = `.sl-hero{background:linear-gradient(160deg,#0F1E3D,#1B2F5E);color:#F3E6C4;border:1px solid #C9A24A;border-radius:14px;padding:26px 22px;margin-bottom:20px;text-align:center}
+.sl-hero .k,.sl-head .k,#porqueCurso .k{font-family:Cinzel,serif;letter-spacing:.2em;font-size:12px;color:#E2C47A}
+.sl-hero h2{color:#fff;margin:6px 0 10px}.sl-hero .vs,.sl-head .vs{font-style:italic;color:#E2C47A;margin:0 0 10px}.sl-hero .vs span{display:block;font-style:normal;font-size:13px;letter-spacing:.08em}
+.sl-hero p{margin:0 auto;max-width:640px}
+.sl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sl-card{position:relative;text-align:left;background:linear-gradient(165deg,var(--c),#0F1E3D 130%);color:#fff;border:1px solid #C9A24A;border-radius:12px;padding:16px 14px 14px;min-height:132px;display:flex;flex-direction:column;gap:4px;cursor:pointer;box-shadow:0 4px 14px rgba(15,30,61,.18);transition:transform .15s}
+.sl-card:hover,.sl-card:focus{transform:translateY(-2px)}
+.sl-card .num,.sl-head .num{font-family:Cinzel,serif;font-weight:700;color:#0F1E3D;background:#E2C47A;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:16px;font-variant-numeric:lining-nums}
+.sl-card b{font-size:17px;line-height:1.2;margin-top:6px}.sl-card small{color:#F3E6C4;font-size:13.5px}.sl-card em{margin-top:auto;font-style:normal;font-size:12.5px;color:#E2C47A;letter-spacing:.04em}
+.sl-cursos{margin-top:22px;border:1px dashed #C9A24A;border-radius:12px;padding:16px;background:#FFFBF2;line-height:1.5}
+.sl-cursos .btn{margin-left:8px}
+.sl-trilha{font-size:14px;color:var(--muted);margin-bottom:10px}.sl-trilha a{color:inherit}
+.sl-head{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(160deg,var(--c),#0F1E3D 140%);color:#fff;border:1px solid #C9A24A;border-radius:14px;padding:20px 18px;margin-bottom:16px}
+.sl-head .num{flex:0 0 46px;width:46px;height:46px;font-size:20px}.sl-head h2{color:#fff;margin:4px 0 6px}.sl-head p{margin:0 0 6px}
+.sl-busca{display:flex;gap:10px;align-items:center;margin-bottom:14px}.sl-busca input{flex:1}.sl-busca span{font-size:14px;color:var(--muted);white-space:nowrap}
+#salasBox .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+#porqueCurso{background:linear-gradient(160deg,#0F1E3D,#1B2F5E);color:#F3E6C4;border:1px solid #C9A24A;border-radius:14px;padding:22px 20px;margin:0 0 26px;line-height:1.55}
+#porqueCurso p{margin:8px 0}#porqueCurso i{color:#fff}#porqueCurso b{color:#fff}
+#porqueCurso .it{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#porqueCurso .it span{border:1px solid #C9A24A;border-radius:20px;padding:5px 12px;font-size:14px;color:#fff}
+#porqueCurso .obs{font-size:13.5px;font-style:italic;color:#d9cfb4}
+.aviso-tranca h3{color:#B23A3A!important}.aviso-tranca .faixa{background:#B23A3A;color:#fff;border-radius:10px;padding:14px;line-height:1.5;font-size:16px}`;
+    document.head.appendChild(st);
+    if (!document.querySelector('[data-view="salas"]')) {
+      const ref = document.querySelector('[data-view="estudos"]');
+      if (ref) {
+        const v = document.createElement("div");
+        v.setAttribute("data-view", "salas");
+        v.className = "hidden";
+        v.innerHTML = '<div class="wrap" style="padding:22px 0 60px"><div id="salasBox"></div></div>';
+        ref.parentNode.insertBefore(v, ref.nextSibling);
+      }
+    }
+    const add = () => {
+      document.querySelectorAll('nav.mais a.mais-it[href="#estudos"]:not([data-etipo])').forEach((a) => {
+        if (a.parentNode.querySelector('a[href="#salas"]')) return;
+        const n = a.cloneNode(true);
+        n.setAttribute("href", "#salas");
+        n.removeAttribute("data-etipo");
+        n.querySelector("span").textContent = "Salas de estudo (grátis)";
+        a.parentNode.insertBefore(n, a);
+      });
+      document.querySelectorAll('.sl a.btn[href="#estudos"]:not([data-etipo])').forEach((a) => {
+        if (a.parentNode.querySelector('a[href="#salas"]')) return;
+        const n = a.cloneNode(true);
+        n.setAttribute("href", "#salas");
+        n.className = "btn btn-gold btn-sm";
+        n.style.marginRight = "8px";
+        n.textContent = "Salas de estudo";
+        a.before(n);
+      });
+    };
+    add(); setTimeout(add, 1500);
+    document.addEventListener("click", function (ev) {
+      const a = ev.target.closest && ev.target.closest('a[href="#salas"]');
+      if (a) { SALA_ATUAL = null; if (location.hash === "#salas") etuSalas(); }
+      const b = ev.target.closest && ev.target.closest("button.les");
+      if (b && b.querySelector('[aria-label="bloqueada"]')) {
+        setTimeout(() => {
+          const logado = !!(S && S.user);
+          modal(`<div class="aviso-tranca"><h3>🔒 Conteúdo trancado</h3><div class="faixa"><b>Esta aula faz parte de uma disciplina exclusiva para alunos matriculados.</b><br>${logado ? "Para abrir, é preciso estar com a matrícula ativa e a mensalidade em dia. Se você já pagou, envie o comprovante em <b>Minha Área › Meus pagamentos</b>: assim que a Direção confirmar, a disciplina abre automaticamente." : "Para abrir, faça o seu cadastro e a matrícula no curso. Depois da confirmação do pagamento, todas as disciplinas do curso ficam liberadas para você."}</div>
+          <div class="acts" style="margin-top:14px"><a class="btn btn-gold" href="#${logado ? "matricula" : "cadastro"}" data-close>${logado ? "Fazer a matrícula" : "Criar minha conta"}</a><button class="btn btn-line" data-close>Fechar</button></div></div>`);
+        }, 250);
+      }
+    }, true);
+  } catch (e) {}
 })();
