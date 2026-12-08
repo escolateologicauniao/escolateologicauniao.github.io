@@ -1850,7 +1850,7 @@ function etuDiscDe(cid, aid) {
   return discsOf(cid).find((d) => d.aulas.some((x) => x.id === aid));
 }
 function etuVlCard(cid, a, current, ok, extra) {
-    const pago = a.previa || ok;
+    const pago = (a.previa && (curso(cid) || {}).em_breve !== true) || ok;
     const seq = pago ? etuSeqOk(cid, a) : true;
     const open = pago && seq;
     const done = S.prog.includes(a.id);
@@ -2006,7 +2006,7 @@ async function stageHTML(a, cid) {
     return { html: readbar + `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz" style="color:#E2C47A">AULA AINDA BLOQUEADA</span></div></div>
       <h3>${esc(a.titulo)}</h3><div class="seq-lock"><b>🔒 Esta aula será liberada em sequência</b><p>As aulas do curso abrem uma depois da outra, para que você aprenda na ordem certa. Conclua a aula anterior (assista e faça a prova, ou marque como concluída) e esta aula se abre automaticamente.</p>${pd ? `<p style="margin:8px 0 0">Próxima aula a concluir: <b>Aula ${pd.ordem} — ${esc(pd.titulo)}</b>${dd ? ` (Disciplina ${dd.n})` : ""}</p><div class="res" style="margin-top:12px"><button type="button" class="btn btn-gold btn-sm" data-irdisc="${esc(cid)}|${dd ? esc(dd.n + "|" + dd.nome) : ""}|${pd.id}">Ir para essa aula</button></div>` : ""}</div>` };
   }
-  if (!full && !a.previa) {
+  if (!full && (!a.previa || (curso(cid) || {}).em_breve === true)) {
     return { html: readbar + `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz" style="color:#E2C47A">AULA EXCLUSIVA PARA MATRICULADOS</span></div></div>
       <h3>${esc(a.titulo)}</h3><p class="desc">${esc(a.descricao || "")}</p>${lockHTML()}` };
   }
@@ -5950,7 +5950,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 93 · 08/12/2026";
+  var VERSAO = "Versão 95 · 08/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10993,7 +10993,13 @@ document.addEventListener("click", function (e) {
 
 /* ===== Central de Chaves da Direção ===== */
 function etuChaveSw(id, on, label, sub) {
-  return `<label class="ck-row" for="${id}"><span class="ck-tx"><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="ck-sw"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><i></i></span></label>`;
+  return `<label class="ck-row" for="${id}"><span class="ck-tx"><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="ck-swc"><span class="ck-sw"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><i></i></span><em class="ck-est ${on ? "ck-est-ab" : "ck-est-tr"}">${on ? "🔓 ABERTO" : "🔒 TRANCADO"}</em></span></label>`;
+}
+function etuCkAviso(txt, err) {
+  let t = document.getElementById("ckAviso");
+  if (!t) { t = document.createElement("div"); t.id = "ckAviso"; document.body.appendChild(t); }
+  t.textContent = txt; t.className = "ckav-on" + (err ? " ckav-err" : txt.indexOf("🔒") === 0 ? " ckav-tr" : "");
+  clearTimeout(t._t); t._t = setTimeout(() => { t.className = ""; }, err ? 6000 : 3200);
 }
 function etuEstadoCurso(c) { return c.ativo === false ? "oculto" : c.em_breve ? "previa" : "aberto"; }
 async function etuSalvaCurso(c, mud) {
@@ -11029,12 +11035,14 @@ function etuChavesDesenha() {
         <button type="button" ${ir(["salas"])}><span>📚</span><b>Salas e apostilas</b><small>Sala Teológica, Ciência, Patrística e outras · ${ns} salas</small><em>Cada apostila com a sua chave</em></button>
         <button type="button" ${ir(["alunos"])}><span>👤</span><b>Alunos</b><small>${na} inscritos</small><em>Acesso, cursos, prévia, carteirinha</em></button>
       </div>
+      <div class="ck-card mestra"><div class="ck-h"><b>🔐 Chave geral da plataforma</b></div><p class="ck-ajuda" style="margin:0 0 8px"><b>Trancar tudo</b>: todos os cursos ficam só em apresentação (ninguém abre as aulas, nem os matriculados) e todas as salas grátis ficam fechadas. <b>Abrir tudo</b>: volta tudo a funcionar.</p><div class="res"><button type="button" class="btn btn-red btn-sm" data-ck-geral="trancar">🔒 Trancar tudo</button><button type="button" class="btn btn-gold btn-sm" data-ck-geral="abrir">🔓 Abrir tudo</button></div></div>
       <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}</div>`;
   } else if (nivel === "cursos") {
     trilha += ` › <a ${ir(["cursos"])}>Cursos</a>`;
     if (cam.length === 1) {
       const grupo = (l, t) => l.length ? `<div class="ck-sec">${t}</div>` + l.map((c) => { const e = etuEstadoCurso(c), nd = discsOf(c.id).length; return `<div class="ck-card"><div class="ck-h"><b>${esc(c.titulo)}</b>${estTag(e)}</div>
         <div class="ck-seg" data-ck-curso="${esc(c.id)}"><button type="button" data-v="aberto" class="${e === "aberto" ? "on" : ""}">🔓 Aberto</button><button type="button" data-v="previa" class="${e === "previa" ? "on" : ""}">👁 Só apresentação</button><button type="button" data-v="oculto" class="${e === "oculto" ? "on" : ""}">🔒 Oculto</button></div>
+        ${(() => { const la = lessonsOf(c.id), lv = la.filter((a) => a.previa).length; return la.length ? `<div class="ck-livre ${lv > 1 ? "alerta" : ""}"><b>Para quem ainda não pagou:</b> ${lv} de ${la.length} aula${la.length === 1 ? "" : "s"} aberta${lv === 1 ? "" : "s"} (grátis)${lv > 1 ? `<button type="button" class="btn btn-red btn-sm" data-ck-tranca-livre="${esc(c.id)}">🔒 Trancar: deixar só a 1ª aula grátis</button>` : ""}</div>` : ""; })()}
         ${etuChaveSw("ckCert-" + c.id, c.oferece_certificado === true, "Certificado ao concluir", c.oferece_certificado === true ? "Ligado: quem concluir recebe o certificado." : "Desligado: o certificado deste curso não aparece para ninguém.")}
         <button type="button" class="ck-ir" ${ir(["cursos", c.id])}>Disciplinas e aulas (${nd}) ›</button></div>`; }).join("") : "";
       const f = CURSOS.filter((c) => c.tipo !== "extra"), x = CURSOS.filter((c) => c.tipo === "extra");
@@ -11090,50 +11098,66 @@ function etuChavesDesenha() {
     <div class="ck-abas">${aba("cursos", "Cursos", "🎓")}${aba("salas", "Salas", "📚")}${aba("alunos", "Alunos", "👤")}</div><div class="ck-trilha">${trilha}</div></div>
     <h3 class="ck-tit">🔑 Central de Chaves</h3><div id="ckMsg" class="ck-msg"></div>${corpo}
     <div class="acts"><button class="btn btn-line" data-close>Fechar</button></div></div>`, (r) => {
-    const ok = () => { const m = r.querySelector("#ckMsg"); m.textContent = "Salvo ✓"; m.className = "ck-msg on"; clearTimeout(m._t); m._t = setTimeout(() => m.className = "ck-msg", 1600); };
-    const erro = (e) => { const m = r.querySelector("#ckMsg"); m.textContent = "Não salvou: " + (e && e.message || e); m.className = "ck-msg on err"; };
+    const ok = (t) => etuCkAviso((t || "Salvo") + " ✓");
+    const erro = (e) => etuCkAviso("Não salvou: " + (e && e.message || e), true);
+    const AB = (on, sim, nao) => on ? "🔓 " + sim : "🔒 " + nao;
     const redesenha = () => { const y = r.querySelector(".box") && r.querySelector(".box").scrollTop; etuChavesDesenha(); const b = document.querySelector("#modalRoot .box"); if (b && y) b.scrollTop = y; };
     r.querySelectorAll("[data-ck-ir]").forEach((b) => b.onclick = (ev) => { ev.preventDefault(); etuCkIr(JSON.parse(b.dataset.ckIr)); });
     const bv = r.querySelector("[data-ck-volta]"); if (bv) bv.onclick = () => etuCkVolta();
     const bf = r.querySelector("[data-ck-frente]"); if (bf) bf.onclick = () => etuCkFrente();
     r.querySelectorAll("[data-ck-curso] button").forEach((b) => b.onclick = async () => {
       const c = CURSOS.find((x) => x.id === b.parentNode.dataset.ckCurso), v = b.dataset.v;
-      try { await etuSalvaCurso(c, { ativo: v !== "oculto", em_breve: v === "previa" }); redesenha(); ok(); } catch (e) { erro(e); }
+      try { await etuSalvaCurso(c, { ativo: v !== "oculto", em_breve: v === "previa" }); redesenha(); ok((v === "aberto" ? "🔓 ABERTO" : v === "previa" ? "👁 SÓ APRESENTAÇÃO" : "🔒 OCULTO") + " — " + (c.titulo || "Curso")); } catch (e) { erro(e); }
     });
     r.querySelectorAll("[id^=ckCert-]").forEach((i) => i.onchange = async () => {
       const c = CURSOS.find((x) => "ckCert-" + x.id === i.id);
-      try { await etuSalvaCurso(c, { oferece_certificado: i.checked }); redesenha(); ok(); } catch (e) { i.checked = !i.checked; erro(e); }
+      try { await etuSalvaCurso(c, { oferece_certificado: i.checked }); redesenha(); ok(AB(i.checked, "Certificado LIGADO", "Certificado DESLIGADO") + " — " + (c.titulo || "Curso")); } catch (e) { i.checked = !i.checked; erro(e); }
     });
     r.querySelectorAll("[data-ck-todos]").forEach((b) => b.onclick = async () => {
       const v = b.dataset.ckTodos;
       if (!confirm(v === "previa" ? "Trancar TODOS os cursos? Nenhum aluno vai abrir as aulas até o senhor abrir de novo." : "Abrir TODOS os cursos?")) return;
-      try { for (const c of CURSOS.filter((x) => x.ativo !== false)) await etuSalvaCurso(c, { em_breve: v === "previa" }); redesenha(); ok(); } catch (e) { erro(e); }
+      try { for (const c of CURSOS.filter((x) => x.ativo !== false)) await etuSalvaCurso(c, { em_breve: v === "previa" }); redesenha(); ok(v === "previa" ? "🔒 TODOS OS CURSOS TRANCADOS (só apresentação)" : "🔓 TODOS OS CURSOS ABERTOS"); } catch (e) { erro(e); }
+    });
+    r.querySelectorAll("[data-ck-tranca-livre]").forEach((b) => b.onclick = async () => {
+      const la = lessonsOf(b.dataset.ckTrancaLivre);
+      if (!confirm("Trancar as aulas grátis deste curso? Só a primeira aula continua aberta para quem ainda não pagou a matrícula.")) return;
+      try { for (const a of la.slice(1)) if (a.previa) await etuSalvaPrevia(a, false); if (la[0] && !la[0].previa) await etuSalvaPrevia(la[0], true); redesenha(); ok("🔒 TRANCADO — só a 1ª aula continua grátis"); } catch (e) { erro(e); redesenha(); }
+    });
+    r.querySelectorAll("[data-ck-geral]").forEach((b) => b.onclick = async () => {
+      const tr = b.dataset.ckGeral === "trancar";
+      if (!confirm(tr ? "TRANCAR TUDO? Nenhum aluno vai abrir aulas, apostilas ou salas até o senhor tocar em Abrir tudo." : "ABRIR TUDO? Os cursos e as salas voltam a funcionar normalmente.")) return;
+      try {
+        for (const c of CURSOS.filter((x) => x.ativo !== false)) if (!!c.em_breve !== tr) await etuSalvaCurso(c, { em_breve: tr });
+        const nova = tr ? ETU_SALAS.map((x) => x.id) : [];
+        try { await API.saveEscolaConfig({ salas_fechadas: nova }); CONFIG.SALAS_FECHADAS = nova; } catch (e) {}
+        redesenha(); ok(tr ? "🔒 PLATAFORMA TODA TRANCADA" : "🔓 PLATAFORMA TODA ABERTA");
+      } catch (e) { erro(e); redesenha(); }
     });
     r.querySelectorAll("[id^=ckDisc-]").forEach((i) => i.onchange = async () => {
       const d = discsOf(CK_CAM[1]).find((y) => "ckDisc-" + y.n === i.id);
-      try { for (const a of d.aulas) if (!!a.previa !== i.checked) await etuSalvaPrevia(a, i.checked); redesenha(); ok(); } catch (e) { erro(e); redesenha(); }
+      try { for (const a of d.aulas) if (!!a.previa !== i.checked) await etuSalvaPrevia(a, i.checked); redesenha(); ok(AB(i.checked, "ABERTA", "TRANCADA") + " — Disciplina " + d.n + " (" + (i.checked ? "grátis para todos" : "só matriculados") + ")"); } catch (e) { erro(e); redesenha(); }
     });
     r.querySelectorAll("[id^=ckAula-]").forEach((i) => i.onchange = async () => {
       const a = S.aulas.find((x) => "ckAula-" + x.id === i.id);
-      try { await etuSalvaPrevia(a, i.checked); redesenha(); ok(); } catch (e) { i.checked = !i.checked; erro(e); }
+      try { await etuSalvaPrevia(a, i.checked); redesenha(); ok(AB(i.checked, "ABERTA", "TRANCADA") + " — Aula " + a.ordem + " (" + (i.checked ? "grátis para todos" : "só matriculados") + ")"); } catch (e) { i.checked = !i.checked; erro(e); }
     });
     r.querySelectorAll("[id^=ckSala-]").forEach((i) => i.onchange = async () => {
       const s = ETU_SALAS.find((x) => "ckSala-" + x.id === i.id);
-      try { for (const e of etuDaSala(s, true)) if ((e.ativo !== false) !== i.checked) { await API.saveEstudo(Object.assign({}, e, { ativo: i.checked })); e.ativo = i.checked; } redesenha(); ok(); } catch (e) { erro(e); redesenha(); }
+      try { for (const e of etuDaSala(s, true)) if ((e.ativo !== false) !== i.checked) { await API.saveEstudo(Object.assign({}, e, { ativo: i.checked })); e.ativo = i.checked; } redesenha(); ok(AB(i.checked, "APOSTILAS VISÍVEIS", "APOSTILAS ESCONDIDAS") + " — " + s.nome); } catch (e) { erro(e); redesenha(); }
     });
     r.querySelectorAll("[id^=ckSalaV-]").forEach((i) => i.onchange = async () => {
       const id = i.id.slice(8), atual = (CONFIG.SALAS_FECHADAS || []).filter((x) => x !== id), nova = i.checked ? atual : atual.concat(id);
-      try { await API.saveEscolaConfig({ salas_fechadas: nova }); CONFIG.SALAS_FECHADAS = nova; redesenha(); ok(); }
+      try { await API.saveEscolaConfig({ salas_fechadas: nova }); CONFIG.SALAS_FECHADAS = nova; redesenha(); ok(AB(i.checked, "SALA ABERTA", "SALA FECHADA") + " — " + ((ETU_SALAS.find((x) => x.id === id) || {}).nome || "Sala")); }
       catch (e) { i.checked = !i.checked; erro(/salas_fechadas/.test(String(e && e.message)) ? "falta preparar o banco para a chave das salas. Peça o código ao Claude." : e); }
     });
     r.querySelectorAll("[id^=ckEs-]").forEach((i) => i.onchange = async () => {
       const e = (S.estudos || []).find((x) => "ckEs-" + x.id === i.id);
-      try { await API.saveEstudo(Object.assign({}, e, { ativo: i.checked })); e.ativo = i.checked; try { drawEstudosAdm(); } catch (_) {} redesenha(); ok(); } catch (er) { i.checked = !i.checked; erro(er); }
+      try { await API.saveEstudo(Object.assign({}, e, { ativo: i.checked })); e.ativo = i.checked; try { drawEstudosAdm(); } catch (_) {} redesenha(); ok(AB(i.checked, "APOSTILA VISÍVEL", "APOSTILA ESCONDIDA") + " — " + (e.titulo || "")); } catch (er) { i.checked = !i.checked; erro(er); }
     });
     r.querySelectorAll("[data-ck-irsala]").forEach((b) => b.onclick = () => { r.innerHTML = ""; document.getElementById("modalRoot").innerHTML = ""; SALA_ATUAL = b.dataset.ckIrsala; location.hash = "salas"; setTimeout(() => { try { etuSalas(); } catch (_) {} }, 300); });
     r.querySelectorAll("[id^=ckBl-]").forEach((i) => i.onchange = async () => {
       const a = (S.alunos || []).find((x) => "ckBl-" + x.id === i.id);
-      try { await API.setBloqueio(a.id, !i.checked); a.bloqueado = !i.checked; redesenha(); ok(); } catch (e) { i.checked = !i.checked; erro(e); }
+      try { await API.setBloqueio(a.id, !i.checked); a.bloqueado = !i.checked; redesenha(); ok(AB(i.checked, "ALUNO LIBERADO", "ALUNO TRANCADO") + " — " + (a.nome || a.email || "")); } catch (e) { i.checked = !i.checked; erro(e); }
     });
     r.querySelectorAll("[data-ck-acesso]").forEach((b) => b.onclick = () => { const a = (S.alunos || []).find((x) => x.id === b.dataset.ckAcesso); if (a) dlgAcesso(a); });
     const bu = r.querySelector("#ckBusca");
@@ -11155,7 +11179,7 @@ function etuChavesDesenha() {
 .ck-home{display:grid;gap:10px;margin-bottom:12px}.ck-home button{display:grid;grid-template-columns:44px 1fr;gap:2px 10px;text-align:left;border:1px solid #C9A24A;border-radius:12px;padding:14px;background:linear-gradient(160deg,#0F1E3D,#1B2F5E);color:#F3E6C4;cursor:pointer;font:inherit}
 .ck-home span{grid-row:1/4;font-size:28px;align-self:center}.ck-home b{color:#E2C47A;font-size:17px}.ck-home small{font-size:13.5px}.ck-home em{font-style:normal;font-size:13px;color:#fff;opacity:.8}
 .ck-sec{font-family:Cinzel,serif;font-size:12.5px;letter-spacing:.14em;color:var(--goldd);border-bottom:1px solid #C9A24A;padding-bottom:4px;margin:14px 0 10px}
-.ck-card{border:1px solid #E1D4B2;border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff}.ck-card.mestra{border:2px solid #B23A3A;background:#FFF4F2}
+.ck-card{border:1px solid #E1D4B2;border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff}.ck-card.mestra{border:2px solid #B23A3A;background:#FFF4F2}.ck-livre{font-size:14px;background:#E3F2E8;color:#1F6B45;border-radius:8px;padding:8px 10px;margin:4px 0 6px;display:flex;flex-direction:column;gap:6px}.ck-livre.alerta{background:#FBE3E1;color:#B23A3A}.ck-livre .btn{align-self:flex-start}
 .ck-sala{border-left:5px solid var(--c)}.ck-n{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#E2C47A;color:#0F1E3D;align-items:center;justify-content:center;font-size:13px;margin-right:4px}
 .ck-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin-bottom:6px}.ck-h b{color:var(--navy);font-size:15.5px}.ck-h small{color:var(--muted);font-size:13px;width:100%}
 .ck-st{font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:6px;padding:3px 8px;white-space:nowrap}.ck-st.aberto{background:#E3F2E8;color:#1F6B45}.ck-st.previa{background:#FFF1D6;color:#8A6A1F}.ck-st.oculto{background:#FBE3E1;color:#B23A3A}.ck-st.misto{background:#E8ECF5;color:#14203B}
@@ -11164,7 +11188,7 @@ function etuChavesDesenha() {
 .ck-sw{position:relative;flex:0 0 52px;height:30px}.ck-sw input{opacity:0;width:0;height:0;position:absolute}.ck-sw i{position:absolute;inset:0;background:#B23A3A;border-radius:30px;transition:.2s}.ck-sw i::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}.ck-sw input:checked+i{background:#1F6B45}.ck-sw input:checked+i::after{left:26px}
 .ck-ir{display:block;width:100%;text-align:right;border:0;border-top:1px dashed #E1D4B2;background:none;font:inherit;font-weight:700;color:var(--goldd);padding:8px 0 2px;margin-top:4px;cursor:pointer;font-size:14.5px}
 .ck-cursos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.ck-chip{font-size:12.5px;border-radius:6px;padding:3px 8px;background:#F2EEE3}.ck-chip.ok{background:#E3F2E8;color:#1F6B45}.ck-chip.no{background:#FBE3E1;color:#B23A3A}
-.ck-msg{display:none;position:sticky;top:0;z-index:2;background:#1F6B45;color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-weight:700}.ck-msg.on{display:block}.ck-msg.err{background:#B23A3A}
+#ckAviso{position:fixed;top:auto;right:auto;width:auto;height:auto;margin:0;left:50%;bottom:24px;transform:translate(-50%,30px);z-index:99999;max-width:92vw;background:#1F6B45;color:#fff;font-weight:800;font-size:16px;line-height:1.35;text-align:center;padding:14px 20px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);border:2px solid #C9A227;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}#ckAviso.ckav-on{opacity:1;transform:translate(-50%,0)}#ckAviso.ckav-tr{background:#7A1F2B}#ckAviso.ckav-err{background:#B42318}.ck-swc{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0}.ck-swc .ck-sw{display:block;width:52px;flex:none}.ck-est{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:999px;white-space:nowrap}.ck-est.ck-est-ab{background:#E3F2EA;color:#1F6B45}.ck-est.ck-est-tr{background:#F6E3E5;color:#7A1F2B}.ck-msg{display:none;position:sticky;top:0;z-index:2;background:#1F6B45;color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-weight:700}.ck-msg.on{display:block}.ck-msg.err{background:#B23A3A}
 #qaAdmin .qa-chaves{border:2px solid #C9A24A!important;background:linear-gradient(160deg,#0F1E3D,#1B2F5E)!important;color:#F3E6C4!important}#qaAdmin .qa-chaves b{color:#E2C47A!important}#qaAdmin .qa-chaves span{color:#F3E6C4!important}`;
     document.head.appendChild(st);
     const qa = document.getElementById("qaAdmin");
@@ -11306,4 +11330,19 @@ function etuVitrine() {
     const t = setInterval(() => { etuVitrine(); if (++n > 40) clearInterval(t); }, 1500);
     window.addEventListener("hashchange", () => setTimeout(etuVitrine, 400));
   } catch (e) {}
+})();
+(function () {
+  let sigAnt = "";
+  setInterval(function () {
+    try {
+      const v = document.querySelector('[data-view="salas"]');
+      if (!v || v.classList.contains("hidden") || SALA_ATUAL) return;
+      const sig = [(S.discs || []).length, (S.aulas || []).length, (S.estudos || []).length, CURSOS.length, CURSOS.map((c) => c.titulo + c.em_breve + c.ativo).join()].join("|");
+      if (sig === sigAnt) return;
+      const y = window.scrollY;
+      sigAnt = sig;
+      etuSalas();
+      window.scrollTo(0, y);
+    } catch (e) {}
+  }, 1200);
 })();
