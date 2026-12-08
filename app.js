@@ -355,7 +355,7 @@ const CONFIG = {
   ACESSO_CONFIRMADO_DIAS: 365,
   // validade padrão ao confirmar o pagamento                                   // % para aprovação na prova (igual ao banco de dados)
   AVISOS: [
-    "Matrículas abertas — Curso Livre de Teologia: Básico, Médio e Avançado",
+    "Matrículas abertas — Curso Livre de Teologia: Básico, Médio e Bacharel",
     "Não pare no meio do caminho: cada aula concluída é uma pedra no alicerce do seu ministério",
     "MATRÍCULA VIA PIX — chave (telefone): (61) 99521-1432 · Envie o comprovante pelo WhatsApp e o curso completo é liberado",
     "Curso completo com vídeo-aulas, apostilas em PDF, provas, certificado e carteira de estudante",
@@ -369,7 +369,7 @@ const ESTUDOS_PADRAO = [{ "id": "e1", "tipo": "Esboço de pregação", "titulo":
 let CURSOS = [
   { id: "basico", tipo: "formacao", ordem: 1, nivel: 1, cat: "Nível Básico", titulo: "Curso Básico de Teologia", desc: "Os fundamentos da fé cristã: por que estudar teologia, o que é teologia, as Escrituras e as grandes doutrinas da Bíblia." },
   { id: "medio", tipo: "formacao", ordem: 2, nivel: 2, cat: "Nível Médio", titulo: "Curso Médio de Teologia", desc: "Aprofundamento nas doutrinas bíblicas, interpretação da Bíblia, história da Igreja e preparo para o ensino." },
-  { id: "avancado", tipo: "formacao", ordem: 3, nivel: 3, cat: "Nível Avançado", titulo: "Curso Avançado de Teologia", desc: "Teologia Sistemática, estudo do texto bíblico, defesa da fé e pregação para o ministério da Palavra." },
+  { id: "avancado", tipo: "formacao", ordem: 3, nivel: 3, cat: "Bacharel em Teologia · Curso Livre", titulo: "Bacharel em Teologia — Curso Livre de Teologia", desc: "Teologia Sistemática, estudo do texto bíblico, defesa da fé e pregação para o ministério da Palavra." },
   { id: "esp-apocalipse", tipo: "extra", ordem: 10, nivel: 0, cat: "Curso Extra", titulo: "Curso de Apocalipse", desc: "Estudo expositivo do livro de Apocalipse, capítulo por capítulo, na perspectiva pré-tribulacionista.", ativo: false },
   { id: "esp-escatologia", tipo: "extra", ordem: 11, nivel: 0, cat: "Curso Extra", titulo: "Curso de Escatologia Bíblica", desc: "As últimas coisas de Gênesis a Apocalipse: arrebatamento, tribulação, milênio e estado eterno.", ativo: false },
   { id: "esp-deus", tipo: "extra", ordem: 12, nivel: 0, cat: "Curso Extra", titulo: "Curso Doutrina de Deus", desc: "A existência, os atributos e a Trindade.", ativo: false }
@@ -2783,7 +2783,7 @@ function dlgEstudo(e) {
   modal(`<h3>${(e == null ? void 0 : e.id) ? "Editar estudo" : (e == null ? void 0 : e.tipo) === "Escola Dominical" ? "Nova lição da Escola Bíblica Dominical" : "Novo estudo"}</h3>
     <label for="esTipo">Tipo</label><select id="esTipo">${tipos.map((t) => `<option ${(e == null ? void 0 : e.tipo) === t ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label for="esTit">Título</label><input id="esTit" value="${esc((e == null ? void 0 : e.titulo) || "")}">
-    <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc((e == null ? void 0 : e.descricao) || "")}</textarea><p style="font-size:14px;color:var(--muted);margin:4px 0 0">Para o material aparecer também em outras salas, escreva no fim da descrição: #teologica #escatologia #cristologia #mulheres #jovens #criancas #lideres #professores (as marcas não aparecem para o aluno).</p>
+    <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc((e == null ? void 0 : e.descricao) || "")}</textarea><p style="font-size:14px;color:var(--muted);margin:4px 0 0">Para o material aparecer também em outras salas, escreva no fim da descrição: #teologica #esbocos #ebd #estudos #mulheres #jovens #criancas #lideres #professores (as marcas não aparecem para o aluno).</p>
     <label for="esPdf">Link do PDF (Google Drive, “Qualquer pessoa com o link”)</label><input id="esPdf" value="${esc((e == null ? void 0 : e.pdf_url) || "")}" placeholder="https://drive.google.com/file/d/...">${uploadField("esPdf", true)}
     <div class="grid2"><div><label for="esOrd">Ordem</label><input id="esOrd" type="number" value="${(_a = e == null ? void 0 : e.ordem) != null ? _a : S.estudos.length + 1}"></div>
     <div class="check" style="margin-top:42px"><input type="checkbox" id="esAt" ${(e == null ? void 0 : e.ativo) === false ? "" : "checked"}><label for="esAt" style="margin:0;font-family:inherit;font-size:16px;letter-spacing:0;color:var(--ink);font-weight:400">Visível</label></div></div>
@@ -4499,7 +4499,7 @@ Como atender:
 - Também ajude a direção: redação de avisos, organização de aulas, perguntas de prova, esboços e revisões, na linha editorial da escola.
 - Quando o assunto exigir a direção (pagamento, liberação de curso, certificado, reclamação, caso pessoal delicado) ou quando o aluno pedir atendimento humano, explique que vai encaminhar e oriente o aluno a tocar em “Falar com a direção (atendimento humano)”.
 - Em perguntas de prova, ensine o caminho para a resposta, mas não entregue o gabarito.
-- Cursos: Curso Básico, Curso Médio e Curso Avançado de Teologia (cursos livres; não equivalem a graduação reconhecida pelo MEC). Matrícula via Pix, chave (61) 99521-1432; o comprovante é enviado na própria plataforma ou pelo WhatsApp (61) 99521-1432. E-mail: etu.escolateologicauniao215@gmail.com.
+- Cursos: Curso Básico, Curso Médio e Bacharel em Teologia (cursos livres de teologia; não equivalem a graduação reconhecida pelo MEC). Matrícula via Pix, chave (61) 99521-1432; o comprovante é enviado na própria plataforma ou pelo WhatsApp (61) 99521-1432. E-mail: etu.escolateologicauniao215@gmail.com.
 - Quem já fez curso básico ou médio em outra instituição pode pedir à Direção uma avaliação do conteúdo do nível já estudado; aprovado, pode ser matriculado no nível seguinte. Só a Direção decide.
 - A plataforma funciona no celular, no tablet e no computador; o certificado tem código de verificação; há carteirinha de estudante.
 - O aplicativo está sendo publicado na Google Play: a escola procura testadores com celular Android, que escrevem o endereço do Gmail no WhatsApp da escola (não é preciso mandar e-mail), instalam pelo convite e mantêm o app por 14 dias, abrindo uma vez por dia.
@@ -4536,7 +4536,7 @@ const FAQ = [
   [/humano|pessoa|atendente|diretor|dire[çc][ãa]o|pastor charlei|falar com algu[ée]m/i, () => `Claro. Toque no botão “Falar com a direção (atendimento humano)”, logo abaixo, deixe o seu nome, o seu contato e a sua mensagem: o pedido chega ao painel da direção e o senhor(a) recebe a resposta pelo WhatsApp ou e-mail informado.`],
   [/(\bmec\b|reconhecid|gradua[çc][ãa]o|diploma)/i, () => `Os cursos da Escola Teológica União são cursos livres de formação bíblica, teológica e ministerial, garantidos pela liberdade de ensino. Não equivalem a graduação ou pós-graduação reconhecidas pelo MEC e não conferem diploma. O aluno recebe certificado de conclusão de curso livre, com código de verificação, e carteirinha de estudante.`],
   [/(quem (te |o |lhe )?(treinou|criou|programou|ensinou)|voc[êe] [ée] (um )?(rob[ôo]|humano|pessoa|ia\b|intelig)|intelig[êe]ncia artificial|\bia\b|\bchat ?gpt|confi[áa]vel|posso confiar)/i, () => `Sou o assistente virtual da Escola Teológica União. Não respondo por conta própria: tudo o que informo segue as orientações, o conteúdo e as regras preparados pela Direção da escola, sob a responsabilidade do Idealizador e Diretor Geral, Pr. Charlei de Jesus Lima Dias. Quando não tenho a resposta, encaminho você à Direção. Os estudos bíblicos da escola são fruto de pesquisa, oração e ensino da Direção, sempre submetidos à Bíblia, que é a única regra de fé e prática. Se preferir conversar com uma pessoa, toque em “Falar com a direção (atendimento humano)”.`],
-  [/(j[áa] (fiz|tenho|terminei|conclu[íi])|fiz (o|um) curso|outra (escola|institui)|nivelamento|aproveitamento|pular o b[áa]sico|come[çc]ar (pelo|no) m[ée]dio)/i, () => `Que bom que você já estudou! A formação da escola começa pelo Curso Básico, segue para o Curso Médio e termina no Curso Avançado. Quem já fez um curso básico (ou médio) de teologia em outra instituição pode pedir à Direção uma avaliação com o conteúdo do nível já estudado. Sendo aprovado, pode ser matriculado direto no nível seguinte. Fale com a direção pelo botão “Falar com a direção (atendimento humano)” ou pelo WhatsApp ${CONFIG.WHATSAPP}, informando o curso que já fez e onde estudou.`],
+  [/(j[áa] (fiz|tenho|terminei|conclu[íi])|fiz (o|um) curso|outra (escola|institui)|nivelamento|aproveitamento|pular o b[áa]sico|come[çc]ar (pelo|no) m[ée]dio)/i, () => `Que bom que você já estudou! A formação da escola começa pelo Curso Básico, segue para o Curso Médio e termina no Bacharel em Teologia (curso livre). Quem já fez um curso básico (ou médio) de teologia em outra instituição pode pedir à Direção uma avaliação com o conteúdo do nível já estudado. Sendo aprovado, pode ser matriculado direto no nível seguinte. Fale com a direção pelo botão “Falar com a direção (atendimento humano)” ou pelo WhatsApp ${CONFIG.WHATSAPP}, informando o curso que já fez e onde estudou.`],
   [/(play ?store|google play|loja de aplicativ|testador|testar o (app|aplicativo)|aplicativo na loja)/i, () => `O aplicativo da escola está sendo publicado na Google Play, e a Google exige que 12 pessoas o testem por 14 dias. Para ajudar, você precisa de um celular Android e de uma conta Gmail. Basta escrever o endereço do seu Gmail (exemplo: nome@gmail.com) numa mensagem para o WhatsApp ${CONFIG.WHATSAPP}; não é preciso mandar e-mail. Depois a escola envia o link do convite, você mesmo instala o app no seu celular, deixa instalado por 14 dias seguidos e abre uma vez por dia. Não tem custo, e a escola nunca pede senha.`],
   [/(termo|contrato|privacidade|lgpd|desist|cancel|reembols|devolu|arrepend)/i, () => `Os Termos de Uso e a Política de Privacidade estão no rodapé do site (escolateologicauniao.github.io/termos.html e /privacidade.html). Em resumo: os cursos são livres, sem reconhecimento do MEC; você pode desistir em até 7 dias após o pagamento e receber todo o valor de volta; depois disso, valem as regras de cancelamento dos Termos. Os seus dados são usados só para o funcionamento do curso, não são vendidos, e você pode pedir a exclusão da conta.`],
   [/(celular|computador|notebook|tablet|funciona (no|em|onde)|instalar|baixar o (app|aplicativo))/i, () => `A plataforma funciona no celular, no tablet e no computador, pelo endereço escolateologicauniao.github.io. No celular, abra o endereço no Chrome, toque nos 3 pontinhos e em “Adicionar à tela inicial” (ou “Instalar app”): o ícone da escola aparece na tela, com os avisos do sininho.`],
@@ -4545,11 +4545,11 @@ const FAQ = [
 
 Curso Médio: Hermenêutica Bíblica, Panorama do Antigo e do Novo Testamento, Geografia Bíblica, História de Israel, História da Igreja, Homilética, Ética Cristã, Evangelismo e Missões e Educação Cristã.
 
-Curso Avançado: Exegese Bíblica, Teologia Contemporânea, Filosofia e Fé Cristã, Teologia do Antigo e do Novo Testamento, Apologética Cristã, Seitas e Heresias, Teologia Pentecostal, Patrística, Teologia Pastoral e Liderança e Administração Eclesiástica.
+Bacharel em Teologia (curso livre): Exegese Bíblica, Teologia Contemporânea, Filosofia e Fé Cristã, Teologia do Antigo e do Novo Testamento, Apologética Cristã, Seitas e Heresias, Teologia Pentecostal, Patrística, Teologia Pastoral e Liderança e Administração Eclesiástica.
 
 Na página “Cursos”, toque em “Ver disciplinas” para ler o resumo de cada uma.`],
-  [/^(?!.*(matr[ií]cul|pix|pag|comprovante|certificad)).*(curso|n[íi]vel|b[áa]sico|m[ée]dio|avan[çc]ado|disciplin)/i, () => `A escola oferece o Curso Básico, o Curso Médio e o Curso Avançado de Teologia, cursos livres de formação bíblica, teológica e ministerial. A formação começa pelo Básico (os fundamentos da fé e as grandes doutrinas), segue para o Médio (interpretação da Bíblia, história da Igreja e preparo para o ensino) e termina no Avançado (Teologia Sistemática, defesa da fé e pregação). Na página “Cursos”, toque em “Ver disciplinas” para conhecer a grade de cada nível. Há aula grátis, Biblioteca Grátis e o Desafio Bíblico para experimentar. Ao concluir, o aluno recebe certificado com código de verificação e carteirinha de estudante.`],
-  [/matr[ií]cul|inscri|valor|pre[çc]o|pagar|pagamento|pix/i, () => window.ETU_LOJA ? `Este aplicativo é o ambiente de estudo dos alunos. Para dúvidas sobre a sua matrícula, fale com a direção da escola pelo botão “Falar com a direção”.` : `Para se matricular, abra a página “Matrícula”, escolha o curso (Básico, Médio ou Avançado) e faça o Pix para a chave (telefone) ${CONFIG.PIX_CHAVE}. Depois envie o comprovante pela plataforma ou pelo WhatsApp ${CONFIG.WHATSAPP}. A direção confere e libera o curso completo.`],
+  [/^(?!.*(matr[ií]cul|pix|pag|comprovante|certificad)).*(curso|n[íi]vel|b[áa]sico|m[ée]dio|avan[çc]ado|disciplin)/i, () => `A escola oferece o Curso Básico, o Curso Médio e o Bacharel em Teologia, todos cursos livres de teologia, cursos livres de formação bíblica, teológica e ministerial. A formação começa pelo Básico (os fundamentos da fé e as grandes doutrinas), segue para o Médio (interpretação da Bíblia, história da Igreja e preparo para o ensino) e termina no Bacharel em Teologia, curso livre (Teologia Sistemática, defesa da fé e pregação). Na página “Cursos”, toque em “Ver disciplinas” para conhecer a grade de cada nível. Há aula grátis, Biblioteca Grátis e o Desafio Bíblico para experimentar. Ao concluir, o aluno recebe certificado com código de verificação e carteirinha de estudante.`],
+  [/matr[ií]cul|inscri|valor|pre[çc]o|pagar|pagamento|pix/i, () => window.ETU_LOJA ? `Este aplicativo é o ambiente de estudo dos alunos. Para dúvidas sobre a sua matrícula, fale com a direção da escola pelo botão “Falar com a direção”.` : `Para se matricular, abra a página “Matrícula”, escolha o curso (Básico, Médio ou Bacharel em Teologia) e faça o Pix para a chave (telefone) ${CONFIG.PIX_CHAVE}. Depois envie o comprovante pela plataforma ou pelo WhatsApp ${CONFIG.WHATSAPP}. A direção confere e libera o curso completo.`],
   [/senha|esqueci|n[ãa]o consigo entrar|login|acessar/i, () => `Na tela “Área do Aluno”, toque em “Esqueci a senha”, informe o seu e-mail e siga o link que chegar na sua caixa de entrada (confira também o spam). Para ver o que está digitando, toque em “Mostrar”, ao lado do campo da senha.`],
   [/comprovante/i, () => `Depois de fazer o Pix, entre na sua área, abra o curso e use “Enviar comprovante”. Se preferir, envie pelo WhatsApp ${CONFIG.WHATSAPP}.`],
   [/certificad|carteir/i, () => `O certificado é liberado quando o aluno conclui todas as aulas e provas do curso. A carteirinha é preparada pela Direção. Quando o PDF estiver disponível, você receberá um aviso na plataforma e poderá baixá-lo na sua área.`],
@@ -5265,7 +5265,7 @@ async function drawComunidade() {
     B.innerHTML = `<div class="panel" style="margin:0"><p style="margin:0">A comunidade fica disponível para alunos com matrícula ativa. Se o seu pagamento já foi feito, aguarde a confirmação da Direção.</p></div>`;
     return;
   }
-  const SALAS = [["geral", "Geral"], ["oracao", "Oração"], ["duvidas", "Dúvidas de estudo"], ["basico", "Curso Básico"], ["medio", "Curso Médio"], ["avancado", "Curso Avançado"]];
+  const SALAS = [["geral", "Geral"], ["oracao", "Oração"], ["duvidas", "Dúvidas de estudo"], ["basico", "Curso Básico"], ["medio", "Curso Médio"], ["avancado", "Bacharel em Teologia"]];
   B.innerHTML = `<div class="wz-salas" role="tablist" aria-label="Salas de conversa">${SALAS.map(([k, n]) => `<button type="button" role="tab" data-sala="${k}" aria-selected="${COM.sala === k}">${n}</button>`).join("")}</div><div class="com-regras">Respeito e linguagem digna de um obreiro. <b>Nunca</b> envie senha, documentos ou Pix aqui: a Direção nunca pede pagamento pela conversa. Mensagens da Direção têm o selo <span class="com-selo">✓ DIREÇÃO</span>.</div>
     <div class="wz"><div class="wz-topo"><img src="brasao-redondo.webp" alt=""><div><b id="wzSala"></b><span>Alunos e Direção da escola</span></div></div>
     <div class="com-lista wz-lista" id="comLista" aria-live="polite"></div>
@@ -5685,7 +5685,7 @@ Na Escola Teológica União o seu esforço é reconhecido:
 ✅ *Código de verificação* em cada documento, para comprovar a autenticidade`;
     if (longa) t2 += `
 
-📚 Os cursos vão do *Básico ao Avançado*, com apostilas completas, aulas e avaliações, e você estuda no seu ritmo, pelo celular ou pelo computador.
+📚 Os cursos vão do *Básico ao Bacharel em Teologia, curso livre*, com apostilas completas, aulas e avaliações, e você estuda no seu ritmo, pelo celular ou pelo computador.
 
 _Curso livre de Teologia: não equivale a curso de graduação ou pós-graduação._`;
     t2 += `
@@ -5941,7 +5941,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 83 · 07/12/2026";
+  var VERSAO = "Versão 84 · 07/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10446,7 +10446,7 @@ function etuLoja() {
   }
   const P = etuProdutos(), car = etuCarrinho(), noCar = (id) => car.some((x) => x.id === id);
   const brl2 = (v) => typeof brl === "function" ? brl(v) : "R$ " + (+v).toFixed(2).replace(".", ",");
-  const grupos = [["basico", "Curso Básico de Teologia"], ["medio", "Curso Médio de Teologia"], ["avancado", "Curso Avançado de Teologia"]];
+  const grupos = [["basico", "Curso Básico de Teologia"], ["medio", "Curso Médio de Teologia"], ["avancado", "Bacharel em Teologia — Curso Livre"]];
   const extras = P.filter((p) => !["basico", "medio", "avancado"].includes(p.curso));
   const fundo = (p) => p.curso === "basico" ? "linear-gradient(160deg,#1E3463,#0F1E3D)" : p.curso === "medio" ? "linear-gradient(160deg,#8E2A3B,#4A1019)" : p.curso === "avancado" ? "linear-gradient(160deg,#235A42,#0F2A20)" : "linear-gradient(160deg,#6E5418,#2E230A)";
   const card = (p) => `<article class="lj-card"><div class="lj-capa" style="background:${fundo(p)}"><span class="lj-niv">${esc(p.cat)}</span><img src="brasao-redondo.webp" alt=""><b>${esc(p.disc)}</b><em>APOSTILA · ${esc(p.cursoT.replace(" de Teologia", "").toUpperCase())}</em></div>
@@ -10736,7 +10736,6 @@ const ETU_SALAS = [
   { n: 2, id: "esbocos", nome: "Esboços de Pregação", sub: "Do estudo ao púlpito", d: "Sermões organizados a partir do texto bíblico, prontos para o estudo e para a pregação.", v: "Que pregues a palavra, instes a tempo e fora de tempo (2 Tm 4.2)", tipo: "Esboço de pregação", tag: "esbocos", cor: "#7A1F2B" },
   { n: 3, id: "ebd", nome: "Escola Dominical", sub: "Lições e manuais", d: "Lições comentadas e manuais para o professor da Escola Bíblica Dominical.", v: "Ensina a criança no caminho em que deve andar (Pv 22.6)", tipo: "Escola Dominical", tag: "ebd", cor: "#173F2E" },
   { n: 4, id: "estudos", nome: "Estudos Bíblicos", sub: "A Palavra para a vida", d: "Estudos da Palavra de Deus para a vida cristã, o ensino e o ministério.", v: "Lâmpada para os meus pés é tua palavra (Sl 119.105)", tipo: "Estudo", tag: "estudos", cor: "#14203B" },
-  { n: 5, id: "escatologia", nome: "Escatologia", sub: "As últimas coisas", d: "Arrebatamento, Tribunal de Cristo, Bodas do Cordeiro, Grande Tribulação, Milênio e eternidade, na linha pré-tribulacionista.", v: "Ora vem, Senhor Jesus (Ap 22.20)", tag: "escatologia", kw: /escatolog|arrebatamento|tribunal de cristo|bodas do cordeiro|apocalipse|mil[eê]nio|tribula|anticristo|daniel/i, cor: "#3B2A6B" },
   { n: 7, id: "mulheres", nome: "Mulheres", sub: "Mulheres da Palavra", d: "Estudos e mensagens para as mulheres da igreja.", v: "A mulher que teme ao SENHOR, essa será louvada (Pv 31.30)", tag: "mulheres", kw: /\bmulher/i, cor: "#7A2E55" },
   { n: 8, id: "jovens", nome: "Jovens", sub: "Firmes na fé", d: "Estudos e mensagens para a juventude cristã.", v: "Ninguém despreze a tua mocidade (1 Tm 4.12)", tag: "jovens", kw: /\bjove[nm]|mocidade|juventude/i, cor: "#1E4FA3" },
   { n: 9, id: "criancas", nome: "Crianças", sub: "Pequenos na Palavra", d: "Materiais para o ensino bíblico das crianças.", v: "Deixai vir os meninos a mim (Mc 10.14)", tag: "criancas", kw: /crian[çc]a|infantil/i, cor: "#2F6B4F" },
