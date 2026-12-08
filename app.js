@@ -5950,7 +5950,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 95 · 08/12/2026";
+  var VERSAO = "Versão 96 · 08/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11345,4 +11345,73 @@ function etuVitrine() {
       window.scrollTo(0, y);
     } catch (e) {}
   }, 1200);
+})();
+(function () {
+  const GR = [
+    { id: "est", t: "Meus estudos", s: "Cursos, salas e materiais", c: "mg-navy" },
+    { id: "ouv", t: "Ouvir e aprender", s: "Áudios, perguntas e desafios", c: "mg-vinho" },
+    { id: "com", t: "Comunidade e vida da escola", s: "Oração, agenda e testemunhos", c: "mg-verde" },
+    { id: "aju", t: "Ajuda e segurança", s: "Guia, suporte e documentos", c: "mg-ouro" },
+    { id: "ins", t: "A escola", s: "Informações oficiais", c: "mg-grafite" }
+  ];
+  const MAP = [
+    ["#aluno", "est"], ["#salas", "est"], ["#estudos:", "est"], ["#estudos:Escola Dominical", "est"], ["#estudos:Esboço de pregação", "est"], ["#loja", "est"], ["#leitura", "est"], ["#conquistas", "est"],
+    ["#ouvir", "ouv"], ["#perguntas", "ouv"], ["#desafio", "ouv"], ["#porque", "ouv"],
+    ["#comunidade", "com"], ["#oracao", "com"], ["#enquetes", "com"], ["#agenda", "com"], ["#concluintes", "com"], ["#depoimentos", "com"], ["#compartilhar", "com"],
+    ["#como-usar", "aju"], ["#ajuda", "aju"], ["#instalar", "aju"], ["#oficial", "aju"], ["#validar", "aju"], ["#verificar", "aju"], ["#idioma", "aju"],
+    ["nota-oficial.html", "ins"], ["#termos", "ins"], ["#sobre", "ins"]
+  ];
+  const ICO = {
+    "#salas": "M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-6 10 6z",
+    "#estudos:Escola Dominical": "M4 4h16v10H4zM8 20l4-6 4 6M7 8h6M7 11h4",
+    "#estudos:Esboço de pregação": "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M8 21h8",
+    "#loja": "M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2",
+    "#porque": "M12 3v18M7 8h10"
+  };
+  function arruma() {
+    document.querySelectorAll("nav.mais").forEach((nav) => {
+      nav.classList.add("mais-g");
+      GR.forEach((g, gi) => {
+        if (!nav.querySelector('.mais-h[data-g="' + g.id + '"]')) {
+          const h = document.createElement("div");
+          h.className = "mais-h " + g.c; h.dataset.g = g.id; h.style.order = String(gi * 100);
+          h.innerHTML = "<b>" + g.t + "</b><small>" + g.s + "</small>";
+          nav.appendChild(h);
+        }
+      });
+      nav.querySelectorAll("a.mais-it").forEach((a) => {
+        const href = a.getAttribute("href") || "";
+        const k = href === "#estudos" ? "#estudos:" + (a.dataset.etipo || "") : href;
+        let i = MAP.findIndex((m) => m[0] === k);
+        const gid = i >= 0 ? MAP[i][1] : "ins";
+        const gi = GR.findIndex((g) => g.id === gid);
+        if (i < 0) i = 90;
+        a.style.order = String(gi * 100 + 1 + i);
+        GR.forEach((g) => a.classList.remove(g.c));
+        a.classList.add(GR[gi].c);
+        const sv = a.querySelector(":scope > svg");
+        if (sv) { const w = document.createElement("span"); w.className = "mi-ic"; sv.replaceWith(w); w.appendChild(sv); }
+        const d = ICO[k], p = a.querySelector(".mi-ic path");
+        if (d && p && p.getAttribute("d") !== d) p.setAttribute("d", d);
+      });
+    });
+  }
+  const css = document.createElement("style");
+  css.textContent = 'nav.mais.mais-g{display:flex;flex-direction:column;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important;gap:0}' +
+    'nav.mais-g .mais-h{display:flex;flex-direction:column;gap:2px;margin:22px 2px 10px;padding:0 0 8px 14px;border-left:4px solid var(--mg);border-bottom:1px solid rgba(201,162,39,.35)}' +
+    'nav.mais-g .mais-h:first-of-type{margin-top:4px}' +
+    'nav.mais-g .mais-h b{font-family:"Cinzel",Georgia,serif;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#8A6D1E}' +
+    'nav.mais-g .mais-h small{font-size:14px;color:#6B5A2E;font-style:italic}' +
+    'body.light nav.mais-g .mais-h small{color:#6b6b6b}' +
+    'nav.mais-g .mais-it{background:#FFFDF7;border:1px solid #EADFC4!important;border-left:5px solid var(--mg)!important;border-radius:14px;margin:0 0 9px;padding:13px 14px;box-shadow:0 3px 10px rgba(10,20,45,.10);font-size:17px;transition:transform .15s,box-shadow .15s}' +
+    'nav.mais-g .mais-it:hover,nav.mais-g .mais-it:active{transform:translateY(-1px);box-shadow:0 6px 16px rgba(10,20,45,.18);background:#FFF8E8}' +
+    'nav.mais-g .mi-ic{flex:0 0 46px;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--mg2),var(--mg));box-shadow:inset 0 0 0 1.5px rgba(232,200,110,.75),0 2px 6px rgba(0,0,0,.18)}' +
+    'nav.mais-g .mi-ic svg{width:24px!important;height:24px!important;flex:none!important;color:#F3D98B!important}' +
+    'nav.mais-g .mais-it span:not(.mi-ic){flex:1;font-weight:600;color:#14213D;line-height:1.3}' +
+    'nav.mais-g .mais-it i{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F4ECD6;color:#8A6D1E!important;font-size:20px!important}' +
+    '.mg-navy{--mg:#14213D;--mg2:#2B3F72}.mg-vinho{--mg:#6E1A28;--mg2:#9E2E42}.mg-verde{--mg:#1F5A3F;--mg2:#2F8460}.mg-ouro{--mg:#7A5A12;--mg2:#B48A2C}.mg-grafite{--mg:#3A3F4B;--mg2:#5E6574}';
+  document.head.appendChild(css);
+  arruma();
+  setInterval(arruma, 1500);
+  window.addEventListener("hashchange", () => setTimeout(arruma, 50));
 })();
