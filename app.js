@@ -1737,6 +1737,7 @@ function renderCursos() {
   $("#gridFormacao").innerHTML = ativosCursos().filter((c) => c.tipo !== "extra").map((c) => courseCard(c, "pub")).join("");
   const ex = ativosCursos().filter((c) => c.tipo === "extra");
   $("#extrasSec").classList.remove("hidden");
+  try { const hx = $("#extrasSec").querySelector("h3"), px = $("#extrasSec").querySelector("p"); if (hx) hx.textContent = "ESPECIALIZAÇÕES"; if (px) px.textContent = "Áreas reservadas para o estudo especializado: Escatologia Bíblica e outras especializações, para quem deseja ir mais fundo na Palavra."; } catch (e) {}
   $("#gridExtras").innerHTML = ex.map((c) => courseCard(c, "pub")).join("") || '<div class="panel"><h3>Novos cursos adicionais em breve</h3><p>Acompanhe aqui os próximos cursos da Escola Teológica União.</p></div>';
 }
 function renderHomeCursos() {
@@ -1809,7 +1810,7 @@ function fillSelects() {
   };
   const matriculaveis = () => {
     const f = ativosCursos().filter((c) => c.tipo !== "extra" && !c.em_breve), x = ativosCursos().filter((c) => c.tipo === "extra" && !c.em_breve && lessonsOf(c.id).length);
-    return `<optgroup label="Formação em Teologia">${opt(f)}</optgroup>${x.length ? `<optgroup label="Cursos Extras">${opt(x)}</optgroup>` : ""}`;
+    return `<optgroup label="Formação em Teologia">${opt(f)}</optgroup>${x.length ? `<optgroup label="Especializações">${opt(x)}</optgroup>` : ""}`;
   };
   ["#sCurso", "#mCursoSel"].forEach((id) => {
     const el = $(id);
@@ -1828,7 +1829,7 @@ function fillSelects() {
 function capaHTML(c, h = 150) {
   if (c.capa) return `<div style="height:${h}px;background:#0F1E3D url('${c.capa}') center/cover no-repeat;border-bottom:2px solid var(--gold)"></div>`;
   return `<div style="height:${h}px;background:radial-gradient(120% 120% at 30% 20%,#1E3463,#0F1E3D 70%);border-bottom:2px solid var(--gold);display:flex;align-items:center;gap:14px;padding:0 20px;overflow:hidden">
-    <img src="${BRASAO}" alt="" style="height:${Math.round(h * 0.62)}px;flex:0 0 auto"><div><div class="cz" style="color:var(--gold2);font-size:11px;letter-spacing:.2em">CURSO EXTRA</div><div class="cz" style="color:#F7F1E3;font-size:17px;line-height:1.25;margin-top:4px">${esc(c.titulo)}</div></div></div>`;
+    <img src="${BRASAO}" alt="" style="height:${Math.round(h * 0.62)}px;flex:0 0 auto"><div><div class="cz" style="color:var(--gold2);font-size:11px;letter-spacing:.2em">ESPECIALIZAÇÃO</div><div class="cz" style="color:#F7F1E3;font-size:17px;line-height:1.25;margin-top:4px">${esc(c.titulo)}</div></div></div>`;
 }
 function statsHTML(cid, dark) {
   const t = totais(cid);
@@ -1872,7 +1873,7 @@ function etuGradeCurso(cid) {
   S._qn = S._qn || {};
   const lista = ds.map((d) => {
     const k = esc(d.n + "|" + d.nome);
-    const cab = `<div class="cg-mod"><div><small>DISCIPLINA ${d.n}</small><b>${esc(d.nome)}</b></div><span>${d.aulas.length} aula${d.aulas.length === 1 ? "" : "s"}</span></div>`;
+    const cab = `<div class="cg-mod"><div><small>DISCIPLINA ${d.n}${etuDiscTrancada(cid, d.n) ? " · 🔒 TRANCADA" : ""}</small><b>${esc(d.nome)}</b></div><span>${d.aulas.length} aula${d.aulas.length === 1 ? "" : "s"}</span></div>`;
     if (!d.aulas.length) return cab + `<p class="cg-prep">Aulas em preparação.</p>`;
     return cab + d.aulas.map((a) => etuVlCard(cid, a, null, ok, ` data-cgaula="${k}|${a.id}"`) + (S.user && (bestOf(a.id) || S._qn[a.id] > 0) ? etuQuizCard(cid, d, a) : "")).join("");
   }).join("") || `<p class="cg-prep">As disciplinas deste curso estão em preparação.</p>`;
@@ -1998,6 +1999,7 @@ function videoBox(v, title, raw) {
 }
 async function stageHTML(a, cid) {
   if (!a) return { html: `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz">Aulas em preparação</span></div></div>` };
+  if (!etuAdm() && etuDiscTrancada(cid, a.disc_ordem || 1)) return { html: `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz" style="color:#E2C47A">DISCIPLINA TRANCADA</span></div></div><h3>${esc(a.titulo)}</h3><div class="seq-lock"><b>🔒 Esta disciplina está fechada no momento</b><p>A Direção da escola fechou temporariamente esta disciplina. Em breve ela estará disponível. O seu progresso fica guardado.</p></div>` };
   const full = hasAccess(cid);
   const seqBloq = full && !a.previa && !etuSeqOk(cid, a);
   const readbar = `<div class="readbar" aria-label="Ajustes de leitura">Leitura: <button type="button" data-fs="-1" aria-label="Diminuir texto">A−</button><button type="button" data-fs="1" aria-label="Aumentar texto">A+</button><button type="button" data-night style="min-width:120px">${document.body.classList.contains("night") ? "Modo claro" : "Modo noturno"}</button></div>`;
@@ -5950,7 +5952,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 96 · 08/12/2026";
+  var VERSAO = "Versão 100 · 08/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10761,6 +10763,11 @@ const ETU_SALAS = [
 ETU_SALAS.forEach((x, i) => x.n = i + 1);
 let SALA_ATUAL = null;
 function etuSalaFechada(x) { return (CONFIG.SALAS_FECHADAS || []).includes(x.id); }
+function etuChv(k) { return (CONFIG.SALAS_FECHADAS || []).includes(k); }
+function etuSalaTrancada(x) { return !!x && etuChv("tr:" + x.id); }
+function etuApTrancada(e) { return !!e && etuChv("ap:" + e.id); }
+function etuDiscTrancada(cid, n) { return etuChv("disc:" + cid + ":" + n); }
+async function etuChvSet(add, rem) { let l = (CONFIG.SALAS_FECHADAS || []).filter((x) => !rem.includes(x)); add.forEach((x) => { if (!l.includes(x)) l.push(x); }); await API.saveEscolaConfig({ salas_fechadas: l }); CONFIG.SALAS_FECHADAS = l; }
 function etuAdm() { return !!(S.profile && S.profile.is_admin); }
 function etuSemTags(t) { return String(t || "").replace(/(^|\s)#[a-zçãéíóú]+/gi, "").trim(); }
 function etuDaSala(s, todos) {
@@ -10777,8 +10784,9 @@ function etuSalaCard(e, i) {
   const prot = CONFIG.BIB_DOWNLOAD ? "" : ' data-prot="1"';
   const adm = S.profile && S.profile.is_admin;
   const desc = etuSemTags(e.descricao);
-  const abrir = e.pdf_url ? ` data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}"${prot}` : "";
-  return `<div class="sm-item"><button type="button" class="sm-main"${abrir}><span class="sm-th"><img src="${BRASAO}" alt=""><b>${(i || 0) + 1}</b><span class="sm-ic">📖</span></span><span class="sm-tx"><small>APOSTILA GRÁTIS</small><b>${esc(e.titulo)}</b>${desc ? `<span>${esc(desc)}</span>` : ""}<em>${e.pdf_url ? "📖 Abrir a apostila" : "Em preparação"}</em></span></button>${(e.pdf_url && CONFIG.BIB_DOWNLOAD) || adm ? `<div class="sm-acts">${e.pdf_url && CONFIG.BIB_DOWNLOAD ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}${adm ? `<button type="button" class="btn btn-line btn-sm" data-sm-ed="${esc(e.id)}">Editar</button>` : ""}</div>` : ""}</div>`;
+  const apTr = etuApTrancada(e), trv = apTr && !adm;
+  const abrir = e.pdf_url && !trv ? ` data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}"${prot}` : "";
+  return `<div class="sm-item${apTr ? " sm-tranc" : ""}"><button type="button" class="sm-main"${abrir}><span class="sm-th"><img src="${BRASAO}" alt=""><b>${(i || 0) + 1}</b><span class="sm-ic">${apTr ? "🔒" : "📖"}</span></span><span class="sm-tx"><small>${apTr ? "🔒 TRANCADA" + (adm ? " · só a Direção abre" : "") : "APOSTILA GRÁTIS"}</small><b>${esc(e.titulo)}</b>${desc ? `<span>${esc(desc)}</span>` : ""}<em>${trv ? "🔒 Conteúdo reservado no momento · em breve" : e.pdf_url ? "📖 Abrir a apostila" : "Em preparação"}</em></span></button>${(e.pdf_url && CONFIG.BIB_DOWNLOAD && !trv) || adm ? `<div class="sm-acts">${e.pdf_url && CONFIG.BIB_DOWNLOAD && !trv ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}${adm ? `<button type="button" class="btn btn-line btn-sm" data-sm-ed="${esc(e.id)}">Editar</button>` : ""}${adm ? (() => { const ast = e.ativo === false ? "escondida" : apTr ? "trancada" : "aberta"; return `<span class="sk-row" style="margin:6px 0 0;flex-basis:100%;width:100%">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"], ["escondida", "🙈", "Escondida"]].map(([v, i, t]) => `<button type="button" class="sk-b${ast === v ? " on sk-" + (v === "escondida" ? "oculta" : v) : ""}" data-akey="${esc(e.id)}|${v}">${i} ${t}</button>`).join("")}</span>`; })() : ""}</div>` : ""}</div>`;
 }
 function etuSalas() {
   const box = document.getElementById("salasBox");
@@ -10790,16 +10798,20 @@ function etuSalas() {
     box.innerHTML = `<div class="sl-hero"><div class="k">SALAS DE ESTUDO</div><h2>Escolha a sala e entre</h2>
       <p class="vs">“Lâmpada para os meus pés é tua palavra e luz, para o meu caminho.” <span>Salmo 119.105</span></p>
       <p>Cada sala reúne materiais gratuitos de um assunto ou para um público. Leia as primeiras páginas, aprenda, e continue a jornada nos cursos da escola.</p></div>
-      <div class="sl-grid">${vis.map((x) => { const q = x.href ? "" : etuDaSala(x).length, fch = etuSalaFechada(x); return `<button type="button" class="sl-card${fch ? " fechada" : ""}" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${fch ? '<em class="dtr">🔒 Fechada para os alunos</em>' : x.href ? '<em>Abrir</em>' : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>`; }).join("")}</div>
+      ${etuAdm() ? `<div class="sk-bar"><b>🔑 Chaves das salas</b><span>Visível só para a Direção. Toque na chave embaixo de cada sala.</span><div class="sk-all"><button type="button" class="sk-b on sk-aberta" data-skall="aberta">🔓 Abrir todas</button><button type="button" class="sk-b on sk-trancada" data-skall="trancada">🔒 Trancar todas</button><button type="button" class="sk-b" data-skall="oculta">🙈 Ocultar todas</button></div></div>` : ""}
+      <div class="sl-grid">${vis.map((x) => { const q = x.href ? "" : etuDaSala(x).length, fch = etuSalaFechada(x); const kst = fch ? "oculta" : etuSalaTrancada(x) ? "trancada" : "aberta"; return `${etuAdm() ? '<div class="sl-wrap">' : ""}<button type="button" class="sl-card${fch || etuSalaTrancada(x) ? " fechada" : ""}" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${fch ? '<em class="dtr">🔒 Fechada para os alunos</em>' : etuSalaTrancada(x) ? '<em class="dtr">🔒 Trancada · em breve</em>' : x.href ? '<em>Abrir</em>' : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>${etuAdm() ? `<div class="sk-row">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"], ["oculta", "🙈", "Oculta"]].map(([v, i, t]) => `<button type="button" class="sk-b${kst === v ? " on sk-" + v : ""}" data-skey="${x.id}|${v}" title="${t}" aria-label="${t}">${i}</button>`).join("")}</div></div>` : ""}`; }).join("")}</div>
       ${etuCursosSalas()}
       <div class="sl-cursos"><b>Quer o certificado e a carteirinha?</b> Os materiais das salas são gratuitos e servem para estudo. A formação completa, com provas, certificado e carteira de estudante, está nos cursos da escola. <a class="btn btn-gold btn-sm" href="#cursos">Conhecer os cursos</a></div>`;
   } else {
-    const l = etuDaSala(s);
+    const trS = etuSalaTrancada(s) && !etuAdm();
+    const l = trS ? [] : etuDaSala(s, etuAdm());
+    const sst = etuSalaFechada(s) ? "oculta" : etuSalaTrancada(s) ? "trancada" : "aberta";
     box.innerHTML = `<div class="sl-trilha"><a href="#salas" data-sala-volta>Salas</a> › Sala ${s.n}: ${esc(s.nome)}</div>
       <div class="sl-head" style="--c:${s.cor}"><span class="num">${s.n}</span><div><div class="k">SALA ${s.n}</div><h2>${esc(s.nome)}</h2><p>${esc(s.d)}</p><p class="vs">${esc(s.v)}</p></div></div>
+      ${etuAdm() ? `<div class="sk-bar"><b>🔑 Chave desta sala</b><span>${sst === "aberta" ? "Aberta: todos entram e leem." : sst === "trancada" ? "Trancada: aparece com cadeado, ninguém abre." : "Oculta: a sala some para os alunos."}</span><div class="sk-all">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"], ["oculta", "🙈", "Oculta"]].map(([v, i, t]) => `<button type="button" class="sk-b${sst === v ? " on sk-" + v : ""}" data-skey="${s.id}|${v}">${i} ${t}</button>`).join("")}<button type="button" class="sk-b" data-sso="${s.id}">⭐ Deixar só esta sala aberta</button></div></div>` : ""}
       ${S.profile && S.profile.is_admin && !s.href ? `<div class="sm-adm"><button type="button" class="btn btn-gold" data-sm-novo>+ Colocar apostila nesta sala</button><span>Visível só para a Direção. A apostila entra direto nesta sala.</span></div>` : ""}
-      ${l.length > 6 ? `<div class="sl-busca"><input id="slBusca" placeholder="Buscar nesta sala"><span>${l.length} materiais</span></div>` : `<div class="sm-cont">${l.length} ${l.length === 1 ? "material" : "materiais"} nesta sala · toque para abrir</div>`}
-      <div class="sm-lista" id="slLista" style="--c:${s.cor}">${l.length ? l.map(etuSalaCard).join("") : `<div class="panel"><p style="margin:0">Em breve, novos materiais nesta sala.</p></div>`}</div>
+      ${l.length > 6 ? `<div class="sl-busca"><input id="slBusca" placeholder="Buscar nesta sala"><span>${l.length} materiais</span></div>` : (trS ? "" : `<div class="sm-cont">${l.length} ${l.length === 1 ? "material" : "materiais"} nesta sala · toque para abrir</div>`)}
+      <div class="sm-lista" id="slLista" style="--c:${s.cor}">${trS ? `<div class="panel sl-tranc"><b>🔒 Esta sala está trancada no momento</b><p style="margin:6px 0 0">A Direção da escola está preparando os materiais desta sala. Em breve ela estará aberta. Enquanto isso, visite as outras salas e conheça os cursos da escola.</p></div>` : l.length ? l.map(etuSalaCard).join("") : `<div class="panel"><p style="margin:0">Em breve, novos materiais nesta sala.</p></div>`}</div>
       <div class="res" style="margin-top:18px"><button type="button" class="btn btn-line btn-sm" data-sala-volta>Voltar às salas</button></div>`;
     const inp = document.getElementById("slBusca");
     if (inp) inp.oninput = () => {
@@ -10811,9 +10823,20 @@ function etuSalas() {
     if (nv) nv.onclick = () => { ETU_SALA_TAG = s.tag || ""; dlgEstudo({ tipo: s.tipo || "Apostila", ordem: l.length + 1 }); };
     box.querySelectorAll("[data-sm-ed]").forEach((b) => b.onclick = () => { ETU_SALA_TAG = ""; dlgEstudo(S.estudos.find((x) => x.id === b.dataset.smEd)); });
   }
+  const skAviso = (t, er) => { try { etuCkAviso(t, er); } catch (_) {} };
+  const skEst = async (id, v) => { await etuChvSet(v === "oculta" ? [id] : v === "trancada" ? ["tr:" + id] : [], v === "oculta" ? ["tr:" + id] : v === "trancada" ? [id] : [id, "tr:" + id]); };
+  const skNome = (id) => (ETU_SALAS.find((x) => x.id === id) || {}).nome || "Sala";
+  box.querySelectorAll("[data-skey]").forEach((b) => b.onclick = async (ev) => { ev.stopPropagation(); const [id, v] = b.dataset.skey.split("|");
+    try { await skEst(id, v); etuSalas(); skAviso((v === "aberta" ? "🔓 SALA ABERTA" : v === "trancada" ? "🔒 SALA TRANCADA" : "🔒 SALA OCULTA") + " — " + skNome(id)); } catch (e) { skAviso("Não foi possível salvar: " + (e && e.message || e), 1); } });
+  box.querySelectorAll("[data-skall]").forEach((b) => b.onclick = async () => { const v = b.dataset.skall, ids = ETU_SALAS.map((x) => x.id);
+    try { await etuChvSet(v === "oculta" ? ids : v === "trancada" ? ids.map((x) => "tr:" + x) : [], v === "oculta" ? ids.map((x) => "tr:" + x) : v === "trancada" ? ids : ids.concat(ids.map((x) => "tr:" + x))); etuSalas(); skAviso(v === "aberta" ? "🔓 TODAS AS SALAS ABERTAS" : v === "trancada" ? "🔒 TODAS AS SALAS TRANCADAS" : "🔒 TODAS AS SALAS OCULTAS"); } catch (e) { skAviso("Não foi possível salvar.", 1); } });
+  box.querySelectorAll("[data-sso]").forEach((b) => b.onclick = async () => { const id = b.dataset.sso, out = ETU_SALAS.map((x) => x.id).filter((x) => x !== id);
+    try { await etuChvSet(out.map((x) => "tr:" + x), [id, "tr:" + id].concat(out)); etuSalas(); skAviso("🔓 SÓ ESTA SALA ABERTA — " + skNome(id)); } catch (e) { skAviso("Não foi possível salvar.", 1); } });
+  box.querySelectorAll("[data-akey]").forEach((b) => b.onclick = async (ev) => { ev.stopPropagation(); const [id, v] = b.dataset.akey.split("|"), e = (S.estudos || []).find((x) => String(x.id) === id); if (!e) return;
+    try { const at = v !== "escondida"; if ((e.ativo !== false) !== at) { await API.saveEstudo(Object.assign({}, e, { ativo: at })); e.ativo = at; } await etuChvSet(v === "trancada" ? ["ap:" + e.id] : [], v === "trancada" ? [] : ["ap:" + e.id]); etuSalas(); skAviso((v === "aberta" ? "🔓 APOSTILA ABERTA" : v === "trancada" ? "🔒 APOSTILA TRANCADA" : "🔒 APOSTILA ESCONDIDA") + " — " + (e.titulo || "")); } catch (er) { skAviso("Não foi possível salvar.", 1); } });
   box.querySelectorAll("[data-sala]").forEach((b) => b.onclick = () => {
     const x = ETU_SALAS.find((y) => y.id === b.dataset.sala);
-    if (x && x.href) { location.hash = x.href.slice(1); return; }
+    if (x && x.href && !(etuSalaTrancada(x) && !etuAdm())) { location.hash = x.href.slice(1); return; }
     SALA_ATUAL = b.dataset.sala; etuSalas(); try { window.scrollTo(0, 0); } catch (e) {}
   });
   box.querySelectorAll("[data-disc]").forEach((b) => b.onclick = () => {
@@ -10836,7 +10859,7 @@ function etuCursosSalas() {
       const st = breve ? '<em>Em breve</em>' : acc ? '<em class="dok">✓ Liberada para você</em>' : `<em class="dtr">🔒 Trancada${prev ? " · prévia grátis" : ""}</em>`;
       return `<button type="button" class="sl-card${!acc && !breve ? " tranc" : ""}" data-disc="${esc(c.id)}|${d.n}|${esc(d.nome)}" style="--c:${cor}"><span class="num">${d.n}</span><b>${esc(d.nome)}</b><small>${d.aulas.length} ${d.aulas.length === 1 ? "aula" : "aulas"}</small>${st}</button>`;
     }).join("") : '<div class="panel" style="grid-column:1/-1"><p style="margin:0">As disciplinas deste curso serão publicadas em breve.</p></div>';
-    return `<div class="sl-curso"><div class="sl-ch" style="--c:${cor}"><div><div class="k">${esc((c.tipo === "extra" ? "CURSO EXTRA" : "FORMAÇÃO EM TEOLOGIA"))}</div><h3>${esc(c.titulo)}</h3>${breve ? "<p>Em breve.</p>" : acc ? "<p>Você está matriculado: todas as disciplinas estão liberadas.</p>" : "<p>Disciplinas exclusivas para alunos matriculados. A primeira aula de algumas disciplinas é prévia grátis.</p>"}</div><a class="btn btn-gold btn-sm" href="#curso-${esc(c.id)}">Ver o curso</a></div><div class="sl-row">${cards}</div>${ds.length > 2 ? '<div class="sl-desl">Deslize para o lado para ver todas as disciplinas →</div>' : ""}</div>`;
+    return `<div class="sl-curso"><div class="sl-ch" style="--c:${cor}"><div><div class="k">${esc((c.tipo === "extra" ? "ESPECIALIZAÇÃO" : "FORMAÇÃO EM TEOLOGIA"))}</div><h3>${esc(c.titulo)}</h3>${breve ? "<p>Em breve.</p>" : acc ? "<p>Você está matriculado: todas as disciplinas estão liberadas.</p>" : "<p>Disciplinas exclusivas para alunos matriculados. A primeira aula de algumas disciplinas é prévia grátis.</p>"}</div><a class="btn btn-gold btn-sm" href="#curso-${esc(c.id)}">Ver o curso</a></div><div class="sl-row">${cards}</div>${ds.length > 2 ? '<div class="sl-desl">Deslize para o lado para ver todas as disciplinas →</div>' : ""}</div>`;
   };
   return `<div class="sl-sep"><span>CURSOS DA ESCOLA</span><p>Formação completa com provas, certificado e carteira de estudante. Cada disciplina fica no seu curso.</p></div>${form.map(bloco).join("")}${extra.length ? `<div class="sl-sep"><span>ESPECIALIZAÇÕES E CURSOS EXTRAS</span></div>${extra.map((c, k) => bloco(c, k + 2)).join("")}` : ""}`;
 }
@@ -11026,7 +11049,7 @@ function etuChavesDesenha() {
   const ir = (c) => `data-ck-ir="${esc(JSON.stringify(c))}"`;
   const tit = { cursos: "Cursos", salas: "Salas e materiais", alunos: "Alunos" };
   let trilha = `<a ${ir([])}>Chaves</a>`, corpo = "";
-  const estTag = (e) => ({ aberto: '<span class="ck-st aberto">ABERTO</span>', previa: '<span class="ck-st previa">SÓ APRESENTAÇÃO</span>', oculto: '<span class="ck-st oculto">OCULTO</span>', livre: '<span class="ck-st aberto">GRÁTIS</span>', mat: '<span class="ck-st previa">SÓ MATRICULADOS</span>', misto: '<span class="ck-st misto">PARCIAL</span>' })[e] || "";
+  const estTag = (e) => ({ aberto: '<span class="ck-st aberto">ABERTO</span>', previa: '<span class="ck-st previa">SÓ APRESENTAÇÃO</span>', oculto: '<span class="ck-st oculto">OCULTO</span>', livre: '<span class="ck-st aberto">GRÁTIS</span>', mat: '<span class="ck-st previa">SÓ MATRICULADOS</span>', misto: '<span class="ck-st misto">PARCIAL</span>', trancada: '<span class="ck-st oculto">TRANCADA</span>', escondida: '<span class="ck-st oculto">ESCONDIDA</span>' })[e] || "";
   if (!nivel) {
     const nc = CURSOS.length, ns = ETU_SALAS.filter((x) => !x.href).length, na = (S.alunos || []).filter((a) => !a.is_admin).length;
     corpo = `<p class="ck-ajuda">Escolha onde quer mexer. Cada chave é salva na hora: <b style="color:#1F6B45">verde, aberto</b>; <b style="color:#B23A3A">vermelho, trancado</b>.</p>
@@ -11054,9 +11077,10 @@ function etuChavesDesenha() {
       trilha += ` › <a ${ir(["cursos", c.id])}>${esc(c.titulo)}</a>`;
       const ds = discsOf(c.id);
       if (cam.length === 2) {
-        corpo = `<p class="ck-ajuda">Cada disciplina: <b>grátis</b> (todas as aulas abertas para quem visita) ou <b>só para matriculados</b>. Toque no nome para mexer aula por aula.</p>` +
+        corpo = `<p class="ck-ajuda">Cada disciplina: <b>grátis</b> (todas as aulas abertas para quem visita) ou <b>só para matriculados</b>. Toque no nome para mexer aula por aula. <b>Disciplina liberada</b> desligada tranca a disciplina para todos, até para os matriculados.</p><div class="ck-card mestra"><div class="ck-h"><b>🔑 Todas as disciplinas deste curso</b></div><div class="res"><button type="button" class="btn btn-gold btn-sm" data-ck-discs="abrir">🔓 Liberar todas</button><button type="button" class="btn btn-red btn-sm" data-ck-discs="trancar">🔒 Trancar todas</button></div></div>` +
           (ds.map((d) => { const n = d.aulas.length, g = d.aulas.filter((a) => a.previa).length, e = !n ? "" : g === n ? "livre" : g ? "misto" : "mat";
-            return `<div class="ck-card"><div class="ck-h"><b>Disciplina ${d.n} — ${esc(d.nome)}</b>${estTag(e)}</div>${n ? etuChaveSw("ckDisc-" + d.n, g === n, "Disciplina inteira grátis", g && g < n ? `${g} de ${n} aulas grátis` : `${n} aula${n === 1 ? "" : "s"}`) + `<button type="button" class="ck-ir" ${ir(["cursos", c.id, String(d.n)])}>Aula por aula ›</button>` : '<p class="ck-ajuda" style="margin:0">Sem aulas cadastradas.</p>'}</div>`; }).join("") || "<p>Nenhuma disciplina neste curso.</p>");
+            const dtr = etuDiscTrancada(c.id, d.n);
+            return `<div class="ck-card"><div class="ck-h"><b>Disciplina ${d.n} — ${esc(d.nome)}</b>${estTag(dtr ? "trancada" : e)}</div>${etuChaveSw("ckDtr-" + d.n, !dtr, "Disciplina liberada", dtr ? "Trancada para todos: nem os matriculados abrem." : "Funcionando normalmente.")}<button type="button" class="btn btn-line btn-sm" data-ck-sodisc="${d.n}" style="margin:0 0 8px">⭐ Deixar só esta disciplina liberada</button>${n ? etuChaveSw("ckDisc-" + d.n, g === n, "Disciplina inteira grátis", g && g < n ? `${g} de ${n} aulas grátis` : `${n} aula${n === 1 ? "" : "s"}`) + `<button type="button" class="ck-ir" ${ir(["cursos", c.id, String(d.n)])}>Aula por aula ›</button>` : '<p class="ck-ajuda" style="margin:0">Sem aulas cadastradas.</p>'}</div>`; }).join("") || "<p>Nenhuma disciplina neste curso.</p>");
       } else {
         const d = ds.find((y) => String(y.n) === cam[2]);
         if (!d) { CK_CAM = ["cursos", c.id]; return etuChavesDesenha(); }
@@ -11068,10 +11092,11 @@ function etuChavesDesenha() {
   } else if (nivel === "salas") {
     trilha += ` › <a ${ir(["salas"])}>Salas</a>`;
     if (cam.length === 1) {
-      corpo = `<p class="ck-ajuda"><b>Sala aberta para os alunos</b>: mostra ou esconde a sala inteira. <b>Todas as apostilas visíveis</b>: mostra ou esconde as apostilas da sala de uma vez. Toque em <b>Apostilas desta sala</b> para mexer uma por uma.</p><div class="ck-salas">` +
+      corpo = `<p class="ck-ajuda"><b>Sala aberta para os alunos</b>: mostra ou esconde a sala inteira. <b>Todas as apostilas visíveis</b>: mostra ou esconde as apostilas da sala de uma vez. Toque em <b>Apostilas desta sala</b> para mexer uma por uma.</p>
+      <div class="ck-card mestra"><div class="ck-h"><b>🔑 Chave de todas as salas</b></div><p class="ck-ajuda">Abre, tranca ou esconde todas as salas de uma vez. Para deixar uma só, use “Deixar só esta sala aberta” no cartão da sala.</p><div class="res"><button type="button" class="btn btn-gold btn-sm" data-ck-salas="aberta">🔓 Abrir todas</button><button type="button" class="btn btn-red btn-sm" data-ck-salas="trancada">🔒 Trancar todas</button><button type="button" class="btn btn-line btn-sm" data-ck-salas="oculta">🙈 Ocultar todas</button></div></div><div class="ck-salas">` +
         ETU_SALAS.map((s) => { const fch = etuSalaFechada(s), l = s.href ? [] : etuDaSala(s, true), atv = l.filter((e) => e.ativo !== false).length;
-          return `<div class="ck-card ck-sala" style="--c:${s.cor}"><div class="ck-h"><b><span class="ck-n">${s.n}</span> ${esc(s.nome)}</b>${estTag(fch ? "oculto" : "aberto")}</div>
-          ${etuChaveSw("ckSalaV-" + s.id, !fch, "Sala aberta para os alunos", fch ? "Fechada: a sala some da plataforma para os alunos." : "Aberta: a sala aparece para todos.")}
+          return `<div class="ck-card ck-sala" style="--c:${s.cor}"><div class="ck-h"><b><span class="ck-n">${s.n}</span> ${esc(s.nome)}</b>${estTag(fch ? "oculto" : etuSalaTrancada(s) ? "trancada" : "aberto")}</div>
+          ${(() => { const st = fch ? "oculta" : etuSalaTrancada(s) ? "trancada" : "aberta"; return `<div class="ck-seg" data-ck-sala="${esc(s.id)}"><button type="button" data-v="aberta" class="${st === "aberta" ? "on" : ""}">🔓 Aberta</button><button type="button" data-v="trancada" class="${st === "trancada" ? "on" : ""}">🔒 Trancada</button><button type="button" data-v="oculta" class="${st === "oculta" ? "on" : ""}">🙈 Oculta</button></div><p class="ck-ajuda" style="margin:4px 0 8px">${st === "aberta" ? "Aberta: todos entram e leem." : st === "trancada" ? "Trancada: a sala aparece com cadeado, mas ninguém abre os materiais." : "Oculta: a sala some da plataforma."}</p><button type="button" class="btn btn-line btn-sm" data-ck-sosala="${esc(s.id)}" style="margin-bottom:8px">⭐ Deixar só esta sala aberta</button>`; })()}
           ${l.length ? etuChaveSw("ckSala-" + s.id, atv === l.length, "Todas as apostilas visíveis", `${atv} de ${l.length} apostila${l.length === 1 ? "" : "s"} visíveis`) : s.href ? "" : '<p class="ck-ajuda" style="margin:0">Ainda sem apostilas. Coloque pela própria sala.</p>'}
           ${s.href ? "" : `<button type="button" class="ck-ir" ${ir(["salas", s.id])}>Apostilas desta sala ›</button>`}</div>`; }).join("") + "</div>";
     } else {
@@ -11079,8 +11104,8 @@ function etuChavesDesenha() {
       if (!s) { CK_CAM = ["salas"]; return etuChavesDesenha(); }
       trilha += ` › <a ${ir(cam)}>${esc(s.nome)}</a>`;
       const l = etuDaSala(s, true);
-      corpo = `<p class="ck-ajuda">Ligada: a apostila aparece para todos. Desligada: fica escondida, sem ser apagada.</p>` +
-        (l.map((e) => `<div class="ck-card">${etuChaveSw("ckEs-" + e.id, e.ativo !== false, esc(e.titulo), (e.ativo !== false ? "Visível para os alunos" : "Escondida dos alunos") + (e.pdf_url ? "" : " · sem PDF"))}</div>`).join("") || "<p>Nenhuma apostila nesta sala ainda.</p>") +
+      corpo = `<p class="ck-ajuda"><b>Aberta</b>: todos leem. <b>Trancada</b>: aparece com cadeado. <b>Escondida</b>: some, sem ser apagada.</p><div class="res" style="margin-bottom:10px"><button type="button" class="btn btn-gold btn-sm" data-ck-aps="visivel" data-sala-id="${esc(s.id)}">🔓 Abrir todas desta sala</button><button type="button" class="btn btn-red btn-sm" data-ck-aps="trancada" data-sala-id="${esc(s.id)}">🔒 Trancar todas desta sala</button></div>` +
+        (l.map((e) => { const st = e.ativo === false ? "escondida" : etuApTrancada(e) ? "trancada" : "visivel"; return `<div class="ck-card"><div class="ck-h"><b>${esc(e.titulo)}</b>${estTag(st === "visivel" ? "aberto" : st)}</div><div class="ck-seg" data-ck-ap="${esc(e.id)}"><button type="button" data-v="visivel" class="${st === "visivel" ? "on" : ""}">🔓 Aberta</button><button type="button" data-v="trancada" class="${st === "trancada" ? "on" : ""}">🔒 Trancada</button><button type="button" data-v="escondida" class="${st === "escondida" ? "on" : ""}">🙈 Escondida</button></div><p class="ck-ajuda" style="margin:4px 0 0">${st === "visivel" ? "Todos leem." : st === "trancada" ? "Aparece com cadeado, só o título." : "Não aparece para os alunos."}${e.pdf_url ? "" : " · sem PDF"}</p></div>`; }).join("") || "<p>Nenhuma apostila nesta sala ainda.</p>") +
         `<div class="res"><button type="button" class="btn btn-gold btn-sm" data-ck-irsala="${esc(s.id)}">Abrir a sala para colocar apostila</button></div>`;
     }
   } else if (nivel === "alunos") {
@@ -11149,6 +11174,41 @@ function etuChavesDesenha() {
       const id = i.id.slice(8), atual = (CONFIG.SALAS_FECHADAS || []).filter((x) => x !== id), nova = i.checked ? atual : atual.concat(id);
       try { await API.saveEscolaConfig({ salas_fechadas: nova }); CONFIG.SALAS_FECHADAS = nova; redesenha(); ok(AB(i.checked, "SALA ABERTA", "SALA FECHADA") + " — " + ((ETU_SALAS.find((x) => x.id === id) || {}).nome || "Sala")); }
       catch (e) { i.checked = !i.checked; erro(/salas_fechadas/.test(String(e && e.message)) ? "falta preparar o banco para a chave das salas. Peça o código ao Claude." : e); }
+    });
+    const salaNome = (id) => (ETU_SALAS.find((x) => x.id === id) || {}).nome || "Sala";
+    const salaEst = async (id, v) => { await etuChvSet(v === "oculta" ? [id] : v === "trancada" ? ["tr:" + id] : [], v === "oculta" ? ["tr:" + id] : v === "trancada" ? [id] : [id, "tr:" + id]); };
+    r.querySelectorAll("[data-ck-sala] button").forEach((b) => b.onclick = async () => {
+      const id = b.parentNode.dataset.ckSala, v = b.dataset.v;
+      try { await salaEst(id, v); redesenha(); ok((v === "aberta" ? "🔓 SALA ABERTA" : v === "trancada" ? "🔒 SALA TRANCADA" : "🔒 SALA OCULTA") + " — " + salaNome(id)); } catch (e) { erro(/salas_fechadas/.test(String(e && e.message)) ? "falta preparar o banco para a chave das salas. Peça o código ao Claude." : e); }
+    });
+    r.querySelectorAll("[data-ck-salas]").forEach((b) => b.onclick = async () => {
+      const v = b.dataset.ckSalas, ids = ETU_SALAS.map((x) => x.id);
+      try { const add = v === "oculta" ? ids : v === "trancada" ? ids.map((x) => "tr:" + x) : [], rem = v === "oculta" ? ids.map((x) => "tr:" + x) : v === "trancada" ? ids : ids.concat(ids.map((x) => "tr:" + x)); await etuChvSet(add, rem); redesenha(); ok(v === "aberta" ? "🔓 TODAS AS SALAS ABERTAS" : v === "trancada" ? "🔒 TODAS AS SALAS TRANCADAS" : "🔒 TODAS AS SALAS OCULTAS"); } catch (e) { erro(e); }
+    });
+    r.querySelectorAll("[data-ck-sosala]").forEach((b) => b.onclick = async () => {
+      const id = b.dataset.ckSosala, out = ETU_SALAS.map((x) => x.id).filter((x) => x !== id);
+      try { await etuChvSet(out.map((x) => "tr:" + x), [id, "tr:" + id].concat(out)); redesenha(); ok("🔓 SÓ ESTA SALA ABERTA — " + salaNome(id)); } catch (e) { erro(e); }
+    });
+    const apEst = async (e, v) => { const at = v !== "escondida"; if ((e.ativo !== false) !== at) { await API.saveEstudo(Object.assign({}, e, { ativo: at })); e.ativo = at; } await etuChvSet(v === "trancada" ? ["ap:" + e.id] : [], v === "trancada" ? [] : ["ap:" + e.id]); };
+    r.querySelectorAll("[data-ck-ap] button").forEach((b) => b.onclick = async () => {
+      const e = (S.estudos || []).find((x) => x.id == b.parentNode.dataset.ckAp), v = b.dataset.v;
+      try { await apEst(e, v); try { drawEstudosAdm(); } catch (_) {} redesenha(); ok((v === "visivel" ? "🔓 APOSTILA ABERTA" : v === "trancada" ? "🔒 APOSTILA TRANCADA" : "🔒 APOSTILA ESCONDIDA") + " — " + (e.titulo || "")); } catch (er) { erro(er); }
+    });
+    r.querySelectorAll("[data-ck-aps]").forEach((b) => b.onclick = async () => {
+      const s = ETU_SALAS.find((x) => x.id === b.dataset.salaId), v = b.dataset.ckAps, l = etuDaSala(s, true);
+      try { for (const e of l) if (e.ativo === false && v === "visivel") { await API.saveEstudo(Object.assign({}, e, { ativo: true })); e.ativo = true; } await etuChvSet(v === "trancada" ? l.map((e) => "ap:" + e.id) : [], v === "trancada" ? [] : l.map((e) => "ap:" + e.id)); redesenha(); ok((v === "trancada" ? "🔒 APOSTILAS TRANCADAS" : "🔓 APOSTILAS ABERTAS") + " — " + s.nome); } catch (er) { erro(er); }
+    });
+    r.querySelectorAll("[id^=ckDtr-]").forEach((i) => i.onchange = async () => {
+      const cid = CK_CAM[1], n = i.id.slice(6), k = "disc:" + cid + ":" + n;
+      try { await etuChvSet(i.checked ? [] : [k], i.checked ? [k] : []); redesenha(); ok((i.checked ? "🔓 DISCIPLINA LIBERADA" : "🔒 DISCIPLINA TRANCADA") + " — Disciplina " + n); } catch (e) { i.checked = !i.checked; erro(e); }
+    });
+    r.querySelectorAll("[data-ck-sodisc]").forEach((b) => b.onclick = async () => {
+      const cid = CK_CAM[1], n = b.dataset.ckSodisc, ks = discsOf(cid).map((d) => "disc:" + cid + ":" + d.n), k = "disc:" + cid + ":" + n;
+      try { await etuChvSet(ks.filter((x) => x !== k), [k]); redesenha(); ok("🔓 SÓ A DISCIPLINA " + n + " LIBERADA"); } catch (e) { erro(e); }
+    });
+    r.querySelectorAll("[data-ck-discs]").forEach((b) => b.onclick = async () => {
+      const cid = CK_CAM[1], ks = discsOf(cid).map((d) => "disc:" + cid + ":" + d.n), tr = b.dataset.ckDiscs === "trancar";
+      try { await etuChvSet(tr ? ks : [], tr ? [] : ks); redesenha(); ok(tr ? "🔒 TODAS AS DISCIPLINAS TRANCADAS" : "🔓 TODAS AS DISCIPLINAS LIBERADAS"); } catch (e) { erro(e); }
     });
     r.querySelectorAll("[id^=ckEs-]").forEach((i) => i.onchange = async () => {
       const e = (S.estudos || []).find((x) => "ckEs-" + x.id === i.id);
@@ -11355,7 +11415,7 @@ function etuVitrine() {
     { id: "ins", t: "A escola", s: "Informações oficiais", c: "mg-grafite" }
   ];
   const MAP = [
-    ["#aluno", "est"], ["#salas", "est"], ["#estudos:", "est"], ["#estudos:Escola Dominical", "est"], ["#estudos:Esboço de pregação", "est"], ["#loja", "est"], ["#leitura", "est"], ["#conquistas", "est"],
+    ["#aluno", "est"], ["#cursos", "est"], ["#salas", "est"], ["#estudos:", "est"], ["#estudos:Escola Dominical", "est"], ["#estudos:Esboço de pregação", "est"], ["#loja", "est"], ["#leitura", "est"], ["#conquistas", "est"],
     ["#ouvir", "ouv"], ["#perguntas", "ouv"], ["#desafio", "ouv"], ["#porque", "ouv"],
     ["#comunidade", "com"], ["#oracao", "com"], ["#enquetes", "com"], ["#agenda", "com"], ["#concluintes", "com"], ["#depoimentos", "com"], ["#compartilhar", "com"],
     ["#como-usar", "aju"], ["#ajuda", "aju"], ["#instalar", "aju"], ["#oficial", "aju"], ["#validar", "aju"], ["#verificar", "aju"], ["#idioma", "aju"],
@@ -11414,4 +11474,65 @@ function etuVitrine() {
   arruma();
   setInterval(arruma, 1500);
   window.addEventListener("hashchange", () => setTimeout(arruma, 50));
+})();
+(function () {
+  const PTS = [
+    ["Cristo é o centro das Escrituras", "“Examinais as Escrituras, porque vós cuidais ter nelas a vida eterna, e são elas que de mim testificam.”", "João 5.39", "Jesus falava a homens que liam as Escrituras, mas não chegavam a Ele. A Palavra inteira aponta para Cristo: Ele mesmo, “começando por Moisés e por todos os profetas, explicava-lhes o que dele se achava em todas as Escrituras” (Lucas 24.27). Quem despreza o estudo da Palavra despreza o testemunho que ela dá de Cristo."],
+    ["Estudar é mandamento, não opção", "“Procura apresentar-te a Deus aprovado, como obreiro que não tem de que se envergonhar, que maneja bem a palavra da verdade.”", "2 Timóteo 2.15", "Paulo escreve a Timóteo, pastor em Éfeso, cercado de falsos mestres. O verbo traduzido por “procura” significa empenhar-se com diligência. Manejar bem a Palavra exige esforço, disciplina e preparo."],
+    ["Ignorar a Palavra é caminho de ruína", "“O meu povo foi destruído, porque lhe faltou o conhecimento.”", "Oseias 4.6", "Israel não caiu por falta de templo nem de sacerdotes, mas porque rejeitou o conhecimento de Deus. O mesmo versículo continua: “porque tu rejeitaste o conhecimento, também eu te rejeitarei”. Ignorância voluntária não é humildade: é rejeição."],
+    ["O alvo é crescer em Cristo", "“Antes, crescei na graça e conhecimento de nosso Senhor e Salvador Jesus Cristo.”", "2 Pedro 3.18", "Pedro encerra a sua última carta com esta ordem. O estudo não termina em informação: termina em Cristo conhecido, amado, obedecido e anunciado. Por isso estudamos."]
+  ];
+  function monta() {
+    const f = document.querySelector("footer > .wrap");
+    if (!f || document.getElementById("rodCapa")) return;
+    const d = document.createElement("section");
+    d.id = "rodCapa";
+    d.innerHTML = '<div class="rc-capa"><img src="' + BRASAO + '" alt="Brasão da Escola Teológica União" width="120" height="120"><small>ESCOLA TEOLÓGICA UNIÃO</small><h3>Formação Bíblica, Teológica e Ministerial</h3><p class="rc-tese">Você pode ser muitas coisas e fazer muitas coisas. Mas quem despreza o estudo da Palavra despreza Aquele de quem a Palavra testifica.</p></div>' +
+      '<ol class="rc-pts">' + PTS.map((p, i) => '<li><span class="rc-n">' + (i + 1) + '</span><div><b>' + p[0] + '</b><q>' + p[1] + '</q><cite>' + p[2] + ' (ARC)</cite><p>' + p[3] + '</p></div></li>').join("") + '</ol>' +
+      '<div class="rc-apelo"><p><b>E você?</b> Tem dado à Palavra o tempo que dá às outras coisas? A Escola Teológica União existe para que você conheça, ame e anuncie a Cristo pelas Escrituras.</p><a class="rc-bt" href="#cursos">Conheça os cursos</a><a class="rc-bt rc-bt2" href="#salas">Salas de estudo grátis</a></div>';
+    f.insertBefore(d, f.firstChild);
+  }
+  const css = document.createElement("style");
+  css.textContent =
+    "#rodCapa{max-width:860px;margin:0 auto 34px}" +
+    "#rodCapa .rc-capa{text-align:center;padding:30px 20px 26px;border:1px solid rgba(201,162,74,.55);border-radius:18px;background:radial-gradient(circle at 50% 0,rgba(201,162,74,.22),transparent 65%),linear-gradient(180deg,#162650,#0E1A38);box-shadow:inset 0 0 0 6px rgba(14,26,56,.9),inset 0 0 0 7px rgba(201,162,74,.35)}" +
+    "#rodCapa .rc-capa img{width:118px;height:118px;border-radius:50%;box-shadow:0 0 0 3px #C9A24A,0 8px 26px rgba(0,0,0,.45);background:#fff}" +
+    "#rodCapa .rc-capa small{display:block;margin-top:16px;font-family:Cinzel,Georgia,serif;letter-spacing:.22em;color:#E8C873;font-size:15px}" +
+    "#rodCapa .rc-capa h3{font-family:Cinzel,Georgia,serif;color:#fff;font-size:19px;margin:6px 0 14px;font-weight:600}" +
+    "#rodCapa .rc-tese{font-style:italic;color:#EFE6CC;font-size:17.5px;line-height:1.55;max-width:620px;margin:0 auto;padding-top:14px;border-top:1px solid rgba(201,162,74,.4)}" +
+    "#rodCapa .rc-pts{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}" +
+    "#rodCapa .rc-pts li{display:flex;gap:14px;align-items:flex-start;padding:16px 16px 14px;border-radius:14px;background:#FBF6EA;border-left:5px solid #7A1F2B;box-shadow:0 4px 14px rgba(0,0,0,.25)}" +
+    "#rodCapa .rc-n{flex:0 0 40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#9E2E42,#6E1A28);color:#F3D98B;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:18px;box-shadow:inset 0 0 0 2px #C9A24A}" +
+    "#rodCapa .rc-pts b{display:block;color:#7A1F2B;font-family:Cinzel,Georgia,serif;font-size:16.5px;margin-bottom:6px}" +
+    "#rodCapa .rc-pts q{display:block;font-style:italic;color:#14213D;font-size:16.5px;line-height:1.5}" +
+    "#rodCapa .rc-pts q::before,#rodCapa .rc-pts q::after{content:''}" +
+    "#rodCapa .rc-pts cite{display:block;font-style:normal;color:#8A6D1E;font-size:13.5px;font-weight:700;letter-spacing:.06em;margin:4px 0 6px}" +
+    "#rodCapa .rc-pts p{margin:0;color:#3A3A3A;font-size:15.5px;line-height:1.55}" +
+    "#rodCapa .rc-apelo{margin-top:16px;text-align:center;padding:20px 18px;border-radius:14px;border:1px dashed rgba(201,162,74,.7);background:rgba(201,162,74,.08)}" +
+    "#rodCapa .rc-apelo p{color:#F1E9D2;font-size:16.5px;line-height:1.55;margin:0 0 14px}" +
+    "#rodCapa .rc-apelo b{color:#E8C873}" +
+    "#rodCapa .rc-bt{display:inline-block;margin:4px 5px;padding:10px 18px;border-radius:999px;background:linear-gradient(180deg,#E3C46E,#B8902F);color:#14213D!important;font-weight:700;text-decoration:none}" +
+    "#rodCapa .rc-bt2{background:transparent;border:1.5px solid #C9A24A;color:#E8C873!important}" +
+    "footer .cols>div{background:rgba(255,255,255,.04);border:1px solid rgba(201,162,74,.28);border-radius:14px;padding:16px 18px}";
+  document.head.appendChild(css);
+  monta();
+  let n = 0; const t = setInterval(() => { monta(); if (++n > 20) clearInterval(t); }, 1000);
+})();
+
+(function () { try { var st = document.createElement("style"); st.textContent = ".sm-item.sm-tranc .sm-main{opacity:.78;filter:grayscale(.35)}.sm-item.sm-tranc .sm-tx small{color:#B23A3A!important}.panel.sl-tranc{border-left:4px solid #B23A3A;background:#FFF6F4}.sl-wrap{display:flex;flex-direction:column;gap:6px}.sl-wrap .sk-b{font-size:17px;padding:5px 0}.sm-acts{flex-wrap:wrap}.sl-wrap>.sl-card{flex:1}.sk-row{display:flex;gap:4px;flex-wrap:wrap}.sk-b{flex:1;min-width:0;font-size:12.5px;border:1px solid #C9A24A;background:#fff;color:#14203B;border-radius:8px;padding:6px 4px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}.sk-b.on.sk-aberta{background:#1F6B45;border-color:#1F6B45;color:#fff}.sk-b.on.sk-trancada{background:#B23A3A;border-color:#B23A3A;color:#fff}.sk-b.on.sk-oculta{background:#3b3f47;border-color:#3b3f47;color:#fff}.sk-bar{background:linear-gradient(135deg,#14203B,#22356a);color:#F3E6C4;border:1px solid #C9A24A;border-radius:12px;padding:12px 14px;margin:14px 0}.sk-bar b{color:#E2C47A;font-family:Cinzel,serif;letter-spacing:.04em;display:block}.sk-bar span{font-size:14px;display:block;margin:2px 0 8px}.sk-all{display:flex;gap:6px;flex-wrap:wrap}.sk-all .sk-b{flex:1 1 30%}"; document.head.appendChild(st); } catch (e) {} })();
+
+(function () {
+  function poeMenu() {
+    document.querySelectorAll("nav.mais").forEach((nav) => {
+      if (nav.querySelector('a[data-esp]')) return;
+      const a = document.createElement("a");
+      a.href = "#cursos"; a.className = "mais-it"; a.dataset.esp = "1";
+      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6"/></svg><span>Especializações</span><i aria-hidden="true">›</i>';
+      nav.appendChild(a);
+    });
+  }
+  function vai() {
+    let n = 0; const t = setInterval(() => { const el = document.getElementById("extrasSec"); if (el && el.offsetParent) { el.scrollIntoView({ behavior: "smooth", block: "start" }); clearInterval(t); } if (++n > 30) clearInterval(t); }, 200);
+  }
+  try { poeMenu(); setInterval(poeMenu, 2000); document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-esp]")) setTimeout(vai, 350); }, true); if (location.hash === "#especializacoes") { location.replace("#cursos"); setTimeout(vai, 800); } } catch (e) {}
 })();
