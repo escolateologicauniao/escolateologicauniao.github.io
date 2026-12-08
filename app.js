@@ -1530,6 +1530,7 @@ async function refreshUser() {
         }
         if (c.video_destaque) CONFIG.VIDEO_DESTAQUE = c.video_destaque;
         if (c.video_titulo) CONFIG.VIDEO_TITULO = c.video_titulo;
+        if (Array.isArray(c.salas_fechadas)) { CONFIG.SALAS_FECHADAS = c.salas_fechadas; try { if (location.hash === "#salas") etuSalas(); } catch (e) {} }
         drawVideoDiretor();
       }
     } catch (e) {
@@ -5949,7 +5950,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 88 · 07/12/2026";
+  var VERSAO = "Versão 89 · 07/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10759,6 +10760,8 @@ const ETU_SALAS = [
 ];
 ETU_SALAS.forEach((x, i) => x.n = i + 1);
 let SALA_ATUAL = null;
+function etuSalaFechada(x) { return (CONFIG.SALAS_FECHADAS || []).includes(x.id); }
+function etuAdm() { return !!(S.profile && S.profile.is_admin); }
 function etuSemTags(t) { return String(t || "").replace(/(^|\s)#[a-zçãéíóú]+/gi, "").trim(); }
 function etuDaSala(s, todos) {
   const l = (S.estudos || []).filter((e) => todos || e.ativo !== false);
@@ -10780,12 +10783,14 @@ function etuSalaCard(e, i) {
 function etuSalas() {
   const box = document.getElementById("salasBox");
   if (!box) return;
-  const s = SALA_ATUAL && ETU_SALAS.find((x) => x.id === SALA_ATUAL);
+  const vis = ETU_SALAS.filter((x) => etuAdm() || !etuSalaFechada(x));
+  vis.forEach((x, i) => x.n = i + 1);
+  const s = SALA_ATUAL && vis.find((x) => x.id === SALA_ATUAL);
   if (!s) {
     box.innerHTML = `<div class="sl-hero"><div class="k">SALAS DE ESTUDO</div><h2>Escolha a sala e entre</h2>
       <p class="vs">“Lâmpada para os meus pés é tua palavra e luz, para o meu caminho.” <span>Salmo 119.105</span></p>
       <p>Cada sala reúne materiais gratuitos de um assunto ou para um público. Leia as primeiras páginas, aprenda, e continue a jornada nos cursos da escola.</p></div>
-      <div class="sl-grid">${ETU_SALAS.map((x) => { const q = x.href ? "" : etuDaSala(x).length; return `<button type="button" class="sl-card" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${x.href ? '<em>Abrir</em>' : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>`; }).join("")}</div>
+      <div class="sl-grid">${vis.map((x) => { const q = x.href ? "" : etuDaSala(x).length, fch = etuSalaFechada(x); return `<button type="button" class="sl-card${fch ? " fechada" : ""}" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${fch ? '<em class="dtr">🔒 Fechada para os alunos</em>' : x.href ? '<em>Abrir</em>' : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>`; }).join("")}</div>
       ${etuCursosSalas()}
       <div class="sl-cursos"><b>Quer o certificado e a carteirinha?</b> Os materiais das salas são gratuitos e servem para estudo. A formação completa, com provas, certificado e carteira de estudante, está nos cursos da escola. <a class="btn btn-gold btn-sm" href="#cursos">Conhecer os cursos</a></div>`;
   } else {
@@ -10863,7 +10868,7 @@ function etuPorqueCurso() {
 .sl-sep{text-align:center;margin:34px 0 16px}.sl-sep span{display:inline-block;font-family:Cinzel,serif;font-weight:700;letter-spacing:.18em;color:#14203B;border-top:2px solid #C9A24A;border-bottom:2px solid #C9A24A;padding:8px 18px;font-size:15px}.sl-sep p{margin:10px auto 0;max-width:620px;color:var(--muted)}
 .sl-curso{margin:0 0 22px}.sl-ch{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(160deg,var(--c),#0F1E3D 140%);color:#fff;border:1px solid #C9A24A;border-radius:12px;padding:14px 16px;margin-bottom:12px}
 .sl-ch .k{font-family:Cinzel,serif;font-size:11.5px;letter-spacing:.18em;color:#E2C47A}.sl-ch h3{color:#fff;margin:4px 0}.sl-ch p{margin:0;color:#F3E6C4;font-size:14.5px}
-.sl-card em.dtr{color:#fff;background:#B23A3A;border-radius:6px;padding:3px 8px;align-self:flex-start}.sl-card em.dok{color:#BDE5C8}.sl-card.tranc{box-shadow:0 0 0 2px #B23A3A inset,0 4px 14px rgba(15,30,61,.18)}
+.sl-card.fechada{opacity:.6}.sl-card em.dtr{color:#fff;background:#B23A3A;border-radius:6px;padding:3px 8px;align-self:flex-start}.sl-card em.dok{color:#BDE5C8}.sl-card.tranc{box-shadow:0 0 0 2px #B23A3A inset,0 4px 14px rgba(15,30,61,.18)}
 .sl-cursos{margin-top:22px;border:1px dashed #C9A24A;border-radius:12px;padding:16px;background:#FFFBF2;line-height:1.5}
 .sl-cursos .btn{margin-left:8px}
 .sl-trilha{font-size:14px;color:var(--muted);margin-bottom:10px}.sl-trilha a{color:inherit}
@@ -11050,9 +11055,12 @@ function etuChavesDesenha() {
   } else if (nivel === "salas") {
     trilha += ` › <a ${ir(["salas"])}>Salas</a>`;
     if (cam.length === 1) {
-      corpo = `<p class="ck-ajuda">A chave da sala abre ou esconde todas as apostilas dela de uma vez. Toque no nome para mexer apostila por apostila.</p><div class="ck-salas">` +
-        ETU_SALAS.filter((x) => !x.href).map((s) => { const l = etuDaSala(s, true), atv = l.filter((e) => e.ativo !== false).length, e = !l.length ? "" : atv === l.length ? "aberto" : atv ? "misto" : "oculto";
-          return `<div class="ck-card ck-sala" style="--c:${s.cor}"><div class="ck-h"><b><span class="ck-n">${s.n}</span> ${esc(s.nome)}</b>${estTag(e)}</div>${l.length ? etuChaveSw("ckSala-" + s.id, atv > 0, "Sala aberta", `${atv} de ${l.length} apostila${l.length === 1 ? "" : "s"} visíveis`) : '<p class="ck-ajuda" style="margin:0">Sala vazia. Coloque apostilas pela própria sala.</p>'}<button type="button" class="ck-ir" ${ir(["salas", s.id])}>Apostilas desta sala ›</button></div>`; }).join("") + "</div>";
+      corpo = `<p class="ck-ajuda"><b>Sala aberta para os alunos</b>: mostra ou esconde a sala inteira. <b>Todas as apostilas visíveis</b>: mostra ou esconde as apostilas da sala de uma vez. Toque em <b>Apostilas desta sala</b> para mexer uma por uma.</p><div class="ck-salas">` +
+        ETU_SALAS.map((s) => { const fch = etuSalaFechada(s), l = s.href ? [] : etuDaSala(s, true), atv = l.filter((e) => e.ativo !== false).length;
+          return `<div class="ck-card ck-sala" style="--c:${s.cor}"><div class="ck-h"><b><span class="ck-n">${s.n}</span> ${esc(s.nome)}</b>${estTag(fch ? "oculto" : "aberto")}</div>
+          ${etuChaveSw("ckSalaV-" + s.id, !fch, "Sala aberta para os alunos", fch ? "Fechada: a sala some da plataforma para os alunos." : "Aberta: a sala aparece para todos.")}
+          ${l.length ? etuChaveSw("ckSala-" + s.id, atv === l.length, "Todas as apostilas visíveis", `${atv} de ${l.length} apostila${l.length === 1 ? "" : "s"} visíveis`) : s.href ? "" : '<p class="ck-ajuda" style="margin:0">Ainda sem apostilas. Coloque pela própria sala.</p>'}
+          ${s.href ? "" : `<button type="button" class="ck-ir" ${ir(["salas", s.id])}>Apostilas desta sala ›</button>`}</div>`; }).join("") + "</div>";
     } else {
       const s = ETU_SALAS.find((x) => x.id === cam[1]);
       if (!s) { CK_CAM = ["salas"]; return etuChavesDesenha(); }
@@ -11102,6 +11110,11 @@ function etuChavesDesenha() {
     r.querySelectorAll("[id^=ckSala-]").forEach((i) => i.onchange = async () => {
       const s = ETU_SALAS.find((x) => "ckSala-" + x.id === i.id);
       try { for (const e of etuDaSala(s, true)) if ((e.ativo !== false) !== i.checked) { await API.saveEstudo(Object.assign({}, e, { ativo: i.checked })); e.ativo = i.checked; } redesenha(); ok(); } catch (e) { erro(e); redesenha(); }
+    });
+    r.querySelectorAll("[id^=ckSalaV-]").forEach((i) => i.onchange = async () => {
+      const id = i.id.slice(8), atual = (CONFIG.SALAS_FECHADAS || []).filter((x) => x !== id), nova = i.checked ? atual : atual.concat(id);
+      try { await API.saveEscolaConfig({ salas_fechadas: nova }); CONFIG.SALAS_FECHADAS = nova; redesenha(); ok(); }
+      catch (e) { i.checked = !i.checked; erro(/salas_fechadas/.test(String(e && e.message)) ? "falta preparar o banco para a chave das salas. Peça o código ao Claude." : e); }
     });
     r.querySelectorAll("[id^=ckEs-]").forEach((i) => i.onchange = async () => {
       const e = (S.estudos || []).find((x) => "ckEs-" + x.id === i.id);
