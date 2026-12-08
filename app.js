@@ -5950,7 +5950,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 92 · 08/12/2026";
+  var VERSAO = "Versão 93 · 08/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11244,3 +11244,66 @@ window.addEventListener("popstate", function () {
     }
   } catch (e) {}
 });
+(function () {
+  try {
+    const st = document.createElement("style");
+    st.textContent = "@media (min-width:701px) and (max-width:1199px),(min-width:701px) and (pointer:coarse){nav.main{left:8px!important;right:8px!important;width:auto!important;max-width:none!important}nav.main a{font-size:17px!important;padding:14px 16px!important}}";
+    document.head.appendChild(st);
+  } catch (e) {}
+})();
+
+/* ===== Vitrine: cursos, disciplinas e materiais grátis ===== */
+function etuVitrine() {
+  try {
+    const box = document.getElementById("obras");
+    if (!box || typeof CURSOS === "undefined" || !CURSOS.length) return;
+    const sig = JSON.stringify([CURSOS.map((c) => c.id + c.ativo + c.em_breve), (S.discs || []).length, (S.estudos || []).length, CONFIG.SALAS_FECHADAS || []]);
+    if (box.dataset.vit === sig) return;
+    box.querySelectorAll(".obra.vit").forEach((e) => e.remove());
+    const cor = (c) => c.id === "basico" ? "c-navy" : c.id === "medio" ? "c-vinho" : /avanc|bach/i.test(c.id + c.titulo) ? "c-preto" : "c-green";
+    const card = (capa, cat, tit, sub, tag, tagCl, txt, href) => `<article class="obra vit" aria-label="${esc(tit)}"><a href="${href}" class="vit-a"><div class="capa ${capa}"><div class="cq"><img src="${BRASAO}" alt=""><span class="cat">${esc(cat)}</span><b>${esc(tit)}</b>${sub ? `<i>${esc(sub)}</i>` : ""}<span class="esc">ESCOLA TEOLÓGICA UNIÃO</span></div></div><div class="obra-bd"><span class="tag ${tagCl}">${tag}</span><p>${txt}</p></div></a></article>`;
+    let h = "";
+    CURSOS.filter((c) => c.ativo !== false).forEach((c) => {
+      const ds = discsOf(c.id).filter((d) => d.nome);
+      const brv = c.em_breve;
+      h += card(cor(c), c.tipo === "extra" ? "Especialização" : "Formação em Teologia", c.titulo, ds.length ? ds.length + " disciplina" + (ds.length === 1 ? "" : "s") : "", brv ? "LANÇAMENTO EM BREVE" : "🔒 SÓ PARA MATRICULADOS", "breve", esc(c.desc || "Curso livre de formação bíblica, teológica e ministerial.").slice(0, 170), "#curso-" + esc(c.id));
+      ds.forEach((d) => {
+        h += card(cor(c), c.titulo, d.nome, "Disciplina " + d.n, "🔒 SÓ PARA MATRICULADOS", "breve", `Disciplina ${d.n} do ${esc(c.titulo)}: vídeo-aulas, apostila e prova. A primeira aula pode ser assistida grátis.`, "#curso-" + esc(c.id));
+      });
+    });
+    const salas = (typeof ETU_SALAS !== "undefined" ? ETU_SALAS : []).filter((s) => !s.href && !(CONFIG.SALAS_FECHADAS || []).includes(s.id));
+    const usados = new Set();
+    salas.forEach((s) => {
+      etuDaSala(s).forEach((e) => {
+        if (usados.has(e.id)) return;
+        usados.add(e.id);
+        h += `<article class="obra vit" aria-label="${esc(e.titulo)}"><a href="#salas" class="vit-a" data-vit-sala="${esc(s.id)}"><div class="capa" style="background:linear-gradient(160deg,${s.cor},#0D1A36)"><div class="cq"><img src="${BRASAO}" alt=""><span class="cat">${esc(s.nome)}</span><b>${esc(e.titulo)}</b><span class="esc">ESCOLA TEOLÓGICA UNIÃO</span></div></div><div class="obra-bd"><span class="tag">✓ GRÁTIS · SALA ${s.n}</span><p>${esc((etuSemTags(e.descricao) || "Material aberto a todos, para ler e estudar.").slice(0, 160))}</p></div></a></article>`;
+      });
+    });
+    box.insertAdjacentHTML("afterbegin", h);
+    box.dataset.vit = sig;
+    box.querySelectorAll("[data-vit-sala]").forEach((a) => a.onclick = () => { SALA_ATUAL = a.dataset.vitSala; setTimeout(() => { try { etuSalas(); } catch (e) {} }, 250); });
+    const sec = box.closest("section");
+    if (sec && !sec.querySelector(".vit-intro")) {
+      const p = sec.querySelector("#obrasT + p");
+      if (p) {
+        p.innerHTML = "Cada tema no seu lugar. Os cursos e as suas disciplinas, com a etiqueta <b style=\"color:#7A1426\">vermelha</b>, são para os alunos matriculados. Os materiais com a etiqueta <b style=\"color:#1F5E3B\">verde</b> são grátis e estão nas Salas de Estudo, abertas a todos. Deslize para o lado.";
+        p.insertAdjacentHTML("afterend", `<div class="vit-intro"><b>“Procura apresentar-te a Deus aprovado, como obreiro que não tem de que se envergonhar.”</b> <span>2 Timóteo 2.15</span><p>Quem estuda a Palavra com dedicação não perde tempo: prepara-se para servir. Comece hoje pelo que é grátis e, quando estiver pronto, faça a sua matrícula e caminhe do Básico ao Bacharel em curso livre de teologia.</p><div class="vit-bt"><a class="btn btn-gold btn-sm" href="#salas">Abrir as Salas grátis</a><a class="btn btn-line btn-sm" href="#cursos">Ver os cursos</a></div></div>`);
+      }
+    }
+    box.scrollLeft = 0;
+  } catch (e) {}
+}
+(function () {
+  try {
+    const st = document.createElement("style");
+    st.textContent = `.capa .cq{background:none!important;opacity:1!important;border-radius:0!important;color:inherit!important}.capa .cq i{color:#EADFC2!important;font-size:13px!important;font-style:italic!important}.capa .cq span.cat,.capa .cq span.esc{color:#E9C766!important}
+.capa.c-vinho{background:linear-gradient(160deg,#4B2366,#24103A)}.capa.c-preto{background:linear-gradient(160deg,#2A2A2A,#0B0B0B)}
+.obra.vit .vit-a{display:block;color:inherit;text-decoration:none;height:100%}.obra.vit .tag.breve{font-weight:700}
+.vit-intro{max-width:720px;margin:0 auto 18px;text-align:center;background:#FFF8E6;border:1px solid #C9A24A;border-radius:12px;padding:14px 16px}.vit-intro b{color:var(--navy);font-style:italic}.vit-intro span{display:block;font-size:13px;letter-spacing:.1em;color:var(--goldd);margin-top:2px}.vit-intro p{margin:8px 0 0;color:#33394B;font-size:15px}.vit-bt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}`;
+    document.head.appendChild(st);
+    let n = 0;
+    const t = setInterval(() => { etuVitrine(); if (++n > 40) clearInterval(t); }, 1500);
+    window.addEventListener("hashchange", () => setTimeout(etuVitrine, 400));
+  } catch (e) {}
+})();
