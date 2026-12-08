@@ -2777,6 +2777,7 @@ function drawEstudosAdm() {
     });
   });
 }
+let ETU_SALA_TAG = "";
 function dlgEstudo(e) {
   var _a;
   const tipos = ["Esboço de pregação", "Estudo", "Revista", "Escola Dominical", "Apostila", "Sala Teológica"];
@@ -2794,10 +2795,14 @@ function dlgEstudo(e) {
       const t = r.querySelector("#esTit").value.trim();
       if (!t) return show(r.querySelector("#mEs"), "Informe o título.", "err");
       try {
-        await API.saveEstudo({ id: e == null ? void 0 : e.id, tipo: r.querySelector("#esTipo").value, titulo: t, descricao: r.querySelector("#esDesc").value.trim(), pdf_url: r.querySelector("#esPdf").value.trim(), ordem: +r.querySelector("#esOrd").value || 0, ativo: r.querySelector("#esAt").checked });
+        let dsc = r.querySelector("#esDesc").value.trim();
+        if (ETU_SALA_TAG && !new RegExp("(^|\\s)#" + ETU_SALA_TAG + "\\b", "i").test(dsc)) dsc = (dsc + " #" + ETU_SALA_TAG).trim();
+        ETU_SALA_TAG = "";
+        await API.saveEstudo({ id: e == null ? void 0 : e.id, tipo: r.querySelector("#esTipo").value, titulo: t, descricao: dsc, pdf_url: r.querySelector("#esPdf").value.trim(), ordem: +r.querySelector("#esOrd").value || 0, ativo: r.querySelector("#esAt").checked });
         S.estudos = await API.estudos();
         close();
-        drawEstudosAdm();
+        try { drawEstudosAdm(); } catch (_) {}
+        try { if (SALA_ATUAL) etuSalas(); } catch (_) {}
       } catch (er) {
         show(r.querySelector("#mEs"), er.message, "err");
       }
@@ -5941,7 +5946,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 85 · 07/12/2026";
+  var VERSAO = "Versão 86 · 07/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10762,12 +10767,12 @@ function etuDaSala(s) {
     return false;
   });
 }
-function etuSalaCard(e) {
-  const c = (typeof E_CAT !== "undefined" && E_CAT[e.tipo]) || { cor: "navy", rot: (e.tipo || "").toUpperCase() };
+function etuSalaCard(e, i) {
   const prot = CONFIG.BIB_DOWNLOAD ? "" : ' data-prot="1"';
-  return `<article class="ecard"><div class="capa cap-${c.cor}"><img src="${BRASAO}" alt=""><span>${esc(c.rot || "")}</span></div>
-  <div class="bd"><span class="pill ok" style="align-self:flex-start">GRÁTIS</span><h3>${esc(e.titulo)}</h3><p>${esc(etuSemTags(e.descricao))}</p>
-  <div class="res" style="margin-top:6px">${e.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}"${prot}>Ler</button>${CONFIG.BIB_DOWNLOAD ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : '<span class="pill lock">🔒 SOMENTE LEITURA</span>'}` : ""}</div></div></article>`;
+  const adm = S.profile && S.profile.is_admin;
+  const desc = etuSemTags(e.descricao);
+  const abrir = e.pdf_url ? ` data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}"${prot}` : "";
+  return `<div class="sm-item"><button type="button" class="sm-main"${abrir}><span class="sm-th"><img src="${BRASAO}" alt=""><b>${(i || 0) + 1}</b><span class="sm-ic">📖</span></span><span class="sm-tx"><small>APOSTILA GRÁTIS</small><b>${esc(e.titulo)}</b>${desc ? `<span>${esc(desc)}</span>` : ""}<em>${e.pdf_url ? "📖 Abrir a apostila" : "Em preparação"}</em></span></button>${(e.pdf_url && CONFIG.BIB_DOWNLOAD) || adm ? `<div class="sm-acts">${e.pdf_url && CONFIG.BIB_DOWNLOAD ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}${adm ? `<button type="button" class="btn btn-line btn-sm" data-sm-ed="${esc(e.id)}">Editar</button>` : ""}</div>` : ""}</div>`;
 }
 function etuSalas() {
   const box = document.getElementById("salasBox");
@@ -10784,8 +10789,9 @@ function etuSalas() {
     const l = etuDaSala(s);
     box.innerHTML = `<div class="sl-trilha"><a href="#salas" data-sala-volta>Salas</a> › Sala ${s.n}: ${esc(s.nome)}</div>
       <div class="sl-head" style="--c:${s.cor}"><span class="num">${s.n}</span><div><div class="k">SALA ${s.n}</div><h2>${esc(s.nome)}</h2><p>${esc(s.d)}</p><p class="vs">${esc(s.v)}</p></div></div>
-      <div class="sl-busca"><input id="slBusca" placeholder="Buscar nesta sala"><span>${l.length} ${l.length === 1 ? "material" : "materiais"}</span></div>
-      <div class="egrid" id="slLista">${l.length ? l.map(etuSalaCard).join("") : `<div class="panel"><p style="margin:0">Em breve, novos materiais nesta sala.</p></div>`}</div>
+      ${S.profile && S.profile.is_admin && !s.href ? `<div class="sm-adm"><button type="button" class="btn btn-gold" data-sm-novo>+ Colocar apostila nesta sala</button><span>Visível só para a Direção. A apostila entra direto nesta sala.</span></div>` : ""}
+      ${l.length > 6 ? `<div class="sl-busca"><input id="slBusca" placeholder="Buscar nesta sala"><span>${l.length} materiais</span></div>` : `<div class="sm-cont">${l.length} ${l.length === 1 ? "material" : "materiais"} nesta sala · toque para abrir</div>`}
+      <div class="sm-lista" id="slLista" style="--c:${s.cor}">${l.length ? l.map(etuSalaCard).join("") : `<div class="panel"><p style="margin:0">Em breve, novos materiais nesta sala.</p></div>`}</div>
       <div class="res" style="margin-top:18px"><button type="button" class="btn btn-line btn-sm" data-sala-volta>Voltar às salas</button></div>`;
     const inp = document.getElementById("slBusca");
     if (inp) inp.oninput = () => {
@@ -10793,6 +10799,9 @@ function etuSalas() {
       const f = l.filter((e) => !q || ((e.titulo || "") + " " + (e.descricao || "")).toLowerCase().includes(q));
       document.getElementById("slLista").innerHTML = f.length ? f.map(etuSalaCard).join("") : '<div class="panel"><p style="margin:0">Nada encontrado nesta sala.</p></div>';
     };
+    const nv = box.querySelector("[data-sm-novo]");
+    if (nv) nv.onclick = () => { ETU_SALA_TAG = s.tag || ""; dlgEstudo({ tipo: s.tipo || "Apostila", ordem: l.length + 1 }); };
+    box.querySelectorAll("[data-sm-ed]").forEach((b) => b.onclick = () => { ETU_SALA_TAG = ""; dlgEstudo(S.estudos.find((x) => x.id === b.dataset.smEd)); });
   }
   box.querySelectorAll("[data-sala]").forEach((b) => b.onclick = () => {
     const x = ETU_SALAS.find((y) => y.id === b.dataset.sala);
@@ -10884,6 +10893,20 @@ function etuPorqueCurso() {
 .seq-lock{background:#FFF4F2;border:2px solid #B23A3A;border-radius:10px;padding:14px 16px;margin-top:12px;line-height:1.5}.seq-lock b{color:#B23A3A;font-size:17px}.seq-lock p{margin:6px 0 0}
 body.night .vl-fim,body.night .seq-lock{background:#121c38}
 @media (max-width:900px){#coursePlayer .stage{order:-1}}
+.sm-cont{font-size:14px;color:var(--muted);margin:0 0 10px}
+.sm-adm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#FFF8E6;border:1px dashed #C9A24A;border-radius:12px;padding:12px;margin-bottom:14px}.sm-adm span{font-size:13.5px;color:var(--muted)}
+.sm-lista{background:var(--paper);border:1px solid #E1D4B2;border-radius:12px;overflow:hidden}
+.sm-item{border-top:1px solid #EADFC4}.sm-item:first-child{border-top:0}
+.sm-main{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:12px;cursor:pointer}
+.sm-main:hover,.sm-main:focus{background:#f5eedb}
+.sm-th{position:relative;flex:0 0 96px;height:120px;border-radius:6px;overflow:hidden;background:linear-gradient(160deg,var(--c,#1B2F5E),#0F1E3D);border:1px solid #C9A24A;display:flex;align-items:center;justify-content:center;box-shadow:2px 3px 8px rgba(15,30,61,.25)}
+.sm-th img{position:absolute;width:62px;opacity:.22;top:10px}.sm-th>b{position:absolute;right:7px;bottom:4px;font-family:Cinzel,serif;color:#E2C47A;font-size:20px}
+.sm-ic{width:38px;height:38px;border-radius:50%;background:#E2C47A;display:flex;align-items:center;justify-content:center;font-size:19px;z-index:1}
+.sm-tx{display:flex;flex-direction:column;gap:3px;min-width:0}.sm-tx small{font-family:Cinzel,serif;font-size:11px;letter-spacing:.12em;color:var(--goldd)}
+.sm-tx b{font-size:17px;line-height:1.25;color:var(--navy)}.sm-tx span{font-size:14.5px;color:var(--muted);line-height:1.35}
+.sm-tx em{font-style:normal;font-weight:700;font-size:14px;color:#0F1E3D;background:#E2C47A;border-radius:6px;padding:4px 10px;align-self:flex-start;margin-top:4px}
+.sm-acts{display:flex;gap:8px;padding:0 12px 12px 120px}
+body.night .sm-lista{background:#121c38}body.night .sm-tx b{color:#E8E2D0}
 button.les.vl{display:flex;gap:12px;align-items:center;padding:10px 12px;border:0;border-radius:0;border-top:1px solid #EADFC4;width:100%;text-align:left;background:none;font:inherit;color:var(--ink);cursor:pointer}
 button.les.vl .vl-th{position:relative;flex:0 0 112px;height:66px;border-radius:8px;overflow:hidden;background:linear-gradient(150deg,#1B2F5E,#0F1E3D);border:1px solid #C9A24A;display:flex;align-items:center;justify-content:center}
 button.les.vl .vl-ic .ic{margin:0;flex:none}
