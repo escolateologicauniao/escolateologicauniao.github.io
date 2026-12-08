@@ -5950,7 +5950,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 89 · 07/12/2026";
+  var VERSAO = "Versão 90 · 08/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11030,7 +11030,7 @@ function etuChavesDesenha() {
     if (cam.length === 1) {
       const grupo = (l, t) => l.length ? `<div class="ck-sec">${t}</div>` + l.map((c) => { const e = etuEstadoCurso(c), nd = discsOf(c.id).length; return `<div class="ck-card"><div class="ck-h"><b>${esc(c.titulo)}</b>${estTag(e)}</div>
         <div class="ck-seg" data-ck-curso="${esc(c.id)}"><button type="button" data-v="aberto" class="${e === "aberto" ? "on" : ""}">🔓 Aberto</button><button type="button" data-v="previa" class="${e === "previa" ? "on" : ""}">👁 Só apresentação</button><button type="button" data-v="oculto" class="${e === "oculto" ? "on" : ""}">🔒 Oculto</button></div>
-        ${etuChaveSw("ckCert-" + c.id, c.oferece_certificado === true, "Certificado ao concluir", "Desligado: o certificado deste curso não aparece para ninguém.")}
+        ${etuChaveSw("ckCert-" + c.id, c.oferece_certificado === true, "Certificado ao concluir", c.oferece_certificado === true ? "Ligado: quem concluir recebe o certificado." : "Desligado: o certificado deste curso não aparece para ninguém.")}
         <button type="button" class="ck-ir" ${ir(["cursos", c.id])}>Disciplinas e aulas (${nd}) ›</button></div>`; }).join("") : "";
       const f = CURSOS.filter((c) => c.tipo !== "extra"), x = CURSOS.filter((c) => c.tipo === "extra");
       corpo = `<p class="ck-ajuda"><b>Aberto</b>: aulas e matrícula funcionando. <b>Só apresentação</b>: o curso aparece, mas nada abre, nem para os matriculados. <b>Oculto</b>: o curso some.</p>` + grupo(f, "Formação em Teologia") + grupo(x, "Especializações e cursos extras") +
@@ -11067,7 +11067,7 @@ function etuChavesDesenha() {
       trilha += ` › <a ${ir(cam)}>${esc(s.nome)}</a>`;
       const l = etuDaSala(s, true);
       corpo = `<p class="ck-ajuda">Ligada: a apostila aparece para todos. Desligada: fica escondida, sem ser apagada.</p>` +
-        (l.map((e) => `<div class="ck-card">${etuChaveSw("ckEs-" + e.id, e.ativo !== false, esc(e.titulo), esc((etuSemTags(e.descricao) || "").slice(0, 80)))}</div>`).join("") || "<p>Nenhuma apostila nesta sala ainda.</p>") +
+        (l.map((e) => `<div class="ck-card">${etuChaveSw("ckEs-" + e.id, e.ativo !== false, esc(e.titulo), (e.ativo !== false ? "Visível para os alunos" : "Escondida dos alunos") + (e.pdf_url ? "" : " · sem PDF"))}</div>`).join("") || "<p>Nenhuma apostila nesta sala ainda.</p>") +
         `<div class="res"><button type="button" class="btn btn-gold btn-sm" data-ck-irsala="${esc(s.id)}">Abrir a sala para colocar apostila</button></div>`;
     }
   } else if (nivel === "alunos") {
@@ -11092,7 +11092,7 @@ function etuChavesDesenha() {
     });
     r.querySelectorAll("[id^=ckCert-]").forEach((i) => i.onchange = async () => {
       const c = CURSOS.find((x) => "ckCert-" + x.id === i.id);
-      try { await etuSalvaCurso(c, { oferece_certificado: i.checked }); ok(); } catch (e) { i.checked = !i.checked; erro(e); }
+      try { await etuSalvaCurso(c, { oferece_certificado: i.checked }); redesenha(); ok(); } catch (e) { i.checked = !i.checked; erro(e); }
     });
     r.querySelectorAll("[data-ck-todos]").forEach((b) => b.onclick = async () => {
       const v = b.dataset.ckTodos;
@@ -11118,12 +11118,12 @@ function etuChavesDesenha() {
     });
     r.querySelectorAll("[id^=ckEs-]").forEach((i) => i.onchange = async () => {
       const e = (S.estudos || []).find((x) => "ckEs-" + x.id === i.id);
-      try { await API.saveEstudo(Object.assign({}, e, { ativo: i.checked })); e.ativo = i.checked; ok(); try { drawEstudosAdm(); } catch (_) {} } catch (er) { i.checked = !i.checked; erro(er); }
+      try { await API.saveEstudo(Object.assign({}, e, { ativo: i.checked })); e.ativo = i.checked; try { drawEstudosAdm(); } catch (_) {} redesenha(); ok(); } catch (er) { i.checked = !i.checked; erro(er); }
     });
     r.querySelectorAll("[data-ck-irsala]").forEach((b) => b.onclick = () => { r.innerHTML = ""; document.getElementById("modalRoot").innerHTML = ""; SALA_ATUAL = b.dataset.ckIrsala; location.hash = "salas"; setTimeout(() => { try { etuSalas(); } catch (_) {} }, 300); });
     r.querySelectorAll("[id^=ckBl-]").forEach((i) => i.onchange = async () => {
       const a = (S.alunos || []).find((x) => "ckBl-" + x.id === i.id);
-      try { await API.setBloqueio(a.id, !i.checked); a.bloqueado = !i.checked; ok(); } catch (e) { i.checked = !i.checked; erro(e); }
+      try { await API.setBloqueio(a.id, !i.checked); a.bloqueado = !i.checked; redesenha(); ok(); } catch (e) { i.checked = !i.checked; erro(e); }
     });
     r.querySelectorAll("[data-ck-acesso]").forEach((b) => b.onclick = () => { const a = (S.alunos || []).find((x) => x.id === b.dataset.ckAcesso); if (a) dlgAcesso(a); });
     const bu = r.querySelector("#ckBusca");
