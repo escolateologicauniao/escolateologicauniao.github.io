@@ -1893,7 +1893,7 @@ function etuGradeCurso(cid) {
   S._qn = S._qn || {};
   const lista = ds.map((d) => {
     const k = esc(d.n + "|" + d.nome);
-    const cab = `<div class="cg-mod"><div><small>DISCIPLINA ${d.n}${etuDiscTrancada(cid, d.n) ? " · 🔒 TRANCADA" : ""}</small><b>${esc(d.nome)}</b></div><span>${d.aulas.length} aula${d.aulas.length === 1 ? "" : "s"}</span></div>`;
+    const cab = `<button type="button" class="cg-mod cg-modbtn" data-cgdisc="${k}"><div><small>DISCIPLINA ${d.n}${etuDiscTrancada(cid, d.n) ? " · 🔒 TRANCADA" : ""}</small><b>${esc(d.nome)}</b></div><span>${d.aulas.length} aula${d.aulas.length === 1 ? "" : "s"} ›</span></button>`;
     if (!d.aulas.length) return cab + `<div class="sp-row sp-vazio" style="margin:6px 0 12px"><span class="sp-th sp-v"><img src="${BRASAO}" alt=""><b class="sp-nr">—</b><span class="sp-ic">▶</span></span><span class="sp-tx"><b>As aulas desta disciplina ficarão aqui</b><small>Vídeo, apostila e áudio de cada aula, uma embaixo da outra.</small><em>Em preparação</em></span></div>`;
     return cab + d.aulas.map((a) => etuVlCard(cid, a, null, ok, ` data-cgaula="${k}|${a.id}"`) + (S.user && (bestOf(a.id) || S._qn[a.id] > 0) ? etuQuizCard(cid, d, a) : "")).join("");
   }).join("") || `<p class="cg-prep">As disciplinas deste curso estão em preparação.</p>`;
@@ -1913,6 +1913,12 @@ function etuLigaGrade(cid) {
     g.querySelectorAll("[data-cgtab]").forEach((x) => x.classList.toggle("on", x === b));
     $("#cgA").classList.toggle("hidden", b.dataset.cgtab !== "a");
     $("#cgI").classList.toggle("hidden", b.dataset.cgtab !== "i");
+  });
+  g.querySelectorAll("[data-cgdisc]").forEach((b) => b.onclick = () => {
+    S.disc = b.dataset.cgdisc;
+    S.aula = null;
+    openCurso(cid);
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
   });
   g.querySelectorAll("[data-cgaula]").forEach((b) => b.onclick = () => {
     if (b.querySelector('[aria-label="bloqueada"]')) return;
@@ -2238,9 +2244,12 @@ function openCurso(cid) {
   $("#pTitle").textContent = c.titulo;
   if (c.em_breve && !((_a = S.profile) == null ? void 0 : _a.is_admin)) {
     $("#pSub").textContent = "Em breve · Curso Livre de Teologia";
-    $("#courseHead").innerHTML = `<div class="panel" style="margin-top:24px"><span class="pill lock">EM BREVE</span><p>${esc(c.desc || "")}</p>${ofereceCertificado(c) ? "<p><b>Com certificado após a conclusão das aulas e provas.</b></p>" : ""}<p>As aulas e matrículas serão liberadas pela Direção.</p></div>`;
+    if (S.discCurso !== cid) { S.disc = null; S.discCurso = cid; }
+    const dsb = discsOf(cid), atb = dsb.find((d) => d.n + "|" + d.nome === S.disc);
+    $("#courseHead").innerHTML = atb ? `<div class="panel" style="margin-top:16px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pill lock">EM BREVE</span><span style="font-size:15px">As aulas e matrículas serão liberadas pela Direção.</span></div>` : `<div class="panel" style="margin-top:24px"><span class="pill lock">EM BREVE</span><p>${esc(c.desc || "")}</p>${ofereceCertificado(c) ? "<p><b>Com certificado após a conclusão das aulas e provas.</b></p>" : ""}<p>As aulas e matrículas serão liberadas pela Direção.</p></div>`;
     $("#courseTop").innerHTML = "";
-    $("#grade").innerHTML = discsOf(cid).map((d) => `<div class="panel"><b>${esc(d.nome)}</b><p>${esc(d.desc || "")}</p></div>`).join("");
+    $("#grade").innerHTML = atb ? etuDiscPagina(cid, atb) : etuGradeCurso(cid);
+    if (atb) etuLigaDiscPagina(cid); else etuLigaGrade(cid);
     $("#coursePlayer").innerHTML = "";
     $("#coursePlayer").style.display = "none";
     return;
@@ -2269,13 +2278,19 @@ function openCurso(cid) {
     etuLigaGrade(cid);
     return;
   }
+  if (!atual.aulas.length) {
+    $("#grade").innerHTML = etuDiscPagina(cid, atual);
+    etuLigaDiscPagina(cid);
+    $("#coursePlayer").innerHTML = "";
+    $("#coursePlayer").style.display = "none";
+    return;
+  }
   const h = atual.aulas.reduce((t, a) => t + (+a.horas || 0), 0);
   $("#grade").innerHTML = `<div class="panel" style="margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
     <div><span class="cz" style="font-size:11px;letter-spacing:.16em;color:var(--goldd)">DISCIPLINA ${atual.n}</span><h3 style="margin:2px 0 0;font-size:20px">${esc(atual.nome)}</h3>
     <span style="font-size:15px;color:var(--muted)">${atual.aulas.length} aula${atual.aulas.length > 1 ? "s" : ""} · ${fmtH(h)}</span></div>
     <button type="button" class="btn btn-line btn-sm" id="voltarDisc">← Todas as aulas do curso</button></div>`;
   $("#voltarDisc").onclick = () => {
-    if (history.state && history.state.etuDisc && etuNavPassos > 0) { history.back(); return; }
     S.disc = null;
     openCurso(cid);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -5979,7 +5994,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 110 · 10/12/2026";
+  var VERSAO = "Versão 111 · 10/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11801,4 +11816,52 @@ function etuVitrine() {
     restaurando = true;
     setTimeout(function () { restaurando = false; restaura(); }, 140);
   });
+})();
+
+
+/* ===== Página da disciplina: vídeo-aulas, apostilas, áudios e questões ===== */
+function etuDiscPagina(cid, d) {
+  const c = curso(cid) || {}, ok = hasAccess(cid), breve = c.em_breve === true;
+  const k = esc(d.n + "|" + d.nome);
+  const horas = d.aulas.reduce((t, a) => t + (+a.horas || 0), 0);
+  const nQ = d.aulas.filter((a) => (S._qn || {})[a.id] > 0 || bestOf(a.id)).length;
+  const tr = !breve && (etuDiscTrancada(cid, d.n) || !ok);
+  const vazio = (txt, sub, ic, em) => `<div class="sp-row sp-vazio"><span class="sp-th sp-v"><img src="${BRASAO}" alt=""><b class="sp-nr">—</b><span class="sp-ic">${ic}</span></span><span class="sp-tx"><b>${txt}</b><small>${sub}</small><em>${em || (breve ? "Em breve" : "Em preparação")}</em></span></div>`;
+  const sec = (ic, t, n, corpo) => `<div class="sp-seg"><div class="sp-sh"><h4><span>${ic}</span>${t}</h4><small>${n}</small></div><div class="sp-list">${corpo}</div></div>`;
+  const linhaAula = (a, ic, sub) => `<button type="button" class="sp-row" data-cgaula="${k}|${a.id}"><span class="sp-th"><img src="${BRASAO}" alt=""><b class="sp-nr">${a.ordem}</b><span class="sp-ic">${ic}</span></span><span class="sp-tx"><b>Aula ${a.ordem} — ${esc(a.titulo)}</b><small>${sub}</small><em class="${tr && !a.previa ? "lk" : "ok"}">${tr && !a.previa ? "🔒 Desbloquear" : "Abrir"}</em></span></button>`;
+  const trl = etuTrailerRow() || "";
+  const vids = d.aulas.map((a) => etuVlCard(cid, a, null, ok, ` data-cgaula="${k}|${a.id}"`)).join("");
+  const aps = d.aulas.map((a) => linhaAula(a, "📖", "Apostila da aula: ler" + (CONFIG.BIB_DOWNLOAD ? " e baixar" : ""))).join("");
+  const auds = d.aulas.map((a) => linhaAula(a, "🎧", "Áudio da aula: ouvir e baixar")).join("");
+  const qz = d.aulas.map((a) => S.user && (bestOf(a.id) || (S._qn || {})[a.id] > 0) ? etuQuizCard(cid, d, a) : "").join("");
+  return `<div class="sp-hero" style="--c:#14203B;margin-top:18px"><div class="sp-cap"><img src="${BRASAO}" alt=""><span class="sp-cn">DISCIPLINA ${d.n}</span><b>${esc(d.nome)}</b><small>${esc(c.titulo || "")}</small>${tr ? '<span class="sp-cad">🔒</span>' : ""}</div>
+    <div class="sp-info"><div class="k">${esc((c.titulo || "").toUpperCase())}</div><h2>${esc(d.nome)}</h2>${d.desc ? `<p>${esc(d.desc)}</p>` : ""}
+    <div class="sp-st">${d.aulas.length ? `<span>▶ ${d.aulas.length} ${d.aulas.length === 1 ? "vídeo-aula" : "vídeo-aulas"}</span><span>📖 ${d.aulas.length} ${d.aulas.length === 1 ? "apostila" : "apostilas"}</span><span>🎧 ${d.aulas.length} ${d.aulas.length === 1 ? "áudio" : "áudios"}</span>` : "<span>▶ vídeo-aulas</span><span>📖 apostila</span><span>🎧 áudios</span>"}<span>⏱ ${horas ? fmtH(horas) : "carga horária a definir"}</span><span>❓ ${nQ ? nQ + (nQ === 1 ? " prova" : " provas") : "questões ao fim de cada aula"}</span></div>
+    ${breve ? '<div class="sp-hb"><span>📅 Disciplina em preparação. As aulas serão liberadas pela Direção.</span></div>' : tr ? `<div class="sp-hb"><a class="btn sp-red" href="${etuDesbHref()}">🔓 Desbloquear</a><span>Matricule-se para assistir, ouvir, ler e baixar.</span></div>` : '<div class="sp-hb"><span class="sp-ok">🔓 Disciplina liberada · bons estudos</span></div>'}</div></div>
+    <button type="button" class="btn btn-line btn-sm" id="voltarDisc" style="margin:0 0 14px">← Todas as disciplinas do curso</button>
+    ${sec("▶", "VÍDEO-AULAS", d.aulas.length ? d.aulas.length + (d.aulas.length === 1 ? " aula" : " aulas") : "em preparação", trl + (vids || vazio("As vídeo-aulas desta disciplina ficarão aqui", "O professor ministrando cada aula, uma embaixo da outra.", "▶")))}
+    ${sec("📖", "APOSTILAS", d.aulas.length ? "ler" + (CONFIG.BIB_DOWNLOAD ? " e baixar" : "") : "em preparação", aps || vazio("A apostila desta disciplina ficará aqui", "Para estudar na tela e baixar quando a disciplina estiver liberada.", "📖"))}
+    ${sec("🎧", "ÁUDIOS", d.aulas.length ? "ouvir e baixar" : "em preparação", auds || vazio("Os áudios das aulas ficarão aqui", "Para ouvir no caminho, no trabalho ou em casa, e baixar.", "🎧"))}
+    ${sec("❓", "TESTE SEU CONHECIMENTO", "nota na hora", qz || vazio("As questões de cada aula aparecem aqui", "Depois de cada aula: perguntas de A a E, com nota na hora e opção de refazer.", "?"))}`;
+}
+function etuLigaDiscPagina(cid) {
+  const g = $("#grade");
+  const v = $("#voltarDisc");
+  if (v) v.onclick = () => {
+    S.disc = null; openCurso(cid);
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
+  };
+  g.querySelectorAll("[data-cgaula]").forEach((b) => b.onclick = () => {
+    if (b.querySelector('[aria-label="bloqueada"]') || /Desbloquear/.test(b.textContent) && !hasAccess(cid)) { location.hash = etuDesbHref().slice(1); return; }
+    const p = b.dataset.cgaula.split("|");
+    S.disc = p[0] + "|" + p[1]; S.aula = p[2];
+    openCurso(cid);
+    const cp = $("#coursePlayer"); cp && cp.scrollIntoView({ behavior: "smooth" });
+  });
+  try { etuLigaTrailer && etuLigaTrailer(g); } catch (e) {}
+}
+(function () {
+  const st = document.createElement("style");
+  st.textContent = "button.cg-modbtn{width:100%;font:inherit;text-align:left;cursor:pointer;border:0}button.cg-modbtn:hover{filter:brightness(1.12)}button.cg-modbtn span{white-space:nowrap}";
+  document.head.appendChild(st);
 })();
