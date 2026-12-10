@@ -1905,7 +1905,7 @@ function etuGradeCurso(cid) {
     <h3>Como funciona</h3><ul><li>Cada disciplina tem as suas vídeo-aulas, na ordem do curso.</li><li>As aulas se abrem uma depois da outra: conclua uma para liberar a seguinte.</li><li>Depois das aulas vem o <b>Teste seu conhecimento</b>, com nota na hora e a opção de refazer.</li><li>Ao concluir todas as aulas e provas, o certificado fica disponível para emitir.</li></ul>
     <h3>Disciplinas</h3><ol>${ds.map((d) => `<li><b>${esc(d.nome)}</b> — ${d.aulas.length} aula${d.aulas.length === 1 ? "" : "s"}${d.aulas.reduce((x, a) => x + (+a.horas || 0), 0) ? " · " + fmtH(d.aulas.reduce((x, a) => x + (+a.horas || 0), 0)) : ""}</li>`).join("")}</ol>
     <p class="cg-livre">${/bacharel/i.test(c.titulo || "") ? "Bacharel em Teologia — Curso Livre de Teologia. " : ""}Curso livre de formação bíblica, teológica e ministerial. Não equivale a curso de graduação ou pós-graduação.</p></div>`;
-  return `<div class="cg-tabs" role="tablist"><button type="button" class="on" data-cgtab="a">Aulas</button><button type="button" data-cgtab="i">Informações</button></div><div id="cgA">${lista2}</div><div id="cgI" class="hidden">${info}</div>`;
+  return `<div class="cg-tabs" role="tablist"><button type="button" class="on" data-cgtab="a">Aulas</button><button type="button" data-cgtab="i">Informações</button><button type="button" data-cgcom="1">Comunidade</button></div><div id="cgA">${lista2}</div><div id="cgI" class="hidden">${info}</div>`;
 }
 function etuLigaGrade(cid) {
   const g = $("#grade");
@@ -1914,6 +1914,7 @@ function etuLigaGrade(cid) {
     $("#cgA").classList.toggle("hidden", b.dataset.cgtab !== "a");
     $("#cgI").classList.toggle("hidden", b.dataset.cgtab !== "i");
   });
+  g.querySelectorAll("[data-cgcom]").forEach((b) => b.onclick = () => { try { const sl = ["basico", "medio", "avancado"].includes(cid) ? cid : "geral"; COM.sala = sl; localStorage.setItem("etu_sala", sl); } catch (e) {} location.hash = "comunidade"; });
   g.querySelectorAll("[data-cgdisc]").forEach((b) => b.onclick = () => {
     S.disc = b.dataset.cgdisc;
     S.aula = null;
@@ -2248,6 +2249,7 @@ function openCurso(cid) {
     const dsb = discsOf(cid), atb = dsb.find((d) => d.n + "|" + d.nome === S.disc);
     $("#courseHead").innerHTML = atb ? `<div class="panel" style="margin-top:16px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pill lock">EM BREVE</span><span style="font-size:15px">As aulas e matrículas serão liberadas pela Direção.</span></div>` : `<div class="panel" style="margin-top:24px"><span class="pill lock">EM BREVE</span><p>${esc(c.desc || "")}</p>${ofereceCertificado(c) ? "<p><b>Com certificado após a conclusão das aulas e provas.</b></p>" : ""}<p>As aulas e matrículas serão liberadas pela Direção.</p></div>`;
     $("#courseTop").innerHTML = "";
+    if (!atb) { $("#courseHead").innerHTML = etuCursoHero(cid) + $("#courseHead").innerHTML; etuLigaCursoHero(cid); }
     $("#grade").innerHTML = atb ? etuDiscPagina(cid, atb) : etuGradeCurso(cid);
     if (atb) etuLigaDiscPagina(cid); else etuLigaGrade(cid);
     $("#coursePlayer").innerHTML = "";
@@ -2258,9 +2260,10 @@ function openCurso(cid) {
   $("#pSub").textContent = hasAccess(cid) ? ((_b = S.profile) == null ? void 0 : _b.is_admin) ? "Visualização da Direção" : "Acesso liberado" + ((m == null ? void 0 : m.expira_em) ? " até " + fmtDate(m.expira_em) : "") : c.cat || "Curso livre de teologia";
   const avM = avisoMensalidade(m, c.titulo);
   $("#courseHead").innerHTML = (avM ? `<div style="margin-top:22px">${avM}</div>` : "") + `<div class="panel" style="margin:24px 0 0;display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center" id="chBox">
-    <div>${c.capa ? `<img src="${c.capa}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid var(--gold);margin-bottom:10px">` : ""}${/bacharel/i.test(c.titulo || "") ? '<p class="cg-livre" style="margin:0 0 8px">Bacharel em Teologia — Curso Livre de Teologia. Não equivale a graduação reconhecida pelo MEC.</p>' : ""}<p style="margin:0">${esc(c.desc || "")}</p>
+    <div>${/bacharel/i.test(c.titulo || "") ? '<p class="cg-livre" style="margin:0 0 8px">Bacharel em Teologia — Curso Livre de Teologia. Não equivale a graduação reconhecida pelo MEC.</p>' : ""}<p style="margin:0">${esc(c.desc || "")}</p>
     ${hasAccess(cid) ? "" : `<div class="res" style="margin-top:12px"><a class="btn btn-gold btn-sm" href="#${S.user ? "matricula" : "cadastro"}">${S.user ? "Fazer a matrícula" : "Inscrever-se"}</a><a class="btn btn-line btn-sm" href="#matricula">Como funciona a matrícula</a></div>`}</div>
     <div>${statsHTML(cid)}</div></div>${acoesCurso(cid)}${S.user && cursoConcluido(cid) ? certBar(c) : ""}`;
+  try { if (!S.disc) { $("#courseHead").insertAdjacentHTML("afterbegin", etuCursoHero(cid)); etuLigaCursoHero(cid); } } catch (e) {}
   ligaAcoesCurso(cid);
   if (S.user && hasAccess(cid)) courseTop(cid);
   else $("#courseTop").innerHTML = "";
@@ -5994,7 +5997,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 113 · 10/12/2026";
+  var VERSAO = "Versão 114 · 10/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10909,7 +10912,7 @@ function etuVinheta(nome, sub) {
   } catch (e) {}
 }
 document.addEventListener("click", (ev) => {
-  const b = ev.target.closest && ev.target.closest("[data-sala],[data-disc],[data-aula],[data-etuvid]");
+  const b = ev.target.closest && ev.target.closest("[data-sala],[data-disc],[data-aula]");
   if (!b || b.closest(".sk-row")) return;
   let nome = "", sub = "";
   if (b.dataset.sala) { const x = ETU_SALAS.find((y) => y.id === b.dataset.sala); nome = x ? x.nome : ""; sub = "Abrindo a sala"; }
@@ -11871,8 +11874,8 @@ function etuLigaDiscPagina(cid) {
 
 /* ===== Página do vídeo (estilo sala de aula): vídeo em cima, apostila, áudio, lista e anotações ===== */
 (function () {
-  const css = "#etuPl{position:fixed;inset:0;z-index:150;background:#0B1430;color:#F3EBD6;overflow-y:auto;-webkit-overflow-scrolling:touch}#etuPl .pl-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#0F1B3D;border-bottom:1px solid #C9A24A;padding:10px 12px}#etuPl .pl-top button{flex:none;width:42px;height:42px;border-radius:10px;border:1px solid #C9A24A;background:none;color:#E2C47A;font-size:22px;cursor:pointer}#etuPl .pl-top b{flex:1;min-width:0;font-family:Cinzel,serif;font-size:16px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}#etuPl .pl-vid{background:#000;position:relative}#etuPl .pl-vid video,#etuPl .pl-vid iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}#etuPl .pl-in{max-width:860px;margin:0 auto;padding:14px 14px 90px}#etuPl .pl-k{font-family:Cinzel,serif;letter-spacing:.16em;font-size:11px;color:#C9A24A}#etuPl h2{font-family:EB Garamond,Georgia,serif;color:#fff;font-size:24px;margin:2px 0 12px;line-height:1.2}#etuPl .pl-bt{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin:0 0 16px}#etuPl .pl-bt button,#etuPl .pl-bt a{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:12px;border:1px solid rgba(201,162,74,.6);background:#14203B;color:#F2D27A;font-family:Cinzel,serif;font-weight:700;letter-spacing:.06em;font-size:14px;text-decoration:none;cursor:pointer;padding:0 14px}#etuPl .pl-bt .off{opacity:.38;cursor:default}#etuPl .pl-aud{margin:-6px 0 16px}#etuPl .pl-aud audio{width:100%}#etuPl .pl-h{font-family:Cinzel,serif;letter-spacing:.12em;font-size:14px;color:#E2C47A;margin:8px 0 8px}#etuPl textarea{width:100%;min-height:150px;border-radius:12px;border:1px solid rgba(201,162,74,.55);background:#0F1B3D;color:#F3EBD6;font:16px/1.5 Georgia,serif;padding:12px;box-sizing:border-box}#etuPl .pl-sv{width:100%;margin-top:10px;height:50px;border:0;border-radius:12px;background:linear-gradient(180deg,#E2C47A,#C9A24A);color:#0F1B3D;font-family:Cinzel,serif;font-weight:700;font-size:16px;letter-spacing:.06em;cursor:pointer}#etuPl .pl-ok{font-size:14px;color:#9FE0B0;margin-top:6px;min-height:18px}#etuPl .pl-nx{display:none;background:#14203B;border:1px solid #C9A24A;border-radius:14px;padding:12px;margin:0 0 16px}#etuPl .pl-nx.on{display:block}#etuPl .pl-nx small{font-family:Cinzel,serif;letter-spacing:.12em;color:#C9A24A;font-size:11px}#etuPl .pl-nx b{display:block;font-family:EB Garamond,Georgia,serif;font-size:19px;color:#fff;margin:2px 0 10px}#etuPl .pl-nx div{display:flex;gap:8px}#etuPl .pl-nx button{flex:1;height:46px;border-radius:10px;font-family:Cinzel,serif;font-weight:700;letter-spacing:.04em;cursor:pointer}#etuPl .pl-nx .p{background:#F3EBD6;color:#0F1B3D;border:0}#etuPl .pl-nx .s{background:none;color:#E2C47A;border:1px solid #C9A24A}#etuPlL{position:fixed;inset:0;z-index:160;background:#0B1430;overflow-y:auto;padding:0 0 40px}#etuPlL .ll-h{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;background:#0F1B3D;border-bottom:1px solid #C9A24A;padding:14px 16px}#etuPlL .ll-h b{font-family:Cinzel,serif;color:#fff;font-size:18px;letter-spacing:.06em}#etuPlL .ll-h button{width:44px;height:44px;border-radius:10px;border:1px solid #C9A24A;background:none;color:#E2C47A;font-size:22px;cursor:pointer}#etuPlL .ll-g{font-family:Cinzel,serif;letter-spacing:.12em;font-size:13px;color:#C9A24A;margin:16px 16px 8px;display:flex;justify-content:space-between}#etuPlL .ll-i{display:flex;gap:12px;align-items:center;width:calc(100% - 32px);margin:0 16px 10px;background:none;border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;padding:0}#etuPlL .ll-th{flex:none;width:136px;aspect-ratio:16/9;border-radius:8px;background:radial-gradient(circle at 30% 40%,rgba(226,196,122,.25),transparent 55%),linear-gradient(135deg,#0F1B3D,#1B2A55);border-bottom:3px solid #C9A24A;display:flex;align-items:center;justify-content:center;position:relative}#etuPlL .ll-th img{width:40px;height:40px}#etuPlL .ll-th span{position:absolute;top:0;right:0;background:#C9A24A;color:#0F1B3D;font-size:12px;font-weight:700;padding:1px 7px;border-bottom-left-radius:6px}#etuPlL .ll-i b{display:block;font-family:EB Garamond,Georgia,serif;font-size:19px;color:#fff;line-height:1.2}#etuPlL .ll-i em{font-style:normal;font-size:14px;color:#9FE0B0}#etuPlL .ll-i.on b{color:#F2D27A}#etuPlL .ll-i.on em{color:#F2D27A}";
-  const st = document.createElement("style"); st.textContent = css + "html.etu-pl-on body>*:not(#etuPl):not(#etuPlL):not(.leitor):not(.modal):not(script):not(style){visibility:hidden!important}"; document.head.appendChild(st);
+  const css = "#etuPl{position:fixed;inset:0;z-index:150;background:#0B1430;color:#F3EBD6;overflow-y:auto;-webkit-overflow-scrolling:touch}#etuPl .pl-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#0F1B3D;border-bottom:1px solid #C9A24A;padding:10px 12px}#etuPl .pl-top button{flex:none;width:42px;height:42px;border-radius:10px;border:1px solid #C9A24A;background:none;color:#E2C47A;font-size:22px;cursor:pointer}#etuPl .pl-top b{flex:1;min-width:0;font-family:Cinzel,serif;font-size:16px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}#etuPl .pl-vid{background:#000;position:relative}#etuPl .pl-vid video,#etuPl .pl-vid iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}#etuPl .pl-in{max-width:860px;margin:0 auto;padding:14px 14px 90px}#etuPl .pl-k{font-family:Cinzel,serif;letter-spacing:.16em;font-size:11px;color:#C9A24A}#etuPl h2{font-family:EB Garamond,Georgia,serif;color:#fff;font-size:24px;margin:2px 0 12px;line-height:1.2}#etuPl .pl-bt{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin:0 0 16px}#etuPl .pl-bt button,#etuPl .pl-bt a{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:12px;border:1px solid rgba(201,162,74,.6);background:#14203B;color:#F2D27A;font-family:Cinzel,serif;font-weight:700;letter-spacing:.06em;font-size:14px;text-decoration:none;cursor:pointer;padding:0 14px}#etuPl .pl-bt .off{opacity:.38;cursor:default}#etuPl .pl-aud{margin:-6px 0 16px}#etuPl .pl-aud audio{width:100%}#etuPl .pl-h{font-family:Cinzel,serif;letter-spacing:.12em;font-size:14px;color:#E2C47A;margin:8px 0 8px}#etuPl textarea{width:100%;min-height:150px;border-radius:12px;border:1px solid rgba(201,162,74,.55);background:#0F1B3D;color:#F3EBD6;font:16px/1.5 Georgia,serif;padding:12px;box-sizing:border-box}#etuPl .pl-sv{width:100%;margin-top:10px;height:50px;border:0;border-radius:12px;background:linear-gradient(180deg,#E2C47A,#C9A24A);color:#0F1B3D;font-family:Cinzel,serif;font-weight:700;font-size:16px;letter-spacing:.06em;cursor:pointer}#etuPl .pl-ok{font-size:14px;color:#9FE0B0;margin-top:6px;min-height:18px}#etuPl .pl-nx{display:none;background:#14203B;border:1px solid #C9A24A;border-radius:14px;padding:12px;margin:0 0 16px}#etuPl .pl-nx.on{display:block}#etuPl .pl-nx small{font-family:Cinzel,serif;letter-spacing:.12em;color:#C9A24A;font-size:11px}#etuPl .pl-nx b{display:block;font-family:EB Garamond,Georgia,serif;font-size:19px;color:#fff;margin:2px 0 10px}#etuPl .pl-nx div{display:flex;gap:8px}#etuPl .pl-nx button{flex:1;height:46px;border-radius:10px;font-family:Cinzel,serif;font-weight:700;letter-spacing:.04em;cursor:pointer}#etuPl .pl-nx .p{background:#F3EBD6;color:#0F1B3D;border:0}#etuPl .pl-nx .s{background:none;color:#E2C47A;border:1px solid #C9A24A}#etuPl .pl-ct{display:flex;justify-content:center;gap:6px;background:#0F1B3D;padding:8px;border-bottom:1px solid rgba(201,162,74,.4)}#etuPl .pl-ct button{flex:1;max-width:110px;height:40px;border-radius:10px;border:1px solid rgba(201,162,74,.55);background:#14203B;color:#F2D27A;font-weight:700;font-size:14px;cursor:pointer}#etuPl .pl-tabs{display:grid;grid-template-columns:1fr 1fr;margin:12px 14px 0;border:1px solid rgba(201,162,74,.6);border-radius:12px;overflow:hidden;max-width:832px}#etuPl .pl-tabs button{height:46px;border:0;background:#14203B;color:#E8DFC8;font-family:Cinzel,serif;font-weight:700;font-size:15px;letter-spacing:.06em;cursor:pointer}#etuPl .pl-tabs button.on{background:#F3EBD6;color:#7A1F2B}#etuPl .pl-com{display:none;max-width:860px;margin:0 auto;padding:12px 14px 100px}#etuPl .pc-l{min-height:260px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0}#etuPl .pc-g{align-self:flex-start;max-width:85%;background:#14203B;border:1px solid rgba(201,162,74,.35);border-radius:12px 12px 12px 4px;padding:7px 10px}#etuPl .pc-g.eu{align-self:flex-end;background:#2A3B66;border-radius:12px 12px 4px 12px}#etuPl .pc-g small{display:block;color:#E2C47A;font-size:12.5px;font-weight:700}#etuPl .pc-g span{font-size:15.5px;line-height:1.4;white-space:pre-wrap}#etuPl .pc-vz{text-align:center;padding:30px 10px;color:#D9D0B8}#etuPl .pc-vz b{display:block;font-size:18px;color:#fff;margin:4px 0}#etuPl .pc-f{display:flex;gap:8px;align-items:flex-end;margin-top:10px}#etuPl .pc-f textarea{min-height:48px;flex:1}#etuPl .pc-f button{flex:none;width:50px;height:50px;border-radius:12px;border:0;background:linear-gradient(180deg,#E2C47A,#C9A24A);color:#0F1B3D;font-size:20px;cursor:pointer}#etuPl .pc-m{font-size:14px;color:#E2C47A;margin-top:6px;min-height:16px}#etuPl .pl-fab{position:fixed;right:16px;bottom:22px;width:62px;height:62px;border-radius:50%;border:2px solid #E2C47A;background:linear-gradient(180deg,#C9A24A,#9A7A2E);color:#0F1B3D;font-size:28px;box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer;z-index:3}#etuPlC{position:fixed;inset:0;z-index:170;background:rgba(5,10,25,.55);display:flex;align-items:flex-end}#etuPlC .cc-s{width:100%;max-height:82vh;overflow-y:auto;background:#0F1B3D;border-top:2px solid #C9A24A;border-radius:18px 18px 0 0;padding:0 0 24px;color:#F3EBD6}#etuPlC .cc-b{width:46px;height:5px;border-radius:3px;background:rgba(226,196,122,.6);margin:10px auto 4px}#etuPlC .cc-h{display:flex;justify-content:center;position:relative;padding:8px 16px 12px;border-bottom:1px solid rgba(201,162,74,.4)}#etuPlC .cc-h b{font-family:Cinzel,serif;font-size:18px;letter-spacing:.08em;color:#fff}#etuPlC .cc-h button{position:absolute;right:12px;top:2px;width:40px;height:40px;border-radius:10px;border:1px solid #C9A24A;background:none;color:#E2C47A;font-size:20px;cursor:pointer}#etuPlC .cc-i{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid rgba(201,162,74,.15);padding:12px 16px;text-align:left;color:inherit;font:inherit;cursor:pointer}#etuPlC .cc-av{flex:none;width:46px;height:46px;border-radius:50%;background:#14203B;border:1px solid #C9A24A;display:flex;align-items:center;justify-content:center;font-size:20px;color:#E2C47A}#etuPlC .cc-i b{display:block;font-size:15.5px;letter-spacing:.03em;color:#fff}#etuPlC .cc-i em{font-style:normal;font-size:13.5px;color:#C9B98F}#etuPlL{position:fixed;inset:0;z-index:160;background:#0B1430;overflow-y:auto;padding:0 0 40px}#etuPlL .ll-h{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;background:#0F1B3D;border-bottom:1px solid #C9A24A;padding:14px 16px}#etuPlL .ll-h b{font-family:Cinzel,serif;color:#fff;font-size:18px;letter-spacing:.06em}#etuPlL .ll-h button{width:44px;height:44px;border-radius:10px;border:1px solid #C9A24A;background:none;color:#E2C47A;font-size:22px;cursor:pointer}#etuPlL .ll-g{font-family:Cinzel,serif;letter-spacing:.12em;font-size:13px;color:#C9A24A;margin:16px 16px 8px;display:flex;justify-content:space-between}#etuPlL .ll-i{display:flex;gap:12px;align-items:center;width:calc(100% - 32px);margin:0 16px 10px;background:none;border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;padding:0}#etuPlL .ll-th{flex:none;width:136px;aspect-ratio:16/9;border-radius:8px;background:radial-gradient(circle at 30% 40%,rgba(226,196,122,.25),transparent 55%),linear-gradient(135deg,#0F1B3D,#1B2A55);border-bottom:3px solid #C9A24A;display:flex;align-items:center;justify-content:center;position:relative}#etuPlL .ll-th img{width:40px;height:40px}#etuPlL .ll-th span{position:absolute;top:0;right:0;background:#C9A24A;color:#0F1B3D;font-size:12px;font-weight:700;padding:1px 7px;border-bottom-left-radius:6px}#etuPlL .ll-i b{display:block;font-family:EB Garamond,Georgia,serif;font-size:19px;color:#fff;line-height:1.2}#etuPlL .ll-i em{font-style:normal;font-size:14px;color:#9FE0B0}#etuPlL .ll-i.on b{color:#F2D27A}#etuPlL .ll-i.on em{color:#F2D27A}";
+  const st = document.createElement("style"); st.textContent = css + "html.etu-pl-on body>*:not(#etuPl):not(#etuPlL):not(#etuPlC):not(.leitor):not(.modal):not(script):not(style){visibility:hidden!important}"; document.head.appendChild(st);
   const yid = (u) => { const m = String(u).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ""; };
   const fonte = (u) => { const id = yid(u); if (id) return "https://www.youtube.com/embed/" + id + "?rel=0&modestbranding=1&autoplay=1&playsinline=1";
     const vm = String(u).match(/vimeo\.com\/(\d+)/); if (vm) return "https://player.vimeo.com/video/" + vm[1] + "?autoplay=1";
@@ -11897,26 +11900,84 @@ function etuLigaDiscPagina(cid) {
     const prox = LISTA[IDX + 1];
     let p = document.getElementById("etuPl");
     if (!p) { p = document.createElement("div"); p.id = "etuPl"; document.body.appendChild(p); }
-    p.innerHTML = `<div class="pl-top"><button type="button" data-pl="sair" aria-label="Voltar">‹</button><b>${esc(it.t)}</b></div>
+    const salaChat = "v-" + (e ? e.id : k.replace(/[^\w]/g, "").slice(-24));
+    p.innerHTML = `<div class="pl-top"><button type="button" data-pl="sair" aria-label="Voltar">‹</button><b>${esc(it.t)}</b>${!src ? '<button type="button" data-pl="cast" title="Transmitir para a TV" aria-label="Transmitir para a TV" style="font-size:18px">📺</button>' : ""}</div>
       <div class="pl-vid">${src ? `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<video src="${esc(it.u)}" controls autoplay playsinline controlslist="nodownload"></video>`}</div>
-      <div class="pl-in"><div class="pl-k">${LISTA.length > 1 ? "VÍDEO " + (IDX + 1) + " DE " + LISTA.length : "VÍDEO"}</div><h2>${esc(it.t)}</h2>
+      ${!src ? `<div class="pl-ct"><button type="button" data-pl="m10">⟲ 10s</button><button type="button" data-pl="pp">❚❚</button><button type="button" data-pl="p10">10s ⟳</button><button type="button" data-pl="vel">⚙ 1x</button><button type="button" data-pl="tela">⛶</button></div>` : ""}
+      <div class="pl-tabs"><button type="button" class="on" data-pl="tabA">Aula</button><button type="button" data-pl="tabC">Comunidade</button></div>
+      <div class="pl-com" id="plCom"></div>
+      <div class="pl-in" id="plAula"><div class="pl-k">${LISTA.length > 1 ? "VÍDEO " + (IDX + 1) + " DE " + LISTA.length : "VÍDEO"}</div><h2>${esc(it.t)}</h2>
       <div class="pl-nx${src ? "" : ""}" id="plNx">${prox ? `<small>PRÓXIMO VÍDEO</small><b>${esc(prox.t)}</b><div><button type="button" class="s" data-pl="lista">☰ Ver a lista</button><button type="button" class="p" data-pl="prox">▶ Próximo</button></div>` : `<small>VOCÊ CHEGOU AO FIM DESTA LISTA</small><b>Bons estudos!</b><div><button type="button" class="s" data-pl="sair">‹ Voltar</button><button type="button" class="p" data-pl="rever">↻ Assistir de novo</button></div>`}</div>
       <div class="pl-bt">${pdf ? `<button type="button" data-pl="apostila">📖 APOSTILA</button>` : `<button type="button" class="off" disabled>📖 APOSTILA</button>`}${aud ? `<button type="button" data-pl="audio">🎧 ÁUDIO</button>` : `<button type="button" class="off" disabled>🎧 ÁUDIO</button>`}<button type="button" data-pl="lista" aria-label="Lista de vídeos" title="Lista de vídeos">☰▸</button></div>
       <div class="pl-aud" id="plAud"></div>
       <div class="pl-h">ANOTAÇÕES</div><textarea id="plNota" placeholder="Escreva aqui a sua anotação sobre este vídeo">${esc(lido(k))}</textarea>
-      <button type="button" class="pl-sv" data-pl="salvar">Salvar anotação</button><div class="pl-ok" id="plOk"></div></div>`;
+      <button type="button" class="pl-sv" data-pl="salvar">Salvar anotação</button><div class="pl-ok" id="plOk"></div></div>
+      <button type="button" class="pl-fab" data-pl="chat" aria-label="Chat">💬</button>`;
+    p._sala = salaChat;
     p.scrollTop = 0;
     const v = p.querySelector("video");
+    if (v) { const sync = () => { const b2 = p.querySelector('[data-pl="pp"]'); if (b2) b2.textContent = v.paused ? "▶" : "❚❚"; }; v.addEventListener("play", sync); v.addEventListener("pause", sync); }
     if (v) v.addEventListener("ended", () => { try { localStorage.setItem("etu_visto_" + k, "1"); } catch (er) {} const n = document.getElementById("plNx"); if (n) { n.classList.add("on"); n.scrollIntoView({ behavior: "smooth", block: "center" }); } });
     else { const n = document.getElementById("plNx"); if (n && prox) n.classList.add("on"); }
     p.onclick = (ev) => { const b = ev.target.closest("[data-pl]"); if (!b) return; const a = b.dataset.pl;
-      if (a === "sair") fecha();
+      const vv = p.querySelector("video");
+      if (a === "m10" && vv) vv.currentTime = Math.max(0, vv.currentTime - 10);
+      else if (a === "p10" && vv) vv.currentTime = Math.min(vv.duration || 1e9, vv.currentTime + 10);
+      else if (a === "pp" && vv) { if (vv.paused) vv.play(); else vv.pause(); }
+      else if (a === "vel" && vv) { const vs = [1, 1.25, 1.5, 2, 0.75], n = vs[(vs.indexOf(vv.playbackRate) + 1) % vs.length]; vv.playbackRate = n; b.textContent = "⚙ " + String(n).replace(".", ",") + "x"; }
+      else if (a === "tela" && vv) { try { (vv.requestFullscreen || vv.webkitEnterFullscreen || vv.webkitRequestFullscreen).call(vv); } catch (er) {} }
+      else if (a === "cast" && vv) { try { if (vv.remote && vv.remote.prompt) vv.remote.prompt().catch(() => alertaPl("Nenhuma TV encontrada na mesma rede Wi-Fi.")); else alertaPl("Este aparelho não permite transmitir daqui. No Chrome, use os três pontinhos → Transmitir."); } catch (er) { alertaPl("Não foi possível transmitir agora."); } }
+      else if (a === "tabA" || a === "tabC") aba(a === "tabC");
+      else if (a === "chat") painelChat();
+      else if (a === "enviar") enviaChat();
+      else if (a === "sair") fecha();
       else if (a === "prox") { IDX++; render(); }
       else if (a === "rever") render();
       else if (a === "lista") lista();
       else if (a === "audio") { const d = document.getElementById("plAud"); d.innerHTML = d.innerHTML ? "" : `<audio src="${esc(aud)}" controls autoplay></audio><a class="btn btn-line btn-sm" style="margin-top:6px" href="${esc(aud)}" download target="_blank" rel="noopener">⬇ Baixar o áudio</a>`; }
       else if (a === "apostila") { try { if (CONFIG.BIB_DOWNLOAD) abrirLeitor(pdf, it.t); else etuLeitorProtegido(pdf, it.t); } catch (er) { window.open(pdf, "_blank"); } }
       else if (a === "salvar") { try { localStorage.setItem("etu_nota_" + k, document.getElementById("plNota").value); document.getElementById("plOk").textContent = "✓ Anotação salva neste aparelho."; } catch (er) { document.getElementById("plOk").textContent = "Não foi possível salvar neste aparelho."; } }
+    };
+  }
+  function alertaPl(t) { const o = document.getElementById("plOk"); if (o) o.textContent = t; else alert(t); }
+  let parar = null, timer = null;
+  function aba(com) {
+    const p = document.getElementById("etuPl"); if (!p) return;
+    p.querySelectorAll(".pl-tabs button").forEach((x, i) => x.classList.toggle("on", (i === 1) === com));
+    document.getElementById("plAula").style.display = com ? "none" : "";
+    const c = document.getElementById("plCom"); c.style.display = com ? "block" : "none";
+    if (com) carregaChat(); else { parar && parar(); parar = null; clearInterval(timer); }
+  }
+  async function carregaChat() {
+    const p = document.getElementById("etuPl"), c = document.getElementById("plCom"); if (!p || !c) return;
+    if (!S.user) { c.innerHTML = `<div class="pc-vz"><b>💬 Converse com a turma</b><p>Entre na sua conta para conversar com os alunos sobre este vídeo.</p><a class="btn btn-gold btn-sm" href="#entrar" data-plsai="1">Entrar</a></div>`; c.querySelector("[data-plsai]").onclick = () => fecha(); return; }
+    if (!c.dataset.ok) { c.innerHTML = `<div class="pc-l" id="pcL"><p class="pc-vz">Carregando…</p></div><div class="pc-f"><textarea id="pcT" rows="1" placeholder="Escreva aqui sua mensagem…"></textarea><button type="button" data-pl="enviar" aria-label="Enviar">➤</button></div><div class="pc-m" id="pcM"></div>`; c.dataset.ok = 1; }
+    let L = [];
+    try { L = await API.mensagens(p._sala); } catch (er) { try { p._sala = "geral"; L = await API.mensagens("geral"); document.getElementById("pcM").textContent = "Mostrando a conversa geral da escola."; } catch (e2) {} }
+    const el = document.getElementById("pcL"); if (!el) return;
+    el.innerHTML = L.length ? L.slice().reverse().map((m) => { const eu = S.user && m.user_id === S.user.id; return `<div class="pc-g${eu ? " eu" : ""}">${eu ? "" : `<small>${esc(m.nome || "Aluno")}${m.is_direcao ? " · ✓ DIREÇÃO" : ""}</small>`}<span>${esc(m.texto)}</span></div>`; }).join("") : `<div class="pc-vz"><b>💬</b><b>Nenhuma mensagem ainda.</b><p>Diga alguma coisa e inicie a conversa.</p></div>`;
+    el.scrollTop = el.scrollHeight;
+    if (!parar) { try { parar = API.ouvirMensagens(p._sala, carregaChat); } catch (er) {} clearInterval(timer); timer = setInterval(() => { if (document.getElementById("plCom") && document.getElementById("plCom").style.display === "block") carregaChat(); }, 15000); }
+  }
+  async function enviaChat() {
+    const p = document.getElementById("etuPl"), t = document.getElementById("pcT"), m = document.getElementById("pcM"); if (!p || !t) return;
+    const x = t.value.trim(); if (!x) return;
+    if (/\b(senha|cpf|cart[aã]o de cr[eé]dito)\b/i.test(x) && !(S.profile && S.profile.is_admin)) { m.textContent = "Por segurança, não envie senhas, CPF ou dados de cartão."; return; }
+    try { await API.enviarMensagem(p._sala, x); t.value = ""; m.textContent = ""; carregaChat(); }
+    catch (er) { if (p._sala !== "geral") { p._sala = "geral"; try { await API.enviarMensagem("geral", x); t.value = ""; m.textContent = "Mensagem enviada na conversa geral da escola."; carregaChat(); return; } catch (e2) {} } m.textContent = (er && er.message) || "Não foi possível enviar agora."; }
+  }
+  function painelChat() {
+    let d = document.getElementById("etuPlC");
+    if (!d) { d = document.createElement("div"); d.id = "etuPlC"; document.body.appendChild(d); }
+    const salas = (typeof SALAS !== "undefined" ? SALAS : [["geral", "Geral"]]);
+    d.innerHTML = `<div class="cc-s"><div class="cc-b"></div><div class="cc-h"><b>Chat</b><button type="button" data-cc="x" aria-label="Fechar">✕</button></div>
+      <button type="button" class="cc-i" data-cc="atend"><span class="cc-av">🎓</span><span><b>ATENDIMENTO AO ALUNO</b><em>Fale com a Direção da escola</em></span></button>
+      <button type="button" class="cc-i" data-cc="video"><span class="cc-av">▶</span><span><b>${esc((LISTA[IDX] || {}).t || "Este vídeo")}</b><em>Conversa sobre este vídeo</em></span></button>
+      ${salas.map(([id, nm]) => `<button type="button" class="cc-i" data-cc="sala:${id}"><span class="cc-av">👥</span><span><b>${esc(nm.toUpperCase())}</b><em>Comunidade da escola</em></span></button>`).join("")}</div>`;
+    d.onclick = (ev) => { const b = ev.target.closest("[data-cc]"); if (ev.target === d) { d.remove(); return; } if (!b) return; const a = b.dataset.cc; d.remove();
+      if (a === "video") aba(true);
+      else if (a === "atend") { fecha(); setTimeout(() => { location.hash = "contato"; }, 60); }
+      else if (a.startsWith("sala:")) { try { COM.sala = a.slice(5); localStorage.setItem("etu_sala", COM.sala); } catch (er) {} fecha(); setTimeout(() => { location.hash = "comunidade"; }, 60); }
     };
   }
   function lista() {
@@ -11929,6 +11990,8 @@ function etuLigaDiscPagina(cid) {
   function fecha(viaHist) {
     const p = document.getElementById("etuPl"); if (p) p.remove();
     const l = document.getElementById("etuPlL"); if (l) l.remove();
+    const cc = document.getElementById("etuPlC"); if (cc) cc.remove();
+    try { parar && parar(); } catch (er) {} parar = null; clearInterval(timer);
     document.documentElement.style.overflow = ""; document.documentElement.classList.remove("etu-pl-on");
     if (aberto && !viaHist) { aberto = false; try { history.back(); } catch (e) {} } else aberto = false;
   }
@@ -11939,4 +12002,34 @@ function etuLigaDiscPagina(cid) {
     if (!aberto) { aberto = true; try { history.pushState(Object.assign({}, history.state || {}, { etuPl: 1 }), "", location.href); } catch (e) {} }
   };
   addEventListener("popstate", () => { if (aberto && !(history.state && history.state.etuPl)) { const l = document.getElementById("etuPlL"); fecha(true); } });
+})();
+
+
+/* ===== Cabeçalho do curso: capa, continuar, compartilhar, favorito e números ===== */
+function etuCursoHero(cid) {
+  const c = curso(cid) || {}, t = totais(cid), l = lessonsOf(cid), feitas = l.filter((a) => S.prog.includes(a.id)).length;
+  let fav = false; try { fav = (JSON.parse(localStorage.getItem("etu_fav") || "[]")).includes(cid); } catch (e) {}
+  const prox = l.find((a) => !S.prog.includes(a.id));
+  const rot = !l.length ? "Conhecer o curso" : feitas === 0 ? "Começar a assistir" : prox ? "Continue assistindo" : "Rever o curso";
+  const capa = c.capa ? `<img src="${c.capa}" alt="">` : `<div class="ch-cp"><img src="${BRASAO}" alt=""><small>${esc((c.tipo === "extra" ? "ESPECIALIZAÇÃO" : "CURSO LIVRE DE TEOLOGIA"))}</small><b>${esc(c.titulo || "")}</b></div>`;
+  return `<div class="ch-hero"><div class="ch-capa">${capa}</div>
+    <div class="ch-acts"><button type="button" class="ch-ic" data-ch="share" aria-label="Compartilhar">⤴</button><button type="button" class="ch-go" data-ch="go">▶ ${rot}</button><button type="button" class="ch-ic${fav ? " on" : ""}" data-ch="fav" aria-label="Favorito">${fav ? "♥" : "♡"}</button></div>
+    <div class="ch-num"><span>⏱ ${t.horas ? fmtH(t.horas) : "carga a definir"}</span><span>🎬 ${t.aulas} ${t.aulas === 1 ? "aula" : "aulas"}</span>${S.user ? `<span>✓ ${feitas} ${feitas === 1 ? "concluída" : "concluídas"}</span>` : ""}</div></div>`;
+}
+function etuLigaCursoHero(cid) {
+  const h = document.querySelector(".ch-hero"); if (!h) return;
+  h.onclick = async (ev) => { const b = ev.target.closest("[data-ch]"); if (!b) return; const a = b.dataset.ch;
+    if (a === "share") { const u = location.origin + location.pathname + "#curso-" + cid, t = (curso(cid) || {}).titulo || "Escola Teológica União";
+      try { if (navigator.share) await navigator.share({ title: t, text: t + " — Escola Teológica União", url: u }); else { await navigator.clipboard.writeText(u); b.textContent = "✓"; } } catch (e) {} }
+    else if (a === "fav") { let f = []; try { f = JSON.parse(localStorage.getItem("etu_fav") || "[]"); } catch (e) {} const on = !f.includes(cid); f = on ? f.concat(cid) : f.filter((x) => x !== cid); try { localStorage.setItem("etu_fav", JSON.stringify(f)); } catch (e) {} b.classList.toggle("on", on); b.textContent = on ? "♥" : "♡"; }
+    else if (a === "go") { const l = lessonsOf(cid), p = l.find((x) => !S.prog.includes(x.id)) || l[0];
+      if (!p) { const g = document.getElementById("grade"); g && g.scrollIntoView({ behavior: "smooth" }); return; }
+      const d = discsOf(cid).find((x) => x.aulas.some((y) => y.id === p.id));
+      S.disc = d ? d.n + "|" + d.nome : null; S.aula = p.id; openCurso(cid); const cp = document.getElementById("coursePlayer"); cp && cp.scrollIntoView({ behavior: "smooth" }); }
+  };
+}
+(function () {
+  const st = document.createElement("style");
+  st.textContent = ".ch-hero{margin:18px 0 4px;background:radial-gradient(120% 90% at 50% 0%,#1B2A55,#0B1430 70%);border:1px solid #C9A24A;border-radius:16px;padding:16px 14px 14px;text-align:center;color:#F3EBD6}.ch-capa{display:flex;justify-content:center}.ch-capa img{max-width:240px;width:62%;border-radius:10px;border:1px solid #C9A24A;box-shadow:0 10px 26px rgba(0,0,0,.45)}.ch-cp{width:62%;max-width:240px;aspect-ratio:3/4;border-radius:10px;border:1px solid #C9A24A;background:radial-gradient(circle at 50% 30%,rgba(226,196,122,.25),transparent 60%),linear-gradient(170deg,#14203B,#0B1430);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;box-shadow:0 10px 26px rgba(0,0,0,.45)}.ch-cp img{width:70px;height:70px;border:0;box-shadow:none}.ch-cp small{font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.18em;color:#E2C47A;margin-top:10px}.ch-cp b{font-family:EB Garamond,Georgia,serif;font-size:22px;line-height:1.15;color:#fff;margin-top:6px}.ch-acts{display:flex;gap:10px;justify-content:center;align-items:center;margin:16px 0 10px}.ch-ic{flex:none;width:50px;height:50px;border-radius:12px;border:1px solid rgba(201,162,74,.6);background:#14203B;color:#F2D27A;font-size:22px;cursor:pointer}.ch-ic.on{color:#E0566A}.ch-go{flex:1;max-width:320px;height:52px;border:0;border-radius:12px;background:linear-gradient(180deg,#E2C47A,#C9A24A);color:#0F1B3D;font-family:Cinzel,serif;font-weight:700;font-size:16px;letter-spacing:.04em;cursor:pointer}.ch-num{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;font-size:15px;color:#E8DFC8}";
+  document.head.appendChild(st);
 })();
