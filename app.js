@@ -5956,7 +5956,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 105 · 10/12/2026";
+  var VERSAO = "Versão 106 · 10/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10806,9 +10806,55 @@ function etuSalaCard(e, i) {
   const vidX = etuMidia(e, "video"), audX = etuMidia(e, "audio");
   const midias = !trv && (vidX || audX) ? `<div class="sm-mid">${vidX ? `<button type="button" class="btn btn-line btn-sm" data-etuvid="${esc(vidX)}" data-tit="${esc(e.titulo)}">▶ Assistir ao vídeo</button>` : ""}${audX ? `<button type="button" class="btn btn-line btn-sm" data-smaud>🎧 Ouvir o áudio</button><a class="btn btn-line btn-sm" href="${esc(/drive\.google\.com/.test(audX) ? driveDownload(audX) : audX)}" target="_blank" rel="noopener" download>⬇ Baixar o áudio</a><div class="sm-aud hidden">${/drive\.google\.com/.test(audX) ? `<iframe src="${esc(pdfEmbed(audX))}" title="Áudio" style="width:100%;height:90px;border:1px solid #E1D4B2;border-radius:8px"></iframe>` : `<audio controls preload="none" style="width:100%" src="${esc(audX)}"></audio>`}</div>` : ""}</div>` : "";
   const abrir = e.pdf_url && !trv ? (ehVid ? ` data-etuvid="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}"` : ` data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}"${prot}`) : "";
-  return `<div class="sm-item${apTr ? " sm-tranc" : ""}"><button type="button" class="sm-main"${abrir}><span class="sm-th"><img src="${BRASAO}" alt=""><b>${(i || 0) + 1}</b><span class="sm-ic">${apTr ? "🔒" : "📖"}</span></span><span class="sm-tx"><small>${apTr ? "🔒 TRANCADA" + (adm ? " · só a Direção abre" : "") : ehVid ? "VÍDEO" : "APOSTILA GRÁTIS" + (vidX ? " · VÍDEO" : "") + (audX ? " · ÁUDIO" : "")}</small><b>${esc(e.titulo)}</b>${desc ? `<span>${esc(desc)}</span>` : ""}<em>${trv ? "🔒 Conteúdo reservado no momento · em breve" : e.pdf_url ? (ehVid ? "▶ Assistir ao vídeo" : "📖 Abrir a apostila") : "Em preparação"}</em></span></button>${midias}${(e.pdf_url && CONFIG.BIB_DOWNLOAD && !trv) || adm ? `<div class="sm-acts">${e.pdf_url && CONFIG.BIB_DOWNLOAD && !trv ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}${adm ? `<button type="button" class="btn btn-line btn-sm" data-sm-ed="${esc(e.id)}">Editar</button>` : ""}${adm ? (() => { const ast = e.ativo === false ? "escondida" : apTr ? "trancada" : "aberta"; return `<span class="sk-row" style="margin:6px 0 0;flex-basis:100%;width:100%">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"], ["escondida", "🙈", "Escondida"]].map(([v, i, t]) => `<button type="button" class="sk-b${ast === v ? " on sk-" + (v === "escondida" ? "oculta" : v) : ""}" data-akey="${esc(e.id)}|${v}">${i} ${t}</button>`).join("")}</span>`; })() : ""}</div>` : ""}</div>`;
+  return `<div class="sm-item${apTr ? " sm-tranc" : ""}"><button type="button" class="sm-main"${abrir}><span class="sm-th"><img src="${BRASAO}" alt=""><b>${(i || 0) + 1}</b><span class="sm-ic">${apTr ? "🔒" : "📖"}</span></span><span class="sm-tx"><small>${apTr ? "🔒 TRANCADA" + (adm ? " · só a Direção abre" : "") : ehVid ? "VÍDEO" : "APOSTILA GRÁTIS" + (vidX ? " · VÍDEO" : "") + (audX ? " · ÁUDIO" : "")}</small><b>${esc(e.titulo)}</b>${desc ? `<span>${esc(desc)}</span>` : ""}<em>${trv ? "🔒 Conteúdo reservado no momento · em breve" : e.pdf_url ? (ehVid ? "▶ Assistir ao vídeo" : "📖 Abrir a apostila") : "Em preparação"}</em></span></button>${midias}${(e.pdf_url && CONFIG.BIB_DOWNLOAD && !trv) || adm ? `<div class="sm-acts">${e.pdf_url && CONFIG.BIB_DOWNLOAD && !trv ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}${adm ? `<button type="button" class="btn btn-line btn-sm" data-sm-ed="${esc(e.id)}">Editar</button>` : ""}${adm ? (() => { const ast = e.ativo === false ? "escondida" : apTr ? "trancada" : "aberta"; return `<span class="sk-row" style="margin:6px 0 0;flex-basis:100%;width:100%">${[["aberta", "📖", "Completa"], ["trancada", "✂", "Só a breve"], ["escondida", "🙈", "Escondida"]].map(([v, i, t]) => `<button type="button" class="sk-b${ast === v ? " on sk-" + (v === "escondida" ? "oculta" : v) : ""}" data-akey="${esc(e.id)}|${v}">${i} ${t}</button>`).join("")}</span>`; })() : ""}</div>` : ""}</div>`;
 }
 
+
+let ETU_AUD = null;
+function etuSom() {
+  try {
+    if (etuChv("cfg:vinheta-off")) return;
+    const C = ETU_AUD || (ETU_AUD = new (window.AudioContext || window.webkitAudioContext)());
+    if (C.state === "suspended") C.resume();
+    const t0 = C.currentTime + 0.03, M = C.createGain(); M.gain.value = 0.16; M.connect(C.destination);
+    const dl = C.createDelay(); dl.delayTime.value = 0.23; const fb = C.createGain(); fb.gain.value = 0.32; dl.connect(fb); fb.connect(dl); dl.connect(M);
+    const nota = (f, ini, dur, vol, tipo) => { const o = C.createOscillator(), g = C.createGain(); o.type = tipo || "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + ini); g.gain.linearRampToValueAtTime(vol, t0 + ini + 0.06); g.gain.exponentialRampToValueAtTime(0.0008, t0 + ini + dur); o.connect(g); g.connect(M); g.connect(dl); o.start(t0 + ini); o.stop(t0 + ini + dur + 0.05);
+      const o2 = C.createOscillator(), g2 = C.createGain(); o2.type = "sine"; o2.frequency.value = f * 2; g2.gain.setValueAtTime(0, t0 + ini); g2.gain.linearRampToValueAtTime(vol * 0.18, t0 + ini + 0.05); g2.gain.exponentialRampToValueAtTime(0.0008, t0 + ini + dur * 0.7); o2.connect(g2); g2.connect(M); o2.start(t0 + ini); o2.stop(t0 + ini + dur); };
+    [[293.66, 0], [369.99, 0.22], [440, 0.44], [587.33, 0.66]].forEach(([f, i]) => nota(f, i, 1.6, 0.5, "triangle"));
+    [146.83, 293.66, 369.99, 440, 587.33].forEach((f) => nota(f, 0.95, 2.4, f < 200 ? 0.45 : 0.32, "sine"));
+  } catch (e) {}
+}
+function etuVinheta(nome, sub) {
+  if (etuChv("cfg:vinheta-off")) return;
+  try {
+    etuSom();
+    const o = document.createElement("div"); o.className = "etu-vin";
+    o.innerHTML = `<div class="vin-c"><div class="vin-r"></div><img src="${BRASAO}" alt=""><span class="vin-k">ESCOLA TEOLÓGICA UNIÃO</span><b>${esc(nome || "")}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<i class="vin-l"></i></div>`;
+    document.body.appendChild(o);
+    o.onclick = () => o.remove();
+    setTimeout(() => o.classList.add("sai"), 1650); setTimeout(() => o.remove(), 2250);
+  } catch (e) {}
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest && ev.target.closest("[data-sala],[data-disc],[data-aula]");
+  if (!b || b.closest(".sk-row")) return;
+  let nome = "", sub = "";
+  if (b.dataset.sala) { const x = ETU_SALAS.find((y) => y.id === b.dataset.sala); nome = x ? x.nome : ""; sub = "Abrindo a sala"; }
+  else if (b.dataset.disc) { nome = b.dataset.disc.split("|").slice(2).join("|"); sub = "Abrindo a disciplina"; }
+  else { nome = (b.textContent || "").trim().slice(0, 70); sub = "Abrindo a aula"; }
+  etuVinheta(nome, sub);
+}, true);
+(function () {
+  try {
+    const st = document.createElement("style");
+    st.textContent = ".etu-vin{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 42%,#1d2d5c 0%,#0b1430 70%);display:flex;align-items:center;justify-content:center;animation:vinIn .35s ease both;cursor:pointer}.etu-vin.sai{animation:vinOut .55s ease both}.vin-c{position:relative;text-align:center;color:#F3EBD6;padding:20px;max-width:88vw}.vin-c img{width:112px;height:112px;position:relative;z-index:1;animation:vinBr 1.4s cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 6px 18px rgba(226,196,122,.35))}.vin-r{position:absolute;left:50%;top:76px;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:2px solid rgba(226,196,122,.85);animation:vinRing 1.6s ease-out both}.vin-k{display:block;margin-top:14px;font-family:Cinzel,serif;letter-spacing:.28em;font-size:12px;color:#E2C47A;animation:vinUp .8s .35s both}.vin-c b{display:block;font-family:Cinzel,serif;font-size:22px;line-height:1.25;margin-top:8px;color:#fff;animation:vinUp .8s .5s both}.vin-c small{display:block;margin-top:6px;font-style:italic;font-size:15px;color:#E8DFC8;animation:vinUp .8s .65s both}.vin-l{display:block;height:2px;margin:14px auto 0;background:linear-gradient(90deg,transparent,#C9A24A,transparent);animation:vinLn 1.2s .5s both}@keyframes vinIn{from{opacity:0}to{opacity:1}}@keyframes vinOut{to{opacity:0;transform:scale(1.04)}}@keyframes vinBr{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}@keyframes vinRing{0%{opacity:0;transform:scale(.5)}40%{opacity:1}100%{opacity:0;transform:scale(1.9)}}@keyframes vinUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes vinLn{from{width:0}to{width:220px}}@media(prefers-reduced-motion:reduce){.etu-vin,.etu-vin *{animation-duration:.01s!important}}"
+      + ".ck-topo{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#0F1B3D,#1B2A55);border:1px solid #C9A24A;border-radius:14px;padding:14px 16px;margin:8px 0 14px;color:#F3EBD6}.ck-topo img{width:58px;height:58px;flex:none}.ck-topo span{font-family:Cinzel,serif;letter-spacing:.18em;font-size:11px;color:#E2C47A}.ck-topo .ck-tit{color:#fff!important;margin:2px 0!important;font-family:Cinzel,serif}.ck-topo small{display:block;font-size:14px;color:#E8DFC8;line-height:1.4}"
+      + ".etu-ckfab{position:fixed;left:14px;bottom:86px;z-index:900;background:linear-gradient(135deg,#C9A24A,#E2C47A);color:#0F1B3D;border:2px solid #0F1B3D;border-radius:999px;padding:10px 14px;font-family:Cinzel,serif;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(15,27,61,.35);cursor:pointer}";
+    document.head.appendChild(st);
+    const fab = () => { try { let f = document.getElementById("etuCkFab"); const adm = etuAdm(); if (adm && !f) { f = document.createElement("button"); f.id = "etuCkFab"; f.type = "button"; f.className = "etu-ckfab"; f.innerHTML = "🔑 Chaves"; f.title = "Central de Chaves (só a Direção vê)"; f.onclick = () => etuCentralChaves(); document.body.appendChild(f); } else if (!adm && f) f.remove(); } catch (e) {} };
+    setInterval(fab, 1500);
+  } catch (e) {}
+})();
 const ETU_GRUPOS = [
   { k: "FORMAÇÃO AVANÇADA", t: "Aprofundamento para quem já caminha nos estudos", d: "Conteúdos das especializações e da defesa da fé: para estudar as últimas coisas com seriedade e responder com firmeza a quem pergunta.", v: ["Estai sempre preparados para responder com mansidão e temor a qualquer que vos pedir a razão da esperança que há em vós.", "1 Pedro 3.15"], ids: ["escatologia", "banca"] },
   { k: "AS LÍNGUAS DA BÍBLIA", t: "Cada palavra no seu lugar", d: "O português, o grego e o hebraico a serviço da verdade: ler devagar, entender a frase e descobrir a riqueza que a leitura apressada deixa passar.", v: ["E leram o livro, na Lei de Deus, e declarando e explicando o sentido, faziam que, lendo, se entendesse.", "Neemias 8.8"], ids: ["gramatica", "grego", "hebraico"] },
@@ -11134,7 +11180,7 @@ function etuChavesDesenha() {
         <button type="button" ${ir(["alunos"])}><span>👤</span><b>Alunos</b><small>${na} inscritos</small><em>Acesso, cursos, prévia, carteirinha</em></button>
       </div>
       <div class="ck-card mestra"><div class="ck-h"><b>🔐 Chave geral da plataforma</b></div><p class="ck-ajuda" style="margin:0 0 8px"><b>Trancar tudo</b>: todos os cursos ficam só em apresentação (ninguém abre as aulas, nem os matriculados) e todas as salas grátis ficam fechadas. <b>Abrir tudo</b>: volta tudo a funcionar.</p><div class="res"><button type="button" class="btn btn-red btn-sm" data-ck-geral="trancar">🔒 Trancar tudo</button><button type="button" class="btn btn-gold btn-sm" data-ck-geral="abrir">🔓 Abrir tudo</button></div></div>
-      <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}</div>`;
+      <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}${etuChaveSw("ckVin", !etuChv("cfg:vinheta-off"), "Vinheta com música ao abrir", "Ao entrar numa sala, disciplina ou aula: o brasão aparece com um toque musical solene antes de abrir.")}</div>`;
   } else if (nivel === "cursos") {
     trilha += ` › <a ${ir(["cursos"])}>Cursos</a>`;
     if (cam.length === 1) {
@@ -11168,10 +11214,10 @@ function etuChavesDesenha() {
     trilha += ` › <a ${ir(["salas"])}>Salas</a>`;
     if (cam.length === 1) {
       corpo = `<p class="ck-ajuda"><b>Sala aberta para os alunos</b>: mostra ou esconde a sala inteira. <b>Todas as apostilas visíveis</b>: mostra ou esconde as apostilas da sala de uma vez. Toque em <b>Apostilas desta sala</b> para mexer uma por uma.</p>
-      <div class="ck-card mestra"><div class="ck-h"><b>🔑 Chave de todas as salas</b></div><p class="ck-ajuda">Abre, tranca ou esconde todas as salas de uma vez. Para deixar uma só, use “Deixar só esta sala aberta” no cartão da sala.</p><div class="res"><button type="button" class="btn btn-gold btn-sm" data-ck-salas="aberta">🔓 Abrir todas</button><button type="button" class="btn btn-red btn-sm" data-ck-salas="trancada">🔒 Trancar todas</button><button type="button" class="btn btn-line btn-sm" data-ck-salas="oculta">🙈 Ocultar todas</button></div></div><div class="ck-salas">` +
+      <div class="ck-card mestra"><div class="ck-h"><b>🔑 Chave de todas as salas</b></div><p class="ck-ajuda">Abre, tranca ou esconde todas as salas de uma vez. Para deixar uma só, use “Deixar só esta sala aberta” no cartão da sala.</p><div class="res"><button type="button" class="btn btn-gold btn-sm" data-ck-salas="aberta">🔓 Abrir todas</button><button type="button" class="btn btn-red btn-sm" data-ck-salas="trancada">🔒 Trancar todas</button></div></div><div class="ck-salas">` +
         ETU_SALAS.map((s) => { const fch = etuSalaFechada(s), l = s.href ? [] : etuDaSala(s, true), atv = l.filter((e) => e.ativo !== false).length;
-          return `<div class="ck-card ck-sala" style="--c:${s.cor}"><div class="ck-h"><b><span class="ck-n">${s.n}</span> ${esc(s.nome)}</b>${estTag(fch ? "oculto" : etuSalaTrancada(s) ? "trancada" : "aberto")}</div>
-          ${(() => { const st = fch ? "oculta" : etuSalaTrancada(s) ? "trancada" : "aberta"; return `<div class="ck-seg" data-ck-sala="${esc(s.id)}"><button type="button" data-v="aberta" class="${st === "aberta" ? "on" : ""}">🔓 Aberta</button><button type="button" data-v="trancada" class="${st === "trancada" ? "on" : ""}">🔒 Trancada</button><button type="button" data-v="oculta" class="${st === "oculta" ? "on" : ""}">🙈 Oculta</button></div><p class="ck-ajuda" style="margin:4px 0 8px">${st === "aberta" ? "Aberta: todos entram e leem." : st === "trancada" ? "Trancada: a sala aparece com cadeado, mas ninguém abre os materiais." : "Oculta: a sala some da plataforma."}</p><button type="button" class="btn btn-line btn-sm" data-ck-sosala="${esc(s.id)}" style="margin-bottom:8px">⭐ Deixar só esta sala aberta</button>`; })()}
+          return `<div class="ck-card ck-sala" style="--c:${s.cor}"><div class="ck-h"><b><span class="ck-n">${s.n}</span> ${esc(s.nome)}</b>${estTag(fch || etuSalaTrancada(s) ? "trancada" : "aberto")}</div>
+          ${(() => { const st = fch || etuSalaTrancada(s) ? "trancada" : "aberta"; return `<div class="ck-seg" data-ck-sala="${esc(s.id)}"><button type="button" data-v="aberta" class="${st === "aberta" ? "on" : ""}">🔓 Aberta</button><button type="button" data-v="trancada" class="${st === "trancada" ? "on" : ""}">🔒 Trancada</button></div><p class="ck-ajuda" style="margin:4px 0 8px">${st === "aberta" ? "Aberta: todos entram, estudam, assistem, ouvem e baixam." : "Trancada: a sala aparece com cadeado; o visitante vê os conteúdos e lê só a breve das apostilas."}</p><button type="button" class="btn btn-line btn-sm" data-ck-sosala="${esc(s.id)}" style="margin-bottom:8px">⭐ Deixar só esta sala aberta</button>`; })()}
           ${l.length ? etuChaveSw("ckSala-" + s.id, atv === l.length, "Todas as apostilas visíveis", `${atv} de ${l.length} apostila${l.length === 1 ? "" : "s"} visíveis`) : s.href ? "" : '<p class="ck-ajuda" style="margin:0">Ainda sem apostilas. Coloque pela própria sala.</p>'}
           ${s.href ? "" : `<button type="button" class="ck-ir" ${ir(["salas", s.id])}>Apostilas desta sala ›</button>`}</div>`; }).join("") + "</div>";
     } else {
@@ -11179,8 +11225,8 @@ function etuChavesDesenha() {
       if (!s) { CK_CAM = ["salas"]; return etuChavesDesenha(); }
       trilha += ` › <a ${ir(cam)}>${esc(s.nome)}</a>`;
       const l = etuDaSala(s, true);
-      corpo = `<p class="ck-ajuda"><b>Aberta</b>: todos leem. <b>Trancada</b>: aparece com cadeado. <b>Escondida</b>: some, sem ser apagada.</p><div class="res" style="margin-bottom:10px"><button type="button" class="btn btn-gold btn-sm" data-ck-aps="visivel" data-sala-id="${esc(s.id)}">🔓 Abrir todas desta sala</button><button type="button" class="btn btn-red btn-sm" data-ck-aps="trancada" data-sala-id="${esc(s.id)}">🔒 Trancar todas desta sala</button></div>` +
-        (l.map((e) => { const st = e.ativo === false ? "escondida" : etuApTrancada(e) ? "trancada" : "visivel"; return `<div class="ck-card"><div class="ck-h"><b>${esc(e.titulo)}</b>${estTag(st === "visivel" ? "aberto" : st)}</div><div class="ck-seg" data-ck-ap="${esc(e.id)}"><button type="button" data-v="visivel" class="${st === "visivel" ? "on" : ""}">🔓 Aberta</button><button type="button" data-v="trancada" class="${st === "trancada" ? "on" : ""}">🔒 Trancada</button><button type="button" data-v="escondida" class="${st === "escondida" ? "on" : ""}">🙈 Escondida</button></div><p class="ck-ajuda" style="margin:4px 0 0">${st === "visivel" ? "Todos leem." : st === "trancada" ? "Aparece com cadeado, só o título." : "Não aparece para os alunos."}${e.pdf_url ? "" : " · sem PDF"}</p></div>`; }).join("") || "<p>Nenhuma apostila nesta sala ainda.</p>") +
+      corpo = `<p class="ck-ajuda"><b>Completa</b>: o aluno estuda a apostila inteira e pode baixar. <b>Só a breve</b>: aparece com cadeado; o visitante lê só as primeiras páginas e vê o convite para a matrícula, sem baixar. <b>Escondida</b>: some, sem ser apagada.</p><div class="res" style="margin-bottom:10px"><button type="button" class="btn btn-gold btn-sm" data-ck-aps="visivel" data-sala-id="${esc(s.id)}">📖 Todas completas</button><button type="button" class="btn btn-red btn-sm" data-ck-aps="trancada" data-sala-id="${esc(s.id)}">✂ Todas só a breve</button></div>` +
+        (l.map((e) => { const st = e.ativo === false ? "escondida" : etuApTrancada(e) ? "trancada" : "visivel"; return `<div class="ck-card"><div class="ck-h"><b>${esc(e.titulo)}</b>${estTag(st === "visivel" ? "aberto" : st)}</div><div class="ck-seg" data-ck-ap="${esc(e.id)}"><button type="button" data-v="visivel" class="${st === "visivel" ? "on" : ""}">📖 Completa</button><button type="button" data-v="trancada" class="${st === "trancada" ? "on" : ""}">✂ Só a breve</button><button type="button" data-v="escondida" class="${st === "escondida" ? "on" : ""}">🙈 Escondida</button></div><p class="ck-ajuda" style="margin:4px 0 0">${st === "visivel" ? "Todos leem." : st === "trancada" ? "Aparece com cadeado, só o título." : "Não aparece para os alunos."}${e.pdf_url ? "" : " · sem PDF"}</p></div>`; }).join("") || "<p>Nenhuma apostila nesta sala ainda.</p>") +
         `<div class="res"><button type="button" class="btn btn-gold btn-sm" data-ck-irsala="${esc(s.id)}">Abrir a sala para colocar apostila</button></div>`;
     }
   } else if (nivel === "alunos") {
@@ -11196,7 +11242,7 @@ function etuChavesDesenha() {
   const aba = (n, t, ic) => `<button type="button" class="${nivel === n ? "on" : ""}" ${ir([n])}>${ic} ${t}</button>`;
   modal(`<div class="ck"><div class="ck-nav"><div class="ck-nav1"><button type="button" class="ck-nb" data-ck-volta ${!CK_VOLTA.length && !cam.length ? "disabled" : ""} aria-label="Voltar">‹ Voltar</button><button type="button" class="ck-nb" ${ir([])} aria-label="Início das chaves">🔑</button><button type="button" class="ck-nb" data-ck-frente ${CK_FRENTE.length ? "" : "disabled"} aria-label="Avançar">Avançar ›</button><button type="button" class="ck-nb ck-x" data-close aria-label="Fechar">✕</button></div>
     <div class="ck-abas">${aba("cursos", "Cursos", "🎓")}${aba("salas", "Salas", "📚")}${aba("alunos", "Alunos", "👤")}</div><div class="ck-trilha">${trilha}</div></div>
-    <h3 class="ck-tit">🔑 Central de Chaves</h3><div id="ckMsg" class="ck-msg"></div>${corpo}
+    ${nivel ? '<h3 class="ck-tit">🔑 Central de Chaves</h3>' : `<div class="ck-topo"><img src="${BRASAO}" alt=""><div><span>DIREÇÃO · ESCOLA TEOLÓGICA UNIÃO</span><h3 class="ck-tit">🔑 Central de Chaves</h3><small>Chave geral e chaves individuais: cursos, disciplinas, aulas, salas e apostilas.</small></div></div>`}<div id="ckMsg" class="ck-msg"></div>${corpo}
     <div class="acts"><button class="btn btn-line" data-close>Fechar</button></div></div>`, (r) => {
     const ok = (t) => etuCkAviso((t || "Salvo") + " ✓");
     const erro = (e) => etuCkAviso("Não salvou: " + (e && e.message || e), true);
@@ -11209,6 +11255,7 @@ function etuChavesDesenha() {
       const c = CURSOS.find((x) => x.id === b.parentNode.dataset.ckCurso), v = b.dataset.v;
       try { await etuSalvaCurso(c, { ativo: v !== "oculto", em_breve: v === "previa" }); redesenha(); ok((v === "aberto" ? "🔓 ABERTO" : v === "previa" ? "👁 SÓ APRESENTAÇÃO" : "🔒 OCULTO") + " — " + (c.titulo || "Curso")); } catch (e) { erro(e); }
     });
+    { const vi = r.querySelector("#ckVin"); if (vi) vi.onchange = async () => { try { await etuChvSet(vi.checked ? [] : ["cfg:vinheta-off"], vi.checked ? ["cfg:vinheta-off"] : []); redesenha(); ok(vi.checked ? "🎵 VINHETA LIGADA" : "🔇 VINHETA DESLIGADA"); if (vi.checked) etuVinheta("Escola Teológica União"); } catch (e) { vi.checked = !vi.checked; erro(e); } }; }
     r.querySelectorAll("[id^=ckCert-]").forEach((i) => i.onchange = async () => {
       const c = CURSOS.find((x) => "ckCert-" + x.id === i.id);
       try { await etuSalvaCurso(c, { oferece_certificado: i.checked }); redesenha(); ok(AB(i.checked, "Certificado LIGADO", "Certificado DESLIGADO") + " — " + (c.titulo || "Curso")); } catch (e) { i.checked = !i.checked; erro(e); }
@@ -11228,7 +11275,7 @@ function etuChavesDesenha() {
       if (!confirm(tr ? "TRANCAR TUDO? Nenhum aluno vai abrir aulas, apostilas ou salas até o senhor tocar em Abrir tudo." : "ABRIR TUDO? Os cursos e as salas voltam a funcionar normalmente.")) return;
       try {
         for (const c of CURSOS.filter((x) => x.ativo !== false)) if (!!c.em_breve !== tr) await etuSalvaCurso(c, { em_breve: tr });
-        const nova = tr ? ETU_SALAS.map((x) => x.id) : [];
+        const nova = (tr ? ETU_SALAS.map((x) => "tr:" + x.id) : []).concat((CONFIG.SALAS_FECHADAS || []).filter((k) => /^cfg:/.test(k)));
         try { await API.saveEscolaConfig({ salas_fechadas: nova }); CONFIG.SALAS_FECHADAS = nova; } catch (e) {}
         redesenha(); ok(tr ? "🔒 PLATAFORMA TODA TRANCADA" : "🔓 PLATAFORMA TODA ABERTA");
       } catch (e) { erro(e); redesenha(); }
