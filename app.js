@@ -2824,11 +2824,11 @@ function drawEstudosAdm() {
 let ETU_SALA_TAG = "";
 function dlgEstudo(e) {
   var _a;
-  const tipos = ["Esboço de pregação", "Estudo", "Revista", "Escola Dominical", "Apostila", "Sala Teológica"];
+  const tipos = ["Vídeo", "Louvor", "Anúncio", "Testemunho", "Mensagem do Diretor", "Áudio", "Esboço de pregação", "Estudo", "Revista", "Escola Dominical", "Apostila", "Sala Teológica"];
   modal(`<h3>${(e == null ? void 0 : e.id) ? "Editar estudo" : (e == null ? void 0 : e.tipo) === "Escola Dominical" ? "Nova lição da Escola Bíblica Dominical" : "Novo estudo"}</h3>
     <label for="esTipo">Tipo</label><select id="esTipo">${tipos.map((t) => `<option ${(e == null ? void 0 : e.tipo) === t ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label for="esTit">Título</label><input id="esTit" value="${esc((e == null ? void 0 : e.titulo) || "")}">
-    <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc(etuSemMidia((e == null ? void 0 : e.descricao) || ""))}</textarea><p style="font-size:14px;color:var(--muted);margin:4px 0 0">Para o material aparecer também em outras salas, escreva no fim da descrição: #videos #abertura #escatologia #banca #gramatica #grego #hebraico #teologica #patristica #filosofospaulo #filosofos #ciencia #fe #esbocos #ebd #estudos #mulheres #jovens #criancas #lideres #professores (as marcas não aparecem para o aluno). Para um vídeo aparecer como <b>abertura</b> no topo de todas as salas e antes da primeira aula de todos os cursos, escreva <b>#abertura</b> na descrição.</p>
+    <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc(etuSemMidia((e == null ? void 0 : e.descricao) || ""))}</textarea><p style="font-size:14px;color:var(--muted);margin:4px 0 0">Para o material aparecer também em outras salas, escreva no fim da descrição: #videos #abertura #escatologia #banca #gramatica #grego #hebraico #teologica #patristica #filosofospaulo #filosofos #ciencia #fe #esbocos #ebd #estudos #mulheres #jovens #criancas #lideres #professores (as marcas não aparecem para o aluno). Para um vídeo aparecer como <b>abertura</b> no topo de todas as salas e antes da primeira aula de todos os cursos, escreva <b>#abertura</b> na descrição. Os tipos <b>Vídeo, Louvor, Anúncio, Testemunho e Mensagem do Diretor</b> vão sozinhos para a sala Vídeos da Escola.</p>
     <label for="esPdf">Link do PDF (Google Drive, “Qualquer pessoa com o link”)</label><input id="esPdf" value="${esc((e == null ? void 0 : e.pdf_url) || "")}" placeholder="https://drive.google.com/file/d/...">${uploadField("esPdf", true)}
     <label for="esVid">Vídeo desta apostila (opcional)</label><input id="esVid" value="${esc(etuMidia(e, "video"))}" placeholder="Link do YouTube (não listado), Vimeo ou Google Drive">${uploadField("esVid", true, "video")}
     <label for="esAud">Áudio desta apostila (opcional)</label><input id="esAud" value="${esc(etuMidia(e, "audio"))}" placeholder="Link do Google Drive ou envie do aparelho">${uploadField("esAud", true, "audio")}<p style="font-size:14px;color:var(--muted);margin:4px 0 0">O aluno poderá ler e baixar a apostila, assistir ao vídeo e ouvir ou baixar o áudio.</p>
@@ -5994,7 +5994,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 111 · 10/12/2026";
+  var VERSAO = "Versão 112 · 10/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10831,6 +10831,7 @@ function etuDaSala(s, todos) {
   return l.filter((e) => {
     const txt = (e.titulo || "") + " " + (e.descricao || "");
     if (s.tipo && e.tipo === s.tipo) return true;
+    if (s.id === "videos" && ["Vídeo", "Louvor", "Anúncio", "Testemunho", "Mensagem do Diretor"].includes(e.tipo)) return true;
     if (s.tag && new RegExp("(^|\\s)#" + s.tag + "\\b", "i").test(e.descricao || "")) return true;
     if (s.kw && s.kw.test(txt)) return true;
     return false;
