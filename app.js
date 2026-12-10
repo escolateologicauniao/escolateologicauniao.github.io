@@ -32,13 +32,13 @@ var __objRest = (source, exclude) => {
 var etuNavPassos = 0;
 (function() {
   var st = document.createElement("style");
-  st.textContent = "#etuVolta{display:inline-flex;flex:none;margin-right:10px}#etuVolta.hidden{display:none}#etuBtnInicio{display:none!important}#etuBtnVoltar{font-family:Cinzel,Georgia,serif;font-size:13px;font-weight:600;letter-spacing:.06em;background:none;color:#E2C47A;border:1px solid #C9A24A;border-radius:8px;height:40px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}#etuBtnVoltar:hover{background:rgba(201,162,74,.14)}#etuBtnVoltar svg{width:18px;height:18px}@media(max-width:480px){#etuBtnVoltar span{display:none}#etuBtnVoltar{padding:0 10px}}";
+  st.textContent = "#etuVolta{display:inline-flex;flex:none;align-items:center;margin-right:10px;border:1px solid #C9A24A;border-radius:10px;overflow:hidden;background:rgba(11,22,48,.25)}#etuVolta.hidden{display:none}#etuVolta button{font-family:Cinzel,Georgia,serif;font-size:13px;font-weight:600;letter-spacing:.06em;background:none;color:#E2C47A;border:0;height:38px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}#etuVolta button+button{border-left:1px solid rgba(201,162,74,.45)}#etuVolta button:hover{background:rgba(201,162,74,.16)}#etuVolta button:disabled{opacity:.32;cursor:default;background:none}#etuVolta svg{width:18px;height:18px}#etuBtnAvancar.hidden{display:none}@media(max-width:480px){#etuBtnVoltar span{display:none}#etuVolta #etuBtnInicio{display:none}}@media(max-width:430px){body.etu-nav-on header.top .brand>:not(img){display:none}#etuVolta button{padding:0 9px;height:36px}#etuVolta{margin-right:6px}}";
   document.head.appendChild(st);
   var d = document.createElement("div");
   d.id = "etuVolta";
   d.className = "hidden";
   d.setAttribute("aria-label", "Navegação rápida");
-  d.innerHTML = '<button type="button" id="etuBtnVoltar" aria-label="Voltar à tela anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg><span>Voltar</span></button><button type="button" id="etuBtnInicio" aria-label="Ir para a página inicial"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Início</button>';
+  d.innerHTML = '<button type="button" id="etuBtnVoltar" aria-label="Voltar à tela anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg><span>Voltar</span></button><button type="button" id="etuBtnAvancar" class="hidden" aria-label="Avançar para a tela seguinte" title="Avançar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button><button type="button" id="etuBtnInicio" title="Início" aria-label="Ir para a página inicial"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></button>';
   function por() {
     var w = document.querySelector("header.top .wrap");
     if (w) w.insertBefore(d, w.firstChild);
@@ -56,18 +56,31 @@ var etuNavPassos = 0;
   d.querySelector("#etuBtnInicio").onclick = function() {
     location.hash = "inicio";
   };
+  d.querySelector("#etuBtnAvancar").onclick = function() {
+    if (adiante.length) history.forward();
+  };
   function chave() {
-    var t = history.state && history.state.etuTab;
-    return (location.hash || "#inicio") + "|" + (t || "");
+    var h = history.state || {};
+    return (location.hash || "#inicio") + "|" + (h.etuTab || "") + "|" + (h.etuSala || "") + "|" + (h.etuDisc || "") + "|" + (h.etuAula || "");
   }
-  var pilha = [chave()], ultHash = location.hash || "#inicio";
+  var pilha = [chave()], adiante = [], ultHash = location.hash || "#inicio";
   function registra() {
     var k = chave();
-    if (pilha.length > 1 && pilha[pilha.length - 2] === k) pilha.pop();
-    else if (pilha[pilha.length - 1] !== k) pilha.push(k);
+    if (pilha.length > 1 && pilha[pilha.length - 2] === k) adiante.push(pilha.pop());
+    else if (adiante.length && adiante[adiante.length - 1] === k) pilha.push(adiante.pop());
+    else if (pilha[pilha.length - 1] !== k) { pilha.push(k); adiante = []; }
     etuNavPassos = pilha.length - 1;
+    window.etuNavAdiante = adiante.length;
     etuMostraVolta(window.etuViewAtual);
   }
+  window.etuNavNovo = function() {
+    var k = chave();
+    if (pilha[pilha.length - 1] !== k) { pilha.push(k); adiante = []; }
+    etuNavPassos = pilha.length - 1;
+    window.etuNavAdiante = 0;
+    etuMostraVolta(window.etuViewAtual);
+  };
+  window.etuNavTroca = function() { pilha[pilha.length - 1] = chave(); };
   function aplicaAba() {
     var t = history.state && history.state.etuTab;
     if (!t) return;
@@ -110,6 +123,8 @@ var etuNavPassos = 0;
       return;
     }
     pilha.push(chave());
+    adiante = [];
+    window.etuNavAdiante = 0;
     etuNavPassos = pilha.length - 1;
     etuMostraVolta(window.etuViewAtual);
   }, true);
@@ -117,7 +132,12 @@ var etuNavPassos = 0;
 function etuMostraVolta(view) {
   window.etuViewAtual = view;
   var d = document.getElementById("etuVolta");
-  if (d) d.classList.toggle("hidden", (!view || view === "inicio") && !(etuNavPassos > 0));
+  if (d) d.classList.toggle("hidden", (!view || view === "inicio") && !(etuNavPassos > 0) && !(window.etuNavAdiante > 0));
+  if (d && document.body) document.body.classList.toggle("etu-nav-on", !d.classList.contains("hidden"));
+  var av = document.getElementById("etuBtnAvancar");
+  if (av) av.classList.toggle("hidden", !(window.etuNavAdiante > 0));
+  var vt = document.getElementById("etuBtnVoltar");
+  if (vt) vt.disabled = !(etuNavPassos > 0) && (!view || view === "inicio");
 }
 (function() {
   try {
@@ -2255,6 +2275,7 @@ function openCurso(cid) {
     <span style="font-size:15px;color:var(--muted)">${atual.aulas.length} aula${atual.aulas.length > 1 ? "s" : ""} · ${fmtH(h)}</span></div>
     <button type="button" class="btn btn-line btn-sm" id="voltarDisc">← Todas as aulas do curso</button></div>`;
   $("#voltarDisc").onclick = () => {
+    if (history.state && history.state.etuDisc && etuNavPassos > 0) { history.back(); return; }
     S.disc = null;
     openCurso(cid);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -5958,7 +5979,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 109 · 10/12/2026";
+  var VERSAO = "Versão 110 · 10/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11020,7 +11041,7 @@ function etuSalas() {
     S.pendDisc = k.join("|");
     location.hash = "curso-" + cid;
   });
-  box.querySelectorAll("[data-sala-volta]").forEach((b) => b.onclick = (ev) => { ev.preventDefault(); SALA_ATUAL = null; etuSalas(); try { window.scrollTo(0, 0); } catch (e) {} });
+  box.querySelectorAll("[data-sala-volta]").forEach((b) => b.onclick = (ev) => { ev.preventDefault(); if (history.state && history.state.etuSala && etuNavPassos > 0) { history.back(); return; } SALA_ATUAL = null; etuSalas(); try { window.scrollTo(0, 0); } catch (e) {} });
 }
 function etuCursosSalas() {
   let cs = [];
@@ -11731,4 +11752,53 @@ function etuVitrine() {
       modal(`<h3>${esc(b.dataset.tit || "Vídeo")}</h3>${corpo}<div class="acts"><button class="btn btn-line" data-close>Fechar</button></div>`);
     }, true);
   } catch (e) {}
+})();
+
+
+/* ===== Navegação por dentro das salas e dos cursos: Voltar e Avançar ===== */
+(function () {
+  var restaurando = false;
+  function vista() { return window.etuViewAtual || (location.hash || "#inicio").slice(1).replace(/^curso-.*/, "curso"); }
+  function foto() {
+    var v = vista();
+    if (v === "salas") return { etuSala: (typeof SALA_ATUAL !== "undefined" && SALA_ATUAL) || null };
+    if (v === "curso") return { etuDisc: S.disc || null, etuAula: S.disc ? (S.aula || null) : null };
+    return null;
+  }
+  function marca() {
+    if (restaurando) return;
+    var f = foto(); if (!f) return;
+    var h = history.state || {}, mesmo = true;
+    for (var k in f) if ((h[k] || null) !== f[k]) mesmo = false;
+    try {
+      if (!h.etuSub) { history.replaceState(Object.assign({}, h, f, { etuSub: 1 }), "", location.href); if (window.etuNavTroca) etuNavTroca(); return; }
+      if (mesmo) return;
+      history.pushState(Object.assign({ etuTab: h.etuTab }, f, { etuSub: 1 }), "", location.href);
+      if (window.etuNavNovo) etuNavNovo();
+    } catch (e) {}
+  }
+  function restaura() {
+    var h = history.state || {}, v = vista();
+    restaurando = true;
+    try {
+      if (v === "salas") { var id = h.etuSala || null; if (SALA_ATUAL !== id) { SALA_ATUAL = id; _salas(); window.scrollTo(0, 0); } }
+      if (v === "curso" && S.discCurso) {
+        var d = h.etuDisc || null, a = h.etuAula || null;
+        if (S.disc !== d || (d && S.aula !== a)) { S.disc = d; S.aula = a; _curso(S.discCurso); window.scrollTo(0, 0); }
+      }
+    } catch (e) {}
+    restaurando = false;
+  }
+  var _salas = etuSalas, _curso = openCurso;
+  etuSalas = function () { var r = _salas.apply(this, arguments); setTimeout(marca, 0); return r; };
+  openCurso = function () { var r = _curso.apply(this, arguments); setTimeout(marca, 0); return r; };
+  addEventListener("popstate", function () {
+    var h = history.state;
+    if (!h || !h.etuSub) {
+      if ((location.hash || "") === "#salas") try { SALA_ATUAL = null; } catch (e) {}
+      return;
+    }
+    restaurando = true;
+    setTimeout(function () { restaurando = false; restaura(); }, 140);
+  });
 })();
