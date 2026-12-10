@@ -5994,7 +5994,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 112 · 10/12/2026";
+  var VERSAO = "Versão 113 · 10/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -8757,7 +8757,7 @@ function etuOficinaAbrir() {
       return "<i></i>";
     }).join("") + '</div><div class="tr-ct"><button type="button" data-t="a" aria-label="Anterior">◀</button><button type="button" data-t="p" class="forte">❚❚ Pausar</button><button type="button" data-t="n" aria-label="Próximo">▶</button><button type="button" data-t="m">♪ Música</button><button type="button" data-t="nz" aria-pressed="false">🗣 Narração</button><button type="button" data-t="vm" aria-label="Diminuir o volume">🔉 −</button><button type="button" data-t="vp" aria-label="Aumentar o volume">🔊 +</button></div></div>';
     document.body.appendChild(o);
-    document.documentElement.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden"; document.documentElement.classList.add("etu-pl-on");
     var palco = o.querySelector(".tr-palco"), i = 0, tm = null, pausa = false, som = null;
     o.style.setProperty("--d", DUR / 1e3 + "s");
     function bt(t) {
@@ -11765,6 +11765,7 @@ function etuVitrine() {
       const vm = u.match(/vimeo\.com\/(\d+)/);
       const src = id ? "https://www.youtube.com/embed/" + id + "?rel=0&modestbranding=1&autoplay=1" : vm ? "https://player.vimeo.com/video/" + vm[1] : "";
       const corpo = src ? `<div style="position:relative;padding-top:56.25%;border-radius:10px;overflow:hidden;background:#000"><iframe src="${src}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>` : `<video src="${esc(u)}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000"></video>`;
+      if (window.etuAbrePlayer) { etuAbrePlayer(b, src, u); return; }
       modal(`<h3>${esc(b.dataset.tit || "Vídeo")}</h3>${corpo}<div class="acts"><button class="btn btn-line" data-close>Fechar</button></div>`);
     }, true);
   } catch (e) {}
@@ -11865,4 +11866,77 @@ function etuLigaDiscPagina(cid) {
   const st = document.createElement("style");
   st.textContent = "button.cg-modbtn{width:100%;font:inherit;text-align:left;cursor:pointer;border:0}button.cg-modbtn:hover{filter:brightness(1.12)}button.cg-modbtn span{white-space:nowrap}";
   document.head.appendChild(st);
+})();
+
+
+/* ===== Página do vídeo (estilo sala de aula): vídeo em cima, apostila, áudio, lista e anotações ===== */
+(function () {
+  const css = "#etuPl{position:fixed;inset:0;z-index:150;background:#0B1430;color:#F3EBD6;overflow-y:auto;-webkit-overflow-scrolling:touch}#etuPl .pl-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#0F1B3D;border-bottom:1px solid #C9A24A;padding:10px 12px}#etuPl .pl-top button{flex:none;width:42px;height:42px;border-radius:10px;border:1px solid #C9A24A;background:none;color:#E2C47A;font-size:22px;cursor:pointer}#etuPl .pl-top b{flex:1;min-width:0;font-family:Cinzel,serif;font-size:16px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}#etuPl .pl-vid{background:#000;position:relative}#etuPl .pl-vid video,#etuPl .pl-vid iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}#etuPl .pl-in{max-width:860px;margin:0 auto;padding:14px 14px 90px}#etuPl .pl-k{font-family:Cinzel,serif;letter-spacing:.16em;font-size:11px;color:#C9A24A}#etuPl h2{font-family:EB Garamond,Georgia,serif;color:#fff;font-size:24px;margin:2px 0 12px;line-height:1.2}#etuPl .pl-bt{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin:0 0 16px}#etuPl .pl-bt button,#etuPl .pl-bt a{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:12px;border:1px solid rgba(201,162,74,.6);background:#14203B;color:#F2D27A;font-family:Cinzel,serif;font-weight:700;letter-spacing:.06em;font-size:14px;text-decoration:none;cursor:pointer;padding:0 14px}#etuPl .pl-bt .off{opacity:.38;cursor:default}#etuPl .pl-aud{margin:-6px 0 16px}#etuPl .pl-aud audio{width:100%}#etuPl .pl-h{font-family:Cinzel,serif;letter-spacing:.12em;font-size:14px;color:#E2C47A;margin:8px 0 8px}#etuPl textarea{width:100%;min-height:150px;border-radius:12px;border:1px solid rgba(201,162,74,.55);background:#0F1B3D;color:#F3EBD6;font:16px/1.5 Georgia,serif;padding:12px;box-sizing:border-box}#etuPl .pl-sv{width:100%;margin-top:10px;height:50px;border:0;border-radius:12px;background:linear-gradient(180deg,#E2C47A,#C9A24A);color:#0F1B3D;font-family:Cinzel,serif;font-weight:700;font-size:16px;letter-spacing:.06em;cursor:pointer}#etuPl .pl-ok{font-size:14px;color:#9FE0B0;margin-top:6px;min-height:18px}#etuPl .pl-nx{display:none;background:#14203B;border:1px solid #C9A24A;border-radius:14px;padding:12px;margin:0 0 16px}#etuPl .pl-nx.on{display:block}#etuPl .pl-nx small{font-family:Cinzel,serif;letter-spacing:.12em;color:#C9A24A;font-size:11px}#etuPl .pl-nx b{display:block;font-family:EB Garamond,Georgia,serif;font-size:19px;color:#fff;margin:2px 0 10px}#etuPl .pl-nx div{display:flex;gap:8px}#etuPl .pl-nx button{flex:1;height:46px;border-radius:10px;font-family:Cinzel,serif;font-weight:700;letter-spacing:.04em;cursor:pointer}#etuPl .pl-nx .p{background:#F3EBD6;color:#0F1B3D;border:0}#etuPl .pl-nx .s{background:none;color:#E2C47A;border:1px solid #C9A24A}#etuPlL{position:fixed;inset:0;z-index:160;background:#0B1430;overflow-y:auto;padding:0 0 40px}#etuPlL .ll-h{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;background:#0F1B3D;border-bottom:1px solid #C9A24A;padding:14px 16px}#etuPlL .ll-h b{font-family:Cinzel,serif;color:#fff;font-size:18px;letter-spacing:.06em}#etuPlL .ll-h button{width:44px;height:44px;border-radius:10px;border:1px solid #C9A24A;background:none;color:#E2C47A;font-size:22px;cursor:pointer}#etuPlL .ll-g{font-family:Cinzel,serif;letter-spacing:.12em;font-size:13px;color:#C9A24A;margin:16px 16px 8px;display:flex;justify-content:space-between}#etuPlL .ll-i{display:flex;gap:12px;align-items:center;width:calc(100% - 32px);margin:0 16px 10px;background:none;border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;padding:0}#etuPlL .ll-th{flex:none;width:136px;aspect-ratio:16/9;border-radius:8px;background:radial-gradient(circle at 30% 40%,rgba(226,196,122,.25),transparent 55%),linear-gradient(135deg,#0F1B3D,#1B2A55);border-bottom:3px solid #C9A24A;display:flex;align-items:center;justify-content:center;position:relative}#etuPlL .ll-th img{width:40px;height:40px}#etuPlL .ll-th span{position:absolute;top:0;right:0;background:#C9A24A;color:#0F1B3D;font-size:12px;font-weight:700;padding:1px 7px;border-bottom-left-radius:6px}#etuPlL .ll-i b{display:block;font-family:EB Garamond,Georgia,serif;font-size:19px;color:#fff;line-height:1.2}#etuPlL .ll-i em{font-style:normal;font-size:14px;color:#9FE0B0}#etuPlL .ll-i.on b{color:#F2D27A}#etuPlL .ll-i.on em{color:#F2D27A}";
+  const st = document.createElement("style"); st.textContent = css + "html.etu-pl-on body>*:not(#etuPl):not(#etuPlL):not(.leitor):not(.modal):not(script):not(style){visibility:hidden!important}"; document.head.appendChild(st);
+  const yid = (u) => { const m = String(u).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ""; };
+  const fonte = (u) => { const id = yid(u); if (id) return "https://www.youtube.com/embed/" + id + "?rel=0&modestbranding=1&autoplay=1&playsinline=1";
+    const vm = String(u).match(/vimeo\.com\/(\d+)/); if (vm) return "https://player.vimeo.com/video/" + vm[1] + "?autoplay=1";
+    const dr = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/); if (dr) return "https://drive.google.com/file/d/" + dr[1] + "/preview"; return ""; };
+  const estudoDe = (u) => (S.estudos || []).find((e) => e.pdf_url === u || etuMidia(e, "video") === u) || null;
+  const lido = (k) => { try { return localStorage.getItem("etu_nota_" + k) || ""; } catch (e) { return ""; } };
+  const visto = (k) => { try { return localStorage.getItem("etu_visto_" + k) === "1"; } catch (e) { return false; } };
+  let LISTA = [], IDX = 0, aberto = false;
+  function montaLista(b) {
+    const raiz = b.closest(".sp-list, .sp-seg, #cgA, #grade, .ab-ban") || document;
+    let itens = [...(raiz === document ? [b] : raiz.querySelectorAll("[data-etuvid]"))];
+    if (!itens.includes(b)) itens = [b];
+    LISTA = itens.map((x) => ({ u: x.dataset.etuvid, t: x.dataset.tit || "Vídeo" }));
+    IDX = Math.max(0, itens.indexOf(b));
+  }
+  function render() {
+    const it = LISTA[IDX]; if (!it) return;
+    const e = estudoDe(it.u), src = fonte(it.u);
+    const pdf = e && e.pdf_url && e.pdf_url !== it.u ? e.pdf_url : "";
+    const aud = e ? etuMidia(e, "audio") : "";
+    const k = (it.u || "").slice(-60);
+    const prox = LISTA[IDX + 1];
+    let p = document.getElementById("etuPl");
+    if (!p) { p = document.createElement("div"); p.id = "etuPl"; document.body.appendChild(p); }
+    p.innerHTML = `<div class="pl-top"><button type="button" data-pl="sair" aria-label="Voltar">‹</button><b>${esc(it.t)}</b></div>
+      <div class="pl-vid">${src ? `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>` : `<video src="${esc(it.u)}" controls autoplay playsinline controlslist="nodownload"></video>`}</div>
+      <div class="pl-in"><div class="pl-k">${LISTA.length > 1 ? "VÍDEO " + (IDX + 1) + " DE " + LISTA.length : "VÍDEO"}</div><h2>${esc(it.t)}</h2>
+      <div class="pl-nx${src ? "" : ""}" id="plNx">${prox ? `<small>PRÓXIMO VÍDEO</small><b>${esc(prox.t)}</b><div><button type="button" class="s" data-pl="lista">☰ Ver a lista</button><button type="button" class="p" data-pl="prox">▶ Próximo</button></div>` : `<small>VOCÊ CHEGOU AO FIM DESTA LISTA</small><b>Bons estudos!</b><div><button type="button" class="s" data-pl="sair">‹ Voltar</button><button type="button" class="p" data-pl="rever">↻ Assistir de novo</button></div>`}</div>
+      <div class="pl-bt">${pdf ? `<button type="button" data-pl="apostila">📖 APOSTILA</button>` : `<button type="button" class="off" disabled>📖 APOSTILA</button>`}${aud ? `<button type="button" data-pl="audio">🎧 ÁUDIO</button>` : `<button type="button" class="off" disabled>🎧 ÁUDIO</button>`}<button type="button" data-pl="lista" aria-label="Lista de vídeos" title="Lista de vídeos">☰▸</button></div>
+      <div class="pl-aud" id="plAud"></div>
+      <div class="pl-h">ANOTAÇÕES</div><textarea id="plNota" placeholder="Escreva aqui a sua anotação sobre este vídeo">${esc(lido(k))}</textarea>
+      <button type="button" class="pl-sv" data-pl="salvar">Salvar anotação</button><div class="pl-ok" id="plOk"></div></div>`;
+    p.scrollTop = 0;
+    const v = p.querySelector("video");
+    if (v) v.addEventListener("ended", () => { try { localStorage.setItem("etu_visto_" + k, "1"); } catch (er) {} const n = document.getElementById("plNx"); if (n) { n.classList.add("on"); n.scrollIntoView({ behavior: "smooth", block: "center" }); } });
+    else { const n = document.getElementById("plNx"); if (n && prox) n.classList.add("on"); }
+    p.onclick = (ev) => { const b = ev.target.closest("[data-pl]"); if (!b) return; const a = b.dataset.pl;
+      if (a === "sair") fecha();
+      else if (a === "prox") { IDX++; render(); }
+      else if (a === "rever") render();
+      else if (a === "lista") lista();
+      else if (a === "audio") { const d = document.getElementById("plAud"); d.innerHTML = d.innerHTML ? "" : `<audio src="${esc(aud)}" controls autoplay></audio><a class="btn btn-line btn-sm" style="margin-top:6px" href="${esc(aud)}" download target="_blank" rel="noopener">⬇ Baixar o áudio</a>`; }
+      else if (a === "apostila") { try { if (CONFIG.BIB_DOWNLOAD) abrirLeitor(pdf, it.t); else etuLeitorProtegido(pdf, it.t); } catch (er) { window.open(pdf, "_blank"); } }
+      else if (a === "salvar") { try { localStorage.setItem("etu_nota_" + k, document.getElementById("plNota").value); document.getElementById("plOk").textContent = "✓ Anotação salva neste aparelho."; } catch (er) { document.getElementById("plOk").textContent = "Não foi possível salvar neste aparelho."; } }
+    };
+  }
+  function lista() {
+    let l = document.getElementById("etuPlL");
+    if (!l) { l = document.createElement("div"); l.id = "etuPlL"; document.body.appendChild(l); }
+    l.innerHTML = `<div class="ll-h"><b>Próximos vídeos</b><button type="button" data-ll="x" aria-label="Fechar">✕</button></div><div class="ll-g"><span>NESTA LISTA</span><span>${LISTA.length} ${LISTA.length === 1 ? "vídeo" : "vídeos"}</span></div>` +
+      LISTA.map((x, i) => `<button type="button" class="ll-i${i === IDX ? " on" : ""}" data-ll="${i}"><span class="ll-th"><img src="${BRASAO}" alt=""><span>${i + 1}</span></span><span><b>${esc(x.t)}</b><em>${i === IDX ? "▶ Assistindo agora" : visto((x.u || "").slice(-60)) ? "✓ Vídeo assistido" : "Assistir"}</em></span></button>`).join("");
+    l.onclick = (ev) => { const b = ev.target.closest("[data-ll]"); if (!b) return; l.remove(); if (b.dataset.ll !== "x") { IDX = +b.dataset.ll; render(); } };
+  }
+  function fecha(viaHist) {
+    const p = document.getElementById("etuPl"); if (p) p.remove();
+    const l = document.getElementById("etuPlL"); if (l) l.remove();
+    document.documentElement.style.overflow = ""; document.documentElement.classList.remove("etu-pl-on");
+    if (aberto && !viaHist) { aberto = false; try { history.back(); } catch (e) {} } else aberto = false;
+  }
+  window.etuAbrePlayer = function (b) {
+    try { if (window.etuTrPara) etuTrPara(true); } catch (e) {}
+    montaLista(b); render();
+    document.documentElement.style.overflow = "hidden";
+    if (!aberto) { aberto = true; try { history.pushState(Object.assign({}, history.state || {}, { etuPl: 1 }), "", location.href); } catch (e) {} }
+  };
+  addEventListener("popstate", () => { if (aberto && !(history.state && history.state.etuPl)) { const l = document.getElementById("etuPlL"); fecha(true); } });
 })();
