@@ -2790,7 +2790,7 @@ function dlgEstudo(e) {
   modal(`<h3>${(e == null ? void 0 : e.id) ? "Editar estudo" : (e == null ? void 0 : e.tipo) === "Escola Dominical" ? "Nova lição da Escola Bíblica Dominical" : "Novo estudo"}</h3>
     <label for="esTipo">Tipo</label><select id="esTipo">${tipos.map((t) => `<option ${(e == null ? void 0 : e.tipo) === t ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label for="esTit">Título</label><input id="esTit" value="${esc((e == null ? void 0 : e.titulo) || "")}">
-    <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc(etuSemMidia((e == null ? void 0 : e.descricao) || ""))}</textarea><p style="font-size:14px;color:var(--muted);margin:4px 0 0">Para o material aparecer também em outras salas, escreva no fim da descrição: #escatologia #banca #gramatica #grego #hebraico #teologica #patristica #filosofospaulo #filosofos #ciencia #fe #esbocos #ebd #estudos #mulheres #jovens #criancas #lideres #professores (as marcas não aparecem para o aluno).</p>
+    <label for="esDesc">Descrição curta</label><textarea id="esDesc" rows="2">${esc(etuSemMidia((e == null ? void 0 : e.descricao) || ""))}</textarea><p style="font-size:14px;color:var(--muted);margin:4px 0 0">Para o material aparecer também em outras salas, escreva no fim da descrição: #videos #abertura #escatologia #banca #gramatica #grego #hebraico #teologica #patristica #filosofospaulo #filosofos #ciencia #fe #esbocos #ebd #estudos #mulheres #jovens #criancas #lideres #professores (as marcas não aparecem para o aluno). Para um vídeo aparecer como <b>abertura</b> no topo de todas as salas e antes da primeira aula de todos os cursos, escreva <b>#abertura</b> na descrição.</p>
     <label for="esPdf">Link do PDF (Google Drive, “Qualquer pessoa com o link”)</label><input id="esPdf" value="${esc((e == null ? void 0 : e.pdf_url) || "")}" placeholder="https://drive.google.com/file/d/...">${uploadField("esPdf", true)}
     <label for="esVid">Vídeo desta apostila (opcional)</label><input id="esVid" value="${esc(etuMidia(e, "video"))}" placeholder="Link do YouTube (não listado), Vimeo ou Google Drive">${uploadField("esVid", true, "video")}
     <label for="esAud">Áudio desta apostila (opcional)</label><input id="esAud" value="${esc(etuMidia(e, "audio"))}" placeholder="Link do Google Drive ou envie do aparelho">${uploadField("esAud", true, "audio")}<p style="font-size:14px;color:var(--muted);margin:4px 0 0">O aluno poderá ler e baixar a apostila, assistir ao vídeo e ouvir ou baixar o áudio.</p>
@@ -5956,7 +5956,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 106 · 10/12/2026";
+  var VERSAO = "Versão 108 · 10/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10753,6 +10753,7 @@ const ETU_SALAS = [
   { n: 3, id: "ebd", nome: "Escola Dominical", sub: "Lições e manuais", d: "Lições comentadas e manuais para o professor da Escola Bíblica Dominical.", v: "Ensina a criança no caminho em que deve andar (Pv 22.6)", tipo: "Escola Dominical", tag: "ebd", cor: "#173F2E" },
   { n: 4, id: "estudos", nome: "Estudos Bíblicos", sub: "A Palavra para a vida", d: "Estudos da Palavra de Deus para a vida cristã, o ensino e o ministério.", v: "Lâmpada para os meus pés é tua palavra (Sl 119.105)", tipo: "Estudo", tag: "estudos", cor: "#14203B" },
   { n: 5, id: "banca", nome: "Banca Teológica e Defesa da Fé", sub: "Perguntas difíceis e respostas firmes", d: "Perguntas difíceis da Bíblia, das outras religiões, do ateísmo, da ciência e da filosofia, com as respostas bíblicas e racionais para a defesa da fé.", v: "Estai sempre preparados para responder… a razão da esperança que há em vós (1 Pe 3.15)", tag: "banca", cor: "#4A1520" },
+  { n: 1, id: "videos", nome: "Vídeos da Escola", sub: "Louvores, mensagens e anúncios", d: "Vídeos da escola: a apresentação e o passo a passo da plataforma, louvores, mensagens do Diretor, testemunhos e anúncios.", v: "Cantai ao SENHOR um cântico novo (Sl 96.1)", tag: "videos", cor: "#3B2A6B" },
   { n: 5, id: "gramatica", nome: "Gramática da Fé", sub: "O português a serviço da verdade", d: "Sujeito, verbo, pronomes, tempos e advérbios de cada versículo, mostrando as verdades que o texto revela e ajudando a defender a fé: a existência de Deus, o Deus pessoal e todas as doutrinas.", v: "A exposição das tuas palavras dá luz (Sl 119.130)", tag: "gramatica", cor: "#1F3A5F" },
   { n: 5, id: "grego", nome: "Grego Bíblico", sub: "A língua do Novo Testamento", d: "O alfabeto grego completo, a história da escrita e as palavras do Novo Testamento que sustentam a fé, explicadas em português.", v: "Eu sou o Alfa e o Ômega (Ap 1.8)", tag: "grego", cor: "#2E4A3A" },
   { n: 5, id: "hebraico", nome: "Hebraico Bíblico", sub: "A língua do Antigo Testamento", d: "O alfabeto hebraico completo, as mudanças da escrita ao longo da história e as palavras do Antigo Testamento que revelam o Deus vivo, explicadas em português.", v: "A palavra do nosso Deus subsiste eternamente (Is 40.8)", tag: "hebraico", cor: "#5A3A1A" },
@@ -10810,44 +10811,78 @@ function etuSalaCard(e, i) {
 }
 
 
+
+const ETU_TR = { a: null, f: null, t: null };
+function etuTrAudio() { let a = ETU_TR.a; if (!a) { a = ETU_TR.a = new Audio("vinheta-etu.mp3"); a.preload = "auto"; a.addEventListener("ended", () => etuTrBtn(false)); } return a; }
+function etuTrVolAlvo(b) { const v = window.etuVolume ? window.etuVolume() : 0.8; return Math.min(1, (b || 0.6) * v * (window.etuDuck ? 0.3 : 1)); }
+function etuTrToca(seg, loop, base) {
+  if (etuChv("cfg:vinheta-off")) return;
+  try {
+    const a = etuTrAudio(); clearInterval(ETU_TR.f); clearTimeout(ETU_TR.t); a.loop = !!loop;
+    if (a.paused) { a.currentTime = 0; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+    ETU_TR.base = base || 0.6;
+    ETU_TR.f = setInterval(() => { const alvo = etuTrVolAlvo(ETU_TR.base); a.volume = Math.min(alvo, a.volume + 0.04); if (a.volume >= alvo - 0.001) clearInterval(ETU_TR.f); }, 70);
+    if (seg) ETU_TR.t = setTimeout(() => etuTrPara(), seg * 1000);
+    etuTrBtn(true);
+  } catch (e) {}
+}
+function etuTrPara(rapido) {
+  const a = ETU_TR.a; if (!a || a.paused) { etuTrBtn(false); return; }
+  clearInterval(ETU_TR.f); clearTimeout(ETU_TR.t);
+  ETU_TR.f = setInterval(() => { a.volume = Math.max(0, a.volume - 0.035); if (a.volume <= 0.002) { clearInterval(ETU_TR.f); a.pause(); etuTrBtn(false); } }, rapido ? 25 : 80);
+}
+function etuTrBtn(on) {
+  let b = document.getElementById("etuTrBtn");
+  if (on && !b) { b = document.createElement("button"); b.id = "etuTrBtn"; b.type = "button"; b.className = "etu-trbtn"; b.innerHTML = "🔇 Silenciar a música"; b.onclick = () => etuTrPara(true); document.body.appendChild(b); }
+  else if (!on && b) b.remove();
+}
+document.addEventListener("play", (ev) => { if (ETU_TR.a && ev.target !== ETU_TR.a) etuTrPara(true); }, true);
+window.etuMusicaCria = function () { etuTrToca(0, true, 0.55); window.etuVolAplica = () => { try { if (ETU_TR.a) ETU_TR.a.volume = etuTrVolAlvo(ETU_TR.base); } catch (e) {} }; return { parar: () => etuTrPara() }; };
 let ETU_AUD = null;
 function etuSom() {
   try {
     if (etuChv("cfg:vinheta-off")) return;
     const C = ETU_AUD || (ETU_AUD = new (window.AudioContext || window.webkitAudioContext)());
     if (C.state === "suspended") C.resume();
-    const t0 = C.currentTime + 0.03, M = C.createGain(); M.gain.value = 0.16; M.connect(C.destination);
-    const dl = C.createDelay(); dl.delayTime.value = 0.23; const fb = C.createGain(); fb.gain.value = 0.32; dl.connect(fb); fb.connect(dl); dl.connect(M);
-    const nota = (f, ini, dur, vol, tipo) => { const o = C.createOscillator(), g = C.createGain(); o.type = tipo || "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + ini); g.gain.linearRampToValueAtTime(vol, t0 + ini + 0.06); g.gain.exponentialRampToValueAtTime(0.0008, t0 + ini + dur); o.connect(g); g.connect(M); g.connect(dl); o.start(t0 + ini); o.stop(t0 + ini + dur + 0.05);
-      const o2 = C.createOscillator(), g2 = C.createGain(); o2.type = "sine"; o2.frequency.value = f * 2; g2.gain.setValueAtTime(0, t0 + ini); g2.gain.linearRampToValueAtTime(vol * 0.18, t0 + ini + 0.05); g2.gain.exponentialRampToValueAtTime(0.0008, t0 + ini + dur * 0.7); o2.connect(g2); g2.connect(M); o2.start(t0 + ini); o2.stop(t0 + ini + dur); };
-    [[293.66, 0], [369.99, 0.22], [440, 0.44], [587.33, 0.66]].forEach(([f, i]) => nota(f, i, 1.6, 0.5, "triangle"));
-    [146.83, 293.66, 369.99, 440, 587.33].forEach((f) => nota(f, 0.95, 2.4, f < 200 ? 0.45 : 0.32, "sine"));
+    const t0 = C.currentTime + 0.04, M = C.createGain(); M.gain.value = 0.22;
+    const cmp = C.createDynamicsCompressor(); M.connect(cmp); cmp.connect(C.destination);
+    const dl = C.createDelay(); dl.delayTime.value = 0.18; const fb = C.createGain(); fb.gain.value = 0.22; const wet = C.createGain(); wet.gain.value = 0.35; dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(M);
+    const piano = (f, ini, dur, vol) => { [[1, "triangle", 1], [2, "sine", 0.35], [3, "sine", 0.12]].forEach(([h, tp, v]) => { const o = C.createOscillator(), g = C.createGain(); o.type = tp; o.frequency.value = f * h; g.gain.setValueAtTime(0, t0 + ini); g.gain.linearRampToValueAtTime(vol * v, t0 + ini + 0.012); g.gain.exponentialRampToValueAtTime(0.0006, t0 + ini + dur); o.connect(g); g.connect(M); g.connect(dl); o.start(t0 + ini); o.stop(t0 + ini + dur + 0.05); }); };
+    const baixo = (f, ini, dur) => { const o = C.createOscillator(), g = C.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + ini); g.gain.linearRampToValueAtTime(0.55, t0 + ini + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + ini + dur); o.connect(g); g.connect(M); o.start(t0 + ini); o.stop(t0 + ini + dur + 0.05); };
+    const palma = (ini) => { const n = C.sampleRate * 0.12, b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 3); const sN = C.createBufferSource(), fl = C.createBiquadFilter(), g = C.createGain(); fl.type = "bandpass"; fl.frequency.value = 1500; g.gain.value = 0.28; sN.buffer = b; sN.connect(fl); fl.connect(g); g.connect(M); sN.start(t0 + ini); };
+    const N = { G3: 196, C4: 261.63, D4: 293.66, E4: 329.63, G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, B5: 987.77, D6: 1174.66 };
+    const b = 0.19;
+    [["G4", 0], ["B4", 1], ["D5", 2], ["G5", 3], ["E5", 4], ["G5", 5], ["A4", 6], ["C5", 6.5], ["D5", 7], ["B4", 8], ["D5", 8.5]].forEach(([n, k]) => piano(N[n], k * b, 0.5, 0.42));
+    baixo(98, 0, 0.7); baixo(130.81, 4 * b, 0.5); baixo(146.83, 6 * b, 0.5); baixo(98, 9 * b, 1.6);
+    [2, 4, 6, 8].forEach((k) => palma(k * b));
+    ["G4", "B4", "D5", "G5", "B5", "D6"].forEach((n, k) => piano(N[n], 9 * b + k * 0.03, 1.7, k > 3 ? 0.28 : 0.36));
   } catch (e) {}
 }
 function etuVinheta(nome, sub) {
   if (etuChv("cfg:vinheta-off")) return;
   try {
-    etuSom();
+    etuTrToca(/vídeo/i.test(sub || "") ? 6 : 60, false, 0.6);
     const o = document.createElement("div"); o.className = "etu-vin";
     o.innerHTML = `<div class="vin-c"><div class="vin-r"></div><img src="${BRASAO}" alt=""><span class="vin-k">ESCOLA TEOLÓGICA UNIÃO</span><b>${esc(nome || "")}</b>${sub ? `<small>${esc(sub)}</small>` : ""}<i class="vin-l"></i></div>`;
     document.body.appendChild(o);
     o.onclick = () => o.remove();
-    setTimeout(() => o.classList.add("sai"), 1650); setTimeout(() => o.remove(), 2250);
+    setTimeout(() => o.classList.add("sai"), 2300); setTimeout(() => o.remove(), 2850);
   } catch (e) {}
 }
 document.addEventListener("click", (ev) => {
-  const b = ev.target.closest && ev.target.closest("[data-sala],[data-disc],[data-aula]");
+  const b = ev.target.closest && ev.target.closest("[data-sala],[data-disc],[data-aula],[data-etuvid]");
   if (!b || b.closest(".sk-row")) return;
   let nome = "", sub = "";
   if (b.dataset.sala) { const x = ETU_SALAS.find((y) => y.id === b.dataset.sala); nome = x ? x.nome : ""; sub = "Abrindo a sala"; }
   else if (b.dataset.disc) { nome = b.dataset.disc.split("|").slice(2).join("|"); sub = "Abrindo a disciplina"; }
+  else if (b.dataset.etuvid) { nome = b.dataset.tit || "Vídeo"; sub = "Abrindo o vídeo"; }
   else { nome = (b.textContent || "").trim().slice(0, 70); sub = "Abrindo a aula"; }
   etuVinheta(nome, sub);
 }, true);
 (function () {
   try {
     const st = document.createElement("style");
-    st.textContent = ".etu-vin{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 42%,#1d2d5c 0%,#0b1430 70%);display:flex;align-items:center;justify-content:center;animation:vinIn .35s ease both;cursor:pointer}.etu-vin.sai{animation:vinOut .55s ease both}.vin-c{position:relative;text-align:center;color:#F3EBD6;padding:20px;max-width:88vw}.vin-c img{width:112px;height:112px;position:relative;z-index:1;animation:vinBr 1.4s cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 6px 18px rgba(226,196,122,.35))}.vin-r{position:absolute;left:50%;top:76px;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:2px solid rgba(226,196,122,.85);animation:vinRing 1.6s ease-out both}.vin-k{display:block;margin-top:14px;font-family:Cinzel,serif;letter-spacing:.28em;font-size:12px;color:#E2C47A;animation:vinUp .8s .35s both}.vin-c b{display:block;font-family:Cinzel,serif;font-size:22px;line-height:1.25;margin-top:8px;color:#fff;animation:vinUp .8s .5s both}.vin-c small{display:block;margin-top:6px;font-style:italic;font-size:15px;color:#E8DFC8;animation:vinUp .8s .65s both}.vin-l{display:block;height:2px;margin:14px auto 0;background:linear-gradient(90deg,transparent,#C9A24A,transparent);animation:vinLn 1.2s .5s both}@keyframes vinIn{from{opacity:0}to{opacity:1}}@keyframes vinOut{to{opacity:0;transform:scale(1.04)}}@keyframes vinBr{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}@keyframes vinRing{0%{opacity:0;transform:scale(.5)}40%{opacity:1}100%{opacity:0;transform:scale(1.9)}}@keyframes vinUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes vinLn{from{width:0}to{width:220px}}@media(prefers-reduced-motion:reduce){.etu-vin,.etu-vin *{animation-duration:.01s!important}}"
+    st.textContent = ".ab-ban{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:10px 0 14px;padding:12px 14px;border-radius:14px;border:1.5px solid #C9A24A;background:linear-gradient(120deg,#3B2A6B,#14203B);color:#F3EBD6;cursor:pointer;box-shadow:0 8px 22px rgba(15,27,61,.25);font:inherit}.ab-pl{flex:none;width:46px;height:46px;border-radius:50%;background:#C9A24A;color:#0F1B3D;display:flex;align-items:center;justify-content:center;font-size:19px;animation:abPul 2s infinite}.ab-tx b{display:block;font-family:Cinzel,serif;letter-spacing:.08em;color:#F3D98B;font-size:15px}.ab-tx small{display:block;font-size:14.5px;color:#E8DFC8;margin-top:2px}@keyframes abPul{0%,100%{box-shadow:0 0 0 0 rgba(201,162,74,.6)}50%{box-shadow:0 0 0 9px rgba(201,162,74,0)}}.etu-trbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:100000;background:#0F1B3D;color:#F3D98B;border:1.5px solid #C9A24A;border-radius:999px;padding:9px 16px;font-family:Cinzel,serif;font-size:13.5px;letter-spacing:.04em;box-shadow:0 6px 16px rgba(0,0,0,.35);cursor:pointer}.etu-vin{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 42%,#1d2d5c 0%,#0b1430 70%);display:flex;align-items:center;justify-content:center;animation:vinIn .35s ease both;cursor:pointer}.etu-vin.sai{animation:vinOut .55s ease both}.vin-c{position:relative;text-align:center;color:#F3EBD6;padding:20px;max-width:88vw}.vin-c img{width:112px;height:112px;position:relative;z-index:1;animation:vinBr 1.4s cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 6px 18px rgba(226,196,122,.35))}.vin-r{position:absolute;left:50%;top:76px;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:2px solid rgba(226,196,122,.85);animation:vinRing 1.6s ease-out both}.vin-k{display:block;margin-top:14px;font-family:Cinzel,serif;letter-spacing:.28em;font-size:12px;color:#E2C47A;animation:vinUp .8s .35s both}.vin-c b{display:block;font-family:Cinzel,serif;font-size:22px;line-height:1.25;margin-top:8px;color:#fff;animation:vinUp .8s .5s both}.vin-c small{display:block;margin-top:6px;font-style:italic;font-size:15px;color:#E8DFC8;animation:vinUp .8s .65s both}.vin-l{display:block;height:2px;margin:14px auto 0;background:linear-gradient(90deg,transparent,#C9A24A,transparent);animation:vinLn 1.2s .5s both}@keyframes vinIn{from{opacity:0}to{opacity:1}}@keyframes vinOut{to{opacity:0;transform:scale(1.04)}}@keyframes vinBr{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}@keyframes vinRing{0%{opacity:0;transform:scale(.5)}40%{opacity:1}100%{opacity:0;transform:scale(1.9)}}@keyframes vinUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes vinLn{from{width:0}to{width:220px}}@media(prefers-reduced-motion:reduce){.etu-vin,.etu-vin *{animation-duration:.01s!important}}"
       + ".ck-topo{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#0F1B3D,#1B2A55);border:1px solid #C9A24A;border-radius:14px;padding:14px 16px;margin:8px 0 14px;color:#F3EBD6}.ck-topo img{width:58px;height:58px;flex:none}.ck-topo span{font-family:Cinzel,serif;letter-spacing:.18em;font-size:11px;color:#E2C47A}.ck-topo .ck-tit{color:#fff!important;margin:2px 0!important;font-family:Cinzel,serif}.ck-topo small{display:block;font-size:14px;color:#E8DFC8;line-height:1.4}"
       + ".etu-ckfab{position:fixed;left:14px;bottom:86px;z-index:900;background:linear-gradient(135deg,#C9A24A,#E2C47A);color:#0F1B3D;border:2px solid #0F1B3D;border-radius:999px;padding:10px 14px;font-family:Cinzel,serif;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(15,27,61,.35);cursor:pointer}";
     document.head.appendChild(st);
@@ -10856,6 +10891,7 @@ document.addEventListener("click", (ev) => {
   } catch (e) {}
 })();
 const ETU_GRUPOS = [
+  { k: "A ESCOLA", t: "Comece por aqui", d: "A apresentação da escola, o passo a passo da plataforma, louvores, mensagens e anúncios.", v: ["Cantai ao SENHOR um cântico novo, cantai ao SENHOR toda a terra.", "Salmo 96.1"], ids: ["videos"] },
   { k: "FORMAÇÃO AVANÇADA", t: "Aprofundamento para quem já caminha nos estudos", d: "Conteúdos das especializações e da defesa da fé: para estudar as últimas coisas com seriedade e responder com firmeza a quem pergunta.", v: ["Estai sempre preparados para responder com mansidão e temor a qualquer que vos pedir a razão da esperança que há em vós.", "1 Pedro 3.15"], ids: ["escatologia", "banca"] },
   { k: "AS LÍNGUAS DA BÍBLIA", t: "Cada palavra no seu lugar", d: "O português, o grego e o hebraico a serviço da verdade: ler devagar, entender a frase e descobrir a riqueza que a leitura apressada deixa passar.", v: ["E leram o livro, na Lei de Deus, e declarando e explicando o sentido, faziam que, lendo, se entendesse.", "Neemias 8.8"], ids: ["gramatica", "grego", "hebraico"] },
   { k: "A PALAVRA EXPOSTA", t: "Estudar, ensinar e pregar", d: "Textos difíceis, estudos bíblicos, esboços de pregação, lições da Escola Dominical e revistas: do estudo à sala de aula e ao púlpito.", v: ["Que pregues a palavra, instes a tempo e fora de tempo, redarguas, repreendas, exortes, com toda a longanimidade e doutrina.", "2 Timóteo 4.2"], ids: ["teologica", "estudos", "esbocos", "ebd", "revistas"] },
@@ -10873,6 +10909,22 @@ function etuOrdena(lista) {
   out.forEach((x, i) => x.n = i + 1);
   return out;
 }
+
+function etuAbertura() {
+  const isV = (u) => /youtu\.?be|vimeo\.com|\.mp4(\?|$)|drive\.google\.com/i.test(u || "");
+  const e = (S.estudos || []).find((x) => x.ativo !== false && /(^|\s)#abertura\b/i.test(x.descricao || "") && (isV(x.pdf_url) || etuMidia(x, "video")));
+  if (!e) return null;
+  return { url: /youtu\.?be|vimeo\.com|\.mp4(\?|$)/i.test(e.pdf_url || "") ? e.pdf_url : etuMidia(e, "video") || e.pdf_url, tit: e.titulo };
+}
+function etuAbBanner(txt) {
+  const a = etuAbertura(); if (!a) return "";
+  return `<button type="button" class="ab-ban" data-etuvid="${esc(a.url)}" data-tit="${esc(a.tit)}"><span class="ab-pl">▶</span><span class="ab-tx"><b>${esc(txt || "Antes de começar")}</b><small>${esc(a.tit)} · como a escola funciona, passo a passo</small></span></button>`;
+}
+setInterval(() => { try {
+  const v = document.querySelector('[data-view="curso"]:not(.hidden)'); if (!v) return;
+  if (v.querySelector(".ab-ban")) return; const h = etuAbBanner("Antes da primeira aula"); if (!h) return;
+  const w = v.querySelector("#courseHead"); if (w) w.insertAdjacentHTML("beforebegin", h);
+} catch (e) {} }, 1200);
 function etuSalasGrupos(vis) {
   const adm = etuAdm(), usados = new Set();
   const card = (x) => { const q = x.href ? "" : etuDaSala(x).length, lk = etuSalaLock(x), kst = lk ? "trancada" : "aberta";
@@ -10918,7 +10970,7 @@ function etuSalas() {
       <p class="vs">“Lâmpada para os meus pés é tua palavra e luz, para o meu caminho.” <span>Salmo 119.105</span></p>
       <p>Cada sala reúne materiais gratuitos de um assunto ou para um público. Leia as primeiras páginas, aprenda, e continue a jornada nos cursos da escola.</p></div>
       ${etuAdm() ? `<div class="sk-bar"><b>🔑 Chaves das salas</b><span>Visível só para a Direção. Toque na chave embaixo de cada sala.</span><div class="sk-all"><button type="button" class="sk-b on sk-aberta" data-skall="aberta">🔓 Abrir todas</button><button type="button" class="sk-b on sk-trancada" data-skall="trancada">🔒 Trancar todas</button></div></div>` : ""}
-      ${etuSalasGrupos(vis)}
+      ${etuAbBanner("Comece por aqui")}${etuSalasGrupos(vis)}
       ${etuCursosSalas()}
       <div class="sl-cursos"><b>Quer o certificado e a carteirinha?</b> Os materiais das salas são gratuitos e servem para estudo. A formação completa, com provas, certificado e carteira de estudante, está nos cursos da escola. <a class="btn btn-gold btn-sm" href="#cursos">Conhecer os cursos</a></div>`;
   } else {
@@ -10930,7 +10982,7 @@ function etuSalas() {
       <div class="sp-hero" style="--c:${s.cor}"><div class="sp-cap"><img src="${BRASAO}" alt=""><span class="sp-cn">SALA ${s.n}</span><b>${esc(s.nome)}</b><small>${esc(s.sub)}</small>${trS ? '<span class="sp-cad">🔒</span>' : ""}</div><div class="sp-info"><div class="k">${G ? G.k : "SALA DE ESTUDO"}</div><h2>${esc(s.nome)}</h2><p>${esc(s.d)}</p><div class="sp-st"><span>▶ ${C.n[0]} ${C.n[0] === 1 ? "vídeo" : "vídeos"}</span><span>📖 ${C.n[1]} ${C.n[1] === 1 ? "apostila" : "apostilas"}</span><span>🎧 ${C.n[2]} ${C.n[2] === 1 ? "áudio" : "áudios"}</span></div>${trS ? `<div class="sp-hb"><a class="btn sp-red" href="${etuDesbHref()}">🔓 Desbloquear</a><span>Matricule-se para estudar tudo, assistir, ouvir e baixar.</span></div>` : '<div class="sp-hb"><span class="sp-ok">🔓 Sala aberta · bons estudos</span></div>'}</div></div>
       ${etuAdm() ? `<div class="sk-bar"><b>🔑 Chave desta sala</b><span>${sst === "aberta" ? "Aberta: todos entram e leem." : "Trancada: todos veem com cadeado; leem só a prévia e não baixam."}</span><div class="sk-all">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"]].map(([v, i, t]) => `<button type="button" class="sk-b${sst === v ? " on sk-" + v : ""}" data-skey="${s.id}|${v}">${i} ${t}</button>`).join("")}<button type="button" class="sk-b" data-sso="${s.id}">⭐ Deixar só esta sala aberta</button></div></div>` : ""}
       ${S.profile && S.profile.is_admin && !s.href ? `<div class="sm-adm"><button type="button" class="btn btn-gold" data-sm-novo>+ Colocar apostila nesta sala</button><span>Visível só para a Direção. A apostila entra direto nesta sala.</span></div>` : ""}
-      ${trS ? `<div class="sp-lockbar"><b>🔒 Sala trancada</b><p>Você pode conhecer os conteúdos e ler a prévia das apostilas. Para estudar tudo, assistir aos vídeos, ouvir e baixar os materiais, faça a sua matrícula.</p><a class="btn sp-red" href="${etuDesbHref()}">🔓 Desbloquear</a></div>` : ""}${l.length > 6 ? `<div class="sl-busca"><input id="slBusca" placeholder="Buscar nesta sala"><span>${l.length} materiais</span></div>` : ""}
+      ${s.id !== "videos" ? etuAbBanner("Antes de começar") : ""}${trS ? `<div class="sp-lockbar"><b>🔒 Sala trancada</b><p>Você pode conhecer os conteúdos e ler a prévia das apostilas. Para estudar tudo, assistir aos vídeos, ouvir e baixar os materiais, faça a sua matrícula.</p><a class="btn sp-red" href="${etuDesbHref()}">🔓 Desbloquear</a></div>` : ""}${l.length > 6 ? `<div class="sl-busca"><input id="slBusca" placeholder="Buscar nesta sala"><span>${l.length} materiais</span></div>` : ""}
       <div class="sp-cont" id="slLista" style="--c:${s.cor}">${C.html}</div>
       <div class="sp-sobre"><div class="sg-h"><span class="sg-k">SOBRE ESTA SALA</span><h3>${esc(s.sub)}</h3><p class="sg-v">${esc(s.v)}</p></div>${s.id === "escatologia" ? ETU_ESC_INTRO : s.id === "banca" ? ETU_BANCA_INTRO : s.id === "gramatica" ? ETU_GRAM_INTRO : s.id === "grego" ? ETU_GREGO_INTRO : s.id === "hebraico" ? ETU_HEB_INTRO : ""}</div>
       ${etuAdm() && l.length ? `<details class="sp-adm"><summary>⚙ Gerenciar os materiais desta sala (só a Direção)</summary><div class="sm-lista" style="--c:${s.cor}">${l.map(etuSalaCard).join("")}</div></details>` : ""}
@@ -11180,7 +11232,7 @@ function etuChavesDesenha() {
         <button type="button" ${ir(["alunos"])}><span>👤</span><b>Alunos</b><small>${na} inscritos</small><em>Acesso, cursos, prévia, carteirinha</em></button>
       </div>
       <div class="ck-card mestra"><div class="ck-h"><b>🔐 Chave geral da plataforma</b></div><p class="ck-ajuda" style="margin:0 0 8px"><b>Trancar tudo</b>: todos os cursos ficam só em apresentação (ninguém abre as aulas, nem os matriculados) e todas as salas grátis ficam fechadas. <b>Abrir tudo</b>: volta tudo a funcionar.</p><div class="res"><button type="button" class="btn btn-red btn-sm" data-ck-geral="trancar">🔒 Trancar tudo</button><button type="button" class="btn btn-gold btn-sm" data-ck-geral="abrir">🔓 Abrir tudo</button></div></div>
-      <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}${etuChaveSw("ckVin", !etuChv("cfg:vinheta-off"), "Vinheta com música ao abrir", "Ao entrar numa sala, disciplina ou aula: o brasão aparece com um toque musical solene antes de abrir.")}</div>`;
+      <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}${etuChaveSw("ckVin", !etuChv("cfg:vinheta-off"), "Vinheta com música ao abrir", "Ao entrar numa sala, disciplina, aula ou vídeo: o brasão aparece e toca a música da escola (até 1 minuto; no vídeo, só na abertura). Há sempre o botão “Silenciar a música”.")}</div>`;
   } else if (nivel === "cursos") {
     trilha += ` › <a ${ir(["cursos"])}>Cursos</a>`;
     if (cam.length === 1) {
@@ -11255,7 +11307,7 @@ function etuChavesDesenha() {
       const c = CURSOS.find((x) => x.id === b.parentNode.dataset.ckCurso), v = b.dataset.v;
       try { await etuSalvaCurso(c, { ativo: v !== "oculto", em_breve: v === "previa" }); redesenha(); ok((v === "aberto" ? "🔓 ABERTO" : v === "previa" ? "👁 SÓ APRESENTAÇÃO" : "🔒 OCULTO") + " — " + (c.titulo || "Curso")); } catch (e) { erro(e); }
     });
-    { const vi = r.querySelector("#ckVin"); if (vi) vi.onchange = async () => { try { await etuChvSet(vi.checked ? [] : ["cfg:vinheta-off"], vi.checked ? ["cfg:vinheta-off"] : []); redesenha(); ok(vi.checked ? "🎵 VINHETA LIGADA" : "🔇 VINHETA DESLIGADA"); if (vi.checked) etuVinheta("Escola Teológica União"); } catch (e) { vi.checked = !vi.checked; erro(e); } }; }
+    { const vi = r.querySelector("#ckVin"); if (vi) vi.onchange = async () => { try { await etuChvSet(vi.checked ? [] : ["cfg:vinheta-off"], vi.checked ? ["cfg:vinheta-off"] : []); redesenha(); ok(vi.checked ? "🎵 VINHETA LIGADA" : "🔇 VINHETA DESLIGADA"); if (vi.checked) etuVinheta("Escola Teológica União", "Vinheta de abertura"); } catch (e) { vi.checked = !vi.checked; erro(e); } }; }
     r.querySelectorAll("[id^=ckCert-]").forEach((i) => i.onchange = async () => {
       const c = CURSOS.find((x) => "ckCert-" + x.id === i.id);
       try { await etuSalvaCurso(c, { oferece_certificado: i.checked }); redesenha(); ok(AB(i.checked, "Certificado LIGADO", "Certificado DESLIGADO") + " — " + (c.titulo || "Curso")); } catch (e) { i.checked = !i.checked; erro(e); }
