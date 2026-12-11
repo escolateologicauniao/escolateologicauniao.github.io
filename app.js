@@ -6013,7 +6013,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 116 · 10/12/2026";
+  var VERSAO = "Versão 117 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -7544,6 +7544,20 @@ function etuLeituraDia(d) {
   }
   return g.map((x) => x.i === x.f ? `${x.l} ${x.i}` : `${x.l} ${x.i}–${x.f}`).join("; ");
 }
+function etuLeituraCaps(d) {
+  const a = Math.floor((d - 1) * ETU_CAPS.length / 365), b = Math.floor(d * ETU_CAPS.length / 365) - 1, l = [];
+  for (let i = a; i <= b; i++) l.push(ETU_CAPS[i][0] + " " + ETU_CAPS[i][1]);
+  return l;
+}
+function etuLeituraEstado(d) {
+  const C = etuLS("etu_leit_cap", {}), caps = etuLeituraCaps(d);
+  const lidos = etuLS("etu_leitura", {});
+  if (lidos[d]) return { pct: 100, ok: true, ini: true, caps };
+  let soma = 0, ini = false;
+  caps.forEach((k) => { const x = C[k]; if (x) { ini = true; soma += x.ok ? 100 : (x.p || 0); } });
+  const pct = caps.length ? Math.round(soma / caps.length) : 0;
+  return { pct, ok: caps.length > 0 && caps.every((k) => C[k] && C[k].ok), ini, caps };
+}
 function etuLeitura() {
   const r = $("#leituraBox");
   if (!r) return;
@@ -7552,25 +7566,33 @@ function etuLeitura() {
     ini = etuHoje();
     etuLSs("etu_leitura_ini", ini);
   }
-  const lidos = etuLS("etu_leitura", {}), hoje = Math.min(365, Math.max(1, Math.floor((new Date(etuHoje()) - new Date(ini)) / 864e5) + 1)), feitos = Object.keys(lidos).length;
-  const linha = (d) => `<label class="lt-d ${lidos[d] ? "ok" : ""} ${d === hoje ? "hoje" : ""}"><input type="checkbox" data-ld="${d}" ${lidos[d] ? "checked" : ""}><span class="lt-n">Dia ${d}</span><span class="lt-t">${esc(etuLeituraDia(d))}</span></label>`;
+  const lidos = etuLS("etu_leitura", {});
+  for (let d = 1; d <= 365; d++) if (!lidos[d] && etuLeituraEstado(d).ok) lidos[d] = etuHoje();
+  etuLSs("etu_leitura", lidos);
+  const hoje = Math.min(365, Math.max(1, Math.floor((new Date(etuHoje()) - new Date(ini)) / 864e5) + 1)), feitos = Object.keys(lidos).length;
+  const eh = etuLeituraEstado(hoje);
+  const linha = (d) => {
+    const e = etuLeituraEstado(d), cls = e.ok ? "ok" : e.ini ? "pend" : "";
+    const sit = e.ok ? "✓ Concluído" : e.ini ? `Pendente · ${e.pct}%` : "Não iniciado";
+    return `<button type="button" class="lt-d ${cls} ${d === hoje ? "hoje" : ""}" data-ldia="${d}"><span class="lt-c" aria-hidden="true">${e.ok ? "✓" : e.ini ? "◐" : ""}</span><span class="lt-n">Dia ${d}</span><span class="lt-tx"><span class="lt-t">${esc(etuLeituraDia(d))}</span><span class="lt-s">${sit}</span><span class="lt-b"><i style="width:${e.pct}%"></i></span></span><span class="lt-ab">›</span></button>`;
+  };
   let semana = "";
   for (let d = Math.max(1, hoje - 2); d <= Math.min(365, hoje + 4); d++) semana += linha(d);
-  r.innerHTML = `<div class="panel lt-hoje"><small>LEITURA DE HOJE · DIA ${hoje} DE 365</small><h3>${esc(etuLeituraDia(hoje))}</h3><div class="progress"><i style="width:${Math.round(feitos * 100 / 365)}%"></i></div><p class="meta">${feitos} de 365 dias lidos (${Math.round(feitos * 100 / 365)}%). O plano percorre a Bíblia inteira, de Gênesis a Apocalipse, em ordem.</p></div>
+  r.innerHTML = `<div class="panel lt-hoje"><small>LEITURA DE HOJE · DIA ${hoje} DE 365</small><h3>${esc(etuLeituraDia(hoje))}</h3>
+    <div class="lt-hb"><span>Leitura de hoje</span><b>${eh.pct}%</b></div><div class="progress lt-pg"><i style="width:${eh.pct}%"></i></div>
+    <div class="acts" style="margin:14px 0 6px"><button type="button" class="btn btn-gold" id="ltLer">📖 ${eh.ok ? "Ler de novo" : eh.ini ? "Continuar a leitura" : "Ler agora"}</button><button type="button" class="btn btn-line" id="ltBib">Abrir a Bíblia</button></div>
+    <p class="meta">${feitos} de 365 dias concluídos (${Math.round(feitos * 100 / 365)}%). Toque no dia para abrir o texto: o capítulo é marcado como lido sozinho quando você chega ao fim da leitura.</p></div>
     <h3 style="margin:22px 0 8px">Esta semana</h3><div class="lt-lista">${semana}</div>
     <details class="perg" style="margin-top:18px"><summary>Ver o plano completo (365 dias)</summary><div class="lt-lista" id="ltTudo"></div></details>
     <p style="font-size:14.5px;color:var(--muted)">O plano começou em ${fmtDate(ini)} neste aparelho. <button type="button" class="btn btn-line btn-sm" id="ltZera">Recomeçar a partir de hoje</button></p>`;
-  const liga = (root) => root.querySelectorAll("[data-ld]").forEach((c) => c.onchange = () => {
-    const L = etuLS("etu_leitura", {});
-    if (c.checked) {
-      L[c.dataset.ld] = etuHoje();
-      etuSom("certo");
-    } else delete L[c.dataset.ld];
-    etuLSs("etu_leitura", L);
-    etuConfereMedalhas();
-    etuLeitura();
+  const liga = (root) => root.querySelectorAll("[data-ldia]").forEach((b) => b.onclick = () => {
+    const d = +b.dataset.ldia, e = etuLeituraEstado(d), C = etuLS("etu_leit_cap", {});
+    const prox = e.caps.find((k) => !(C[k] && C[k].ok)) || e.caps[0];
+    etuBiblia({ ref: prox, dia: d });
   });
   liga(r);
+  $("#ltLer").onclick = () => r.querySelector(`[data-ldia="${hoje}"]`).click();
+  $("#ltBib").onclick = () => etuBiblia({ ref: etuLS("etu_bib_ult", "Gênesis 1") });
   r.querySelector("details").ontoggle = (e) => {
     const t = $("#ltTudo");
     if (e.target.open && !t.innerHTML) {
@@ -7583,6 +7605,7 @@ function etuLeitura() {
   $("#ltZera").onclick = () => confirmBox("Recomeçar o plano de leitura a partir de hoje? As marcações feitas serão apagadas.", () => {
     etuLSs("etu_leitura_ini", etuHoje());
     etuLSs("etu_leitura", {});
+    etuLSs("etu_leit_cap", {});
     etuLeitura();
   });
 }
@@ -12188,4 +12211,196 @@ function etuLigaCursoHero(cid) {
   }
   addEventListener("hashchange", abre);
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => setTimeout(abre, 300)); else setTimeout(abre, 300);
+})();
+
+
+/* ===== Bíblia dentro da plataforma: leitura com progresso e marcação automática ===== */
+(function () {
+  const OSIS = ["Gen","Exod","Lev","Num","Deut","Josh","Judg","Ruth","1Sam","2Sam","1Kgs","2Kgs","1Chr","2Chr","Ezra","Neh","Esth","Job","Ps","Prov","Eccl","Song","Isa","Jer","Lam","Ezek","Dan","Hos","Joel","Amos","Obad","Jonah","Mic","Nah","Hab","Zeph","Hag","Zech","Mal","Matt","Mark","Luke","John","Acts","Rom","1Cor","2Cor","Gal","Eph","Phil","Col","1Thess","2Thess","1Tim","2Tim","Titus","Phlm","Heb","Jas","1Pet","2Pet","1John","2John","3John","Jude","Rev"];
+  const SHA = "9586bd8228a747962df1ee8692730422fb7eb2ec", CACHE = "etu-biblia-1";
+  const URLS = (o) => [`https://raw.githubusercontent.com/midvash/bible-data/${SHA}/versions/pt/almeida-livre/books/${o}.json`, `https://cdn.jsdelivr.net/gh/midvash/bible-data@${SHA}/versions/pt/almeida-livre/books/${o}.json`];
+  const mem = {};
+  async function livro(i) {
+    if (mem[i]) return mem[i];
+    const o = OSIS[i];
+    let txt = null;
+    try { const c = await caches.open(CACHE); const r = await c.match("biblia/" + o); if (r) txt = await r.text(); } catch (e) {}
+    if (!txt) {
+      for (const u of URLS(o)) {
+        try { const r = await fetch(u); if (r.ok) { txt = await r.text(); try { const c = await caches.open(CACHE); await c.put("biblia/" + o, new Response(txt, { headers: { "Content-Type": "application/json" } })); } catch (e) {} break; } } catch (e) {}
+      }
+    }
+    if (!txt) throw new Error("sem conexão");
+    const j = JSON.parse(txt);
+    mem[i] = j.chapters.map((c) => c.verses.map((v) => [v.number, v.text]));
+    return mem[i];
+  }
+  const parse = (ref) => {
+    const m = String(ref || "").match(/^(.*\S)\s+(\d+)$/);
+    let i = m ? ETU_LIVROS.findIndex((x) => x[0] === m[1]) : -1;
+    if (i < 0) return { i: 0, c: 1 };
+    return { i, c: Math.min(Math.max(1, +m[2]), ETU_LIVROS[i][1]) };
+  };
+  const nome = (i, c) => ETU_LIVROS[i][0] + " " + c;
+  const css = `
+#etuBb{position:fixed;inset:0;z-index:150;background:#FBF7EE;display:flex;flex-direction:column;color:#1B2238}
+#etuBb .bb-top{background:#14213D;color:#fff;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;border-bottom:2px solid #C9A24A}
+#etuBb .bb-top button{background:transparent;border:1.5px solid #C9A24A;color:#F2D27A;border-radius:10px;min-width:42px;height:40px;font-size:17px;font-weight:700;padding:0 10px;font-family:inherit}
+#etuBb .bb-tt{flex:1;min-width:0;line-height:1.15}
+#etuBb .bb-tt b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Cinzel',Georgia,serif;letter-spacing:.02em}
+#etuBb .bb-tt small{color:#F2D27A;font-size:12.5px;letter-spacing:.05em}
+#etuBb .bb-pg{height:8px;background:#E7DDC6;position:relative}
+#etuBb .bb-pg i{position:absolute;left:0;top:0;bottom:0;width:0;background:#1F8A4C;transition:width .2s}
+#etuBb .bb-pgt{display:flex;justify-content:space-between;font-size:13px;padding:5px 14px;background:#F4ECD9;color:#5A4A22;font-weight:700}
+#etuBb .bb-sc{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 18px 40px}
+#etuBb .bb-tx{max-width:720px;margin:0 auto;font-family:'EB Garamond',Georgia,serif;line-height:1.75}
+#etuBb .bb-tx h2{font-family:'Cinzel',Georgia,serif;color:#7A1C2A;text-align:center;font-size:24px;margin:4px 0 16px}
+#etuBb .bb-tx p{margin:0 0 6px}
+#etuBb .bb-tx sup{color:#8C6A1E;font-weight:700;font-size:.62em;margin-right:3px;font-family:Arial,sans-serif}
+#etuBb .bb-tx .bb-ad{color:#5D6476}
+#etuBb .bb-fim{max-width:720px;margin:26px auto 0;text-align:center}
+#etuBb .bb-st{border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:14px}
+#etuBb .bb-st.ok{background:#E3F4EA;color:#1F6B45;border:1.5px solid #1F8A4C}
+#etuBb .bb-st.pend{background:#FBE9E9;color:#8E1F2B;border:1.5px solid #C0392B}
+#etuBb .bb-nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#etuBb .bb-cr{font-size:12.5px;color:#6B6B6B;margin-top:22px;line-height:1.5}
+#etuBb .bb-dia{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px 10px;background:#fff;border-bottom:1px solid #E1D4B2}
+#etuBb .bb-dia button{border:1.5px solid #E1D4B2;background:#fff;border-radius:999px;padding:5px 11px;font-size:13.5px;font-weight:700;color:#1B2238;font-family:inherit}
+#etuBb .bb-dia button.on{border-color:#C9A24A;background:#FFF7E0}
+#etuBb .bb-dia button.ok{border-color:#1F8A4C;color:#1F6B45;background:#E3F4EA}
+#etuBb .bb-dia button.pend{border-color:#C0392B;color:#8E1F2B}
+#etuBbP{position:fixed;inset:0;z-index:160;background:rgba(10,16,32,.6);display:flex;align-items:flex-end}
+#etuBbP .bp{background:#FBF7EE;width:100%;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px 28px}
+#etuBbP h4{margin:10px 0 8px;color:#7A1C2A;font-family:'Cinzel',Georgia,serif}
+#etuBbP .bp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px}
+#etuBbP .bp-g.n{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+#etuBbP .bp-g button{border:1.5px solid #E1D4B2;background:#fff;border-radius:9px;padding:9px 6px;font-size:14px;color:#1B2238;font-family:inherit}
+#etuBbP .bp-g button.ok{background:#E3F4EA;border-color:#1F8A4C}
+#etuBbP .bp-g button.pend{border-color:#C0392B}
+#etuBbP .bp-h{display:flex;justify-content:space-between;align-items:center}
+html.etu-bb-on body>*:not(#etuBb):not(#etuBbP):not(.modal):not(#modalRoot):not(script):not(style){visibility:hidden!important}
+.lt-d{width:100%;text-align:left;font:inherit;font-family:inherit}
+.lt-c{flex:0 0 24px;height:24px;border-radius:50%;border:2px solid #B9AC8C;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.lt-d.ok .lt-c{background:#1F8A4C;border-color:#1F8A4C}
+.lt-d.pend .lt-c{border-color:#C0392B;color:#C0392B}
+.lt-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lt-s{font-size:13px;font-weight:700;color:#6B6B6B}
+.lt-d.ok .lt-s{color:#1F6B45}.lt-d.pend .lt-s{color:#B03030}
+.lt-b{height:6px;background:#EFE6D2;border-radius:6px;overflow:hidden}
+.lt-b i{display:block;height:100%;background:#1F8A4C}
+.lt-d.pend .lt-b i{background:#C0392B}
+.lt-d.pend{border-color:#D98B8B;background:#FFF8F7}
+.lt-d.ok .lt-t{text-decoration:none;opacity:1}
+.lt-ab{color:#8C6A1E;font-size:24px;font-weight:700}
+.lt-hb{display:flex;justify-content:space-between;font-size:14px;color:#5A4A22;font-weight:700;margin-bottom:4px}
+.lt-pg i{background:#1F8A4C!important}`;
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+
+  let estado = null, aberto = false, t0 = 0, maxp = 0, timer = null;
+  const C = () => etuLS("etu_leit_cap", {});
+  const salvaCap = (k, p, ok) => {
+    const L = C(), x = L[k] || { p: 0 };
+    x.p = Math.max(x.p || 0, p);
+    if (ok && !x.ok) x.ok = etuHoje();
+    L[k] = x; etuLSs("etu_leit_cap", L);
+  };
+  const tempoMin = (nv) => Math.min(90, Math.max(15, nv * 2));
+  function fecha(viaHist) {
+    const d = document.getElementById("etuBb"); if (d) d.remove();
+    const p = document.getElementById("etuBbP"); if (p) p.remove();
+    clearInterval(timer);
+    document.documentElement.style.overflow = ""; document.documentElement.classList.remove("etu-bb-on");
+    if (aberto && !viaHist) { aberto = false; try { history.back(); } catch (e) {} } else aberto = false;
+    try { if (document.getElementById("leituraBox")) etuLeitura(); } catch (e) {}
+  }
+  function chipsDia() {
+    if (!estado.dia) return "";
+    const L = C();
+    return `<div class="bb-dia">${etuLeituraCaps(estado.dia).map((k) => `<button type="button" data-bbk="${esc(k)}" class="${k === nome(estado.i, estado.c) ? "on " : ""}${L[k] && L[k].ok ? "ok" : L[k] ? "pend" : ""}">${L[k] && L[k].ok ? "✓ " : ""}${esc(k)}</button>`).join("")}</div>`;
+  }
+  async function render() {
+    let d = document.getElementById("etuBb");
+    if (!d) { d = document.createElement("div"); d.id = "etuBb"; d.setAttribute("role", "dialog"); document.body.appendChild(d); }
+    const k = nome(estado.i, estado.c);
+    etuLSs("etu_bib_ult", k);
+    const fs = etuLS("etu_bib_fs", 20);
+    d.innerHTML = `<div class="bb-top"><button type="button" data-bb="x" aria-label="Voltar">‹</button><div class="bb-tt"><b>${esc(k)}</b><small>${estado.dia ? "PLANO DE LEITURA · DIA " + estado.dia : "BÍBLIA SAGRADA"}</small></div><button type="button" data-bb="fs" aria-label="Tamanho da letra">Aa</button><button type="button" data-bb="liv">Livros</button></div>
+      <div class="bb-pg"><i></i></div><div class="bb-pgt"><span id="bbPs">Leitura do capítulo</span><span id="bbPn">0%</span></div>${chipsDia()}
+      <div class="bb-sc"><div class="bb-tx" style="font-size:${fs}px"><h2>${esc(k)}</h2><p style="text-align:center;color:#6B6B6B">Abrindo o texto…</p></div></div>`;
+    const sc = d.querySelector(".bb-sc");
+    d.querySelector('[data-bb="x"]').onclick = () => fecha();
+    d.querySelector('[data-bb="fs"]').onclick = () => { const n = etuLS("etu_bib_fs", 20); const v = n >= 26 ? 17 : n + 3; etuLSs("etu_bib_fs", v); d.querySelector(".bb-tx").style.fontSize = v + "px"; };
+    d.querySelector('[data-bb="liv"]').onclick = escolhe;
+    d.querySelectorAll("[data-bbk]").forEach((b) => b.onclick = () => { const p = parse(b.dataset.bbk); estado.i = p.i; estado.c = p.c; render(); });
+    let vs;
+    try { vs = (await livro(estado.i))[estado.c - 1] || []; }
+    catch (e) { d.querySelector(".bb-tx").innerHTML = `<h2>${esc(k)}</h2><p style="text-align:center">Não foi possível abrir o texto agora. Verifique a internet e toque em <b>Tentar de novo</b>.</p><p style="text-align:center"><button type="button" class="btn btn-gold" id="bbTt">Tentar de novo</button></p>`; d.querySelector("#bbTt").onclick = render; return; }
+    if (nome(estado.i, estado.c) !== k) return;
+    const fmt = (t) => esc(t).replace(/\[([^\]]+)\]/g, '<i class="bb-ad">$1</i>');
+    const L = C(), jaOk = L[k] && L[k].ok;
+    const temProx = estado.c < ETU_LIVROS[estado.i][1] || estado.i < 65, temAnt = estado.c > 1 || estado.i > 0;
+    d.querySelector(".bb-tx").innerHTML = `<h2>${esc(k)}</h2>${vs.map(([n, t]) => `<p><sup>${n}</sup>${fmt(t)}</p>`).join("")}`;
+    d.querySelector(".bb-sc").insertAdjacentHTML("beforeend", `<div class="bb-fim"><div class="bb-st ${jaOk ? "ok" : "pend"}" id="bbSt">${jaOk ? "✓ Capítulo lido" : "Leia até o fim para concluir este capítulo"}</div>
+      <div class="bb-nav">${temAnt ? '<button type="button" class="btn btn-line" data-bb="ant">‹ Anterior</button>' : ""}${temProx ? '<button type="button" class="btn btn-gold" data-bb="prox">Próximo capítulo ›</button>' : ""}</div>
+      <p class="bb-cr">Texto bíblico: Bíblia Livre (BLIVRE), revisão de 2018 da tradução de João Ferreira de Almeida feita sobre o Texto Recebido. © Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 4.0 Brasil. As palavras em cinza e itálico foram acrescentadas pelos tradutores para completar o sentido em português.</p></div>`);
+    const prox = d.querySelector('[data-bb="prox"]'), ant = d.querySelector('[data-bb="ant"]');
+    const vai = (dl) => { let i = estado.i, c = estado.c + dl; if (c < 1) { i--; c = ETU_LIVROS[i][1]; } else if (c > ETU_LIVROS[i][1]) { i++; c = 1; } estado.i = i; estado.c = c; if (estado.dia && !etuLeituraCaps(estado.dia).includes(nome(i, c))) estado.dia = null; render(); };
+    if (prox) prox.onclick = () => {
+      if (estado.dia) { const caps = etuLeituraCaps(estado.dia), j = caps.indexOf(k); if (j >= 0 && j === caps.length - 1 && etuLeituraEstado(estado.dia).ok) { const nd = estado.dia + 1; if (nd <= 365) { estado.dia = nd; } } }
+      vai(1);
+    };
+    if (ant) ant.onclick = () => vai(-1);
+    t0 = Date.now(); maxp = jaOk ? 100 : ((L[k] && L[k].p) || 0);
+    const minimo = tempoMin(vs.length) * 1000;
+    const bar = d.querySelector(".bb-pg i"), pn = d.querySelector("#bbPn"), ps = d.querySelector("#bbPs");
+    const mostra = () => { bar.style.width = maxp + "%"; bar.style.background = maxp >= 100 ? "#1F8A4C" : "#C0392B"; pn.textContent = maxp + "%"; ps.textContent = maxp >= 100 ? "✓ Capítulo concluído" : "Leitura do capítulo · pendente"; };
+    const conclui = () => {
+      salvaCap(k, 100, true); maxp = 100; mostra();
+      const s = d.querySelector("#bbSt"); if (s) { s.className = "bb-st ok"; s.textContent = "✓ Capítulo lido"; }
+      d.querySelectorAll(`[data-bbk="${CSS.escape(k)}"]`).forEach((b) => { b.className = "on ok"; b.textContent = "✓ " + k; });
+      try { etuSom("certo"); } catch (e) {}
+      if (estado.dia && etuLeituraEstado(estado.dia).ok) {
+        const lidos = etuLS("etu_leitura", {}); if (!lidos[estado.dia]) { lidos[estado.dia] = etuHoje(); etuLSs("etu_leitura", lidos); try { etuConfete(); etuAviso(`<b>Dia ${estado.dia} concluído!</b><span>Toda a leitura do dia foi feita. Que a Palavra frutifique em você.</span>`); } catch (e) {} try { etuConfereMedalhas(); } catch (e) {} }
+      }
+    };
+    const mede = () => {
+      if (!document.body.contains(sc)) return;
+      const tx = d.querySelector(".bb-tx"), alvo = tx.offsetTop + tx.offsetHeight - sc.clientHeight;
+      let p = alvo <= 0 ? 100 : Math.round(Math.min(1, sc.scrollTop / alvo) * 100);
+      if (maxp >= 100) return;
+      const pronto = Date.now() - t0 >= minimo;
+      if (p >= 100 && !pronto) { p = 99; const s = d.querySelector("#bbSt"); if (s) s.textContent = "Leia com calma: o capítulo será concluído em instantes."; }
+      if (p > maxp) { maxp = p; salvaCap(k, p, false); mostra(); }
+      if (p >= 100 && pronto) conclui();
+    };
+    sc.onscroll = mede; clearInterval(timer); timer = setInterval(mede, 1500);
+    sc.scrollTop = 0; mostra();
+  }
+  function escolhe() {
+    const L = C();
+    let p = document.getElementById("etuBbP"); if (p) p.remove();
+    p = document.createElement("div"); p.id = "etuBbP";
+    const est = (i) => { let ok = 0, ini = 0; for (let c = 1; c <= ETU_LIVROS[i][1]; c++) { const x = L[nome(i, c)]; if (x) { ini++; if (x.ok) ok++; } } return ok === ETU_LIVROS[i][1] ? "ok" : ini ? "pend" : ""; };
+    const bt = (a, b) => ETU_LIVROS.slice(a, b).map((x, j) => `<button type="button" data-bpl="${a + j}" class="${est(a + j)}">${esc(x[0])}</button>`).join("");
+    p.innerHTML = `<div class="bp"><div class="bp-h"><b>Escolha o livro</b><button type="button" class="btn btn-line btn-sm" data-bpx>Fechar</button></div><h4>Antigo Testamento</h4><div class="bp-g">${bt(0, 39)}</div><h4>Novo Testamento</h4><div class="bp-g">${bt(39, 66)}</div></div>`;
+    document.body.appendChild(p);
+    p.onclick = (e) => { if (e.target === p || e.target.closest("[data-bpx]")) p.remove(); };
+    p.querySelectorAll("[data-bpl]").forEach((b) => b.onclick = () => {
+      const i = +b.dataset.bpl, n = ETU_LIVROS[i][1];
+      let h = ""; for (let c = 1; c <= n; c++) { const x = L[nome(i, c)]; h += `<button type="button" data-bpc="${c}" class="${x && x.ok ? "ok" : x ? "pend" : ""}">${c}</button>`; }
+      p.querySelector(".bp").innerHTML = `<div class="bp-h"><b>${esc(ETU_LIVROS[i][0])}: escolha o capítulo</b><button type="button" class="btn btn-line btn-sm" data-bpx>Fechar</button></div><div class="bp-g n" style="margin-top:12px">${h}</div>`;
+      p.querySelectorAll("[data-bpc]").forEach((c) => c.onclick = () => { p.remove(); estado.i = i; estado.c = +c.dataset.bpc; estado.dia = null; render(); });
+    });
+  }
+  window.etuBiblia = function (o) {
+    const r = parse(o && o.ref);
+    estado = { i: r.i, c: r.c, dia: (o && o.dia) || null };
+    document.documentElement.style.overflow = "hidden"; document.documentElement.classList.add("etu-bb-on");
+    render();
+    if (!aberto) { aberto = true; try { history.pushState(Object.assign({}, history.state || {}, { etuBb: 1 }), "", location.href); } catch (e) {} }
+  };
+  addEventListener("popstate", () => {
+    const p = document.getElementById("etuBbP");
+    if (aberto && !(history.state && history.state.etuBb)) { if (p) { p.remove(); try { history.pushState(Object.assign({}, history.state || {}, { etuBb: 1 }), "", location.href); } catch (e) {} return; } fecha(true); }
+  });
 })();
