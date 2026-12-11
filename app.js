@@ -6013,7 +6013,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 117 · 11/12/2026";
+  var VERSAO = "Versão 118 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -6884,8 +6884,127 @@ async function etuLigaEnquetes(root) {
   }
 }
 function etuOuvir() {
-  const l = S.mural.filter((m) => m.tipo === "Áudio" || m.tipo === "Podcast");
-  $("#ouvirGrid").innerHTML = l.length ? l.map(etuCard).join("") : '<div class="panel" style="grid-column:1/-1;text-align:center"><p style="margin:0">Os primeiros estudos em áudio e episódios do podcast serão publicados em breve.</p></div>';
+  const g = $("#ouvirGrid");
+  if (!g) return;
+  const W = g.parentNode;
+  const pv = (k) => { const x = (CONFIG.SALAS_FECHADAS || []).find((y) => y.indexOf("pod:" + k + "=") === 0); return x ? x.slice(k.length + 5) : ""; };
+  const live = etuChv("pod:aovivo"), yt = pv("live"), canal = pv("canal"), conv = pv("convite"), prox = pv("prox");
+  const yid = (u) => { const m = String(u).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ""; };
+  const v = yid(yt);
+  const eps = S.mural.filter((m) => m.tipo === "Áudio" || m.tipo === "Podcast");
+  let box = document.getElementById("podEst");
+  if (!box) { box = document.createElement("div"); box.id = "podEst"; W.insertBefore(box, g); }
+  if (!document.getElementById("podCss")) {
+    const st = document.createElement("style"); st.id = "podCss";
+    st.textContent = `#podEst{margin-bottom:26px}
+.pod-h{background:linear-gradient(135deg,#0F1A33,#1B2A4E 60%,#3A1420);border:1.5px solid #C9A24A;border-radius:18px;color:#fff;padding:22px 20px;position:relative;overflow:hidden}
+.pod-h:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:2px solid rgba(201,162,74,.25);box-shadow:0 0 0 26px rgba(201,162,74,.07),0 0 0 54px rgba(201,162,74,.05)}
+.pod-k{color:#F2D27A;font-size:12.5px;letter-spacing:.18em;font-weight:700}
+.pod-h h3{font-family:'Cinzel',Georgia,serif;font-size:27px;margin:6px 0 4px;color:#fff;line-height:1.15}
+.pod-h .pod-sub{color:#E8DDC0;font-size:16.5px;margin:0 0 10px}
+.pod-h .pod-vs{font-style:italic;color:#F5EBD3;border-left:3px solid #C9A24A;padding-left:10px;margin:12px 0 8px;font-size:15.5px}
+.pod-h .pod-cr{font-size:13px;color:#CDBF97}
+.pod-st{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 13px;font-weight:800;font-size:13px;letter-spacing:.06em;margin-top:6px}
+.pod-st.on{background:#C0392B;color:#fff}.pod-st.on i{width:9px;height:9px;border-radius:50%;background:#fff;animation:podP 1.2s infinite}
+.pod-st.off{background:rgba(255,255,255,.1);color:#F2D27A;border:1px solid rgba(201,162,74,.5)}
+@keyframes podP{50%{opacity:.25}}
+.pod-tela{margin-top:16px;border-radius:16px;overflow:hidden;background:#0B1328;border:1.5px solid #C9A24A;aspect-ratio:16/9;position:relative}
+.pod-tela iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pod-vazio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#E8DDC0;text-align:center;padding:16px;background:radial-gradient(circle at 50% 40%,#22345E,#0B1328 70%)}
+.pod-mic{width:58px;height:86px;border-radius:30px;border:3px solid #C9A24A;position:relative;margin-bottom:22px;background:repeating-linear-gradient(0deg,rgba(201,162,74,.25) 0 3px,transparent 3px 8px)}
+.pod-mic:after{content:"";position:absolute;left:50%;bottom:-20px;width:3px;height:16px;background:#C9A24A;transform:translateX(-50%)}
+.pod-vazio b{font-family:'Cinzel',Georgia,serif;font-size:17px;color:#fff}
+.pod-acts{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 4px}
+.pod-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:18px 0}
+.pod-c{background:#fff;border:1.5px solid #E1D4B2;border-radius:14px;padding:14px}
+.pod-c .n{width:30px;height:30px;border-radius:50%;background:#14213D;color:#F2D27A;display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:6px}
+.pod-c b{display:block;color:#7A1C2A;margin-bottom:3px}.pod-c p{margin:0;font-size:15px}
+.pod-chat{background:#fff;border:1.5px solid #E1D4B2;border-radius:16px;overflow:hidden;margin-top:18px}
+.pod-chat .ch-h{background:#14213D;color:#fff;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.pod-chat .ch-h small{color:#F2D27A;font-weight:600}
+.pod-ab{display:flex;border-bottom:1px solid #E1D4B2}.pod-ab button{flex:1;border:0;background:#FBF7EE;padding:10px;font-weight:700;font-family:inherit;color:#5A4A22}.pod-ab button.on{background:#fff;color:#7A1C2A;box-shadow:inset 0 -3px #C9A24A}
+.pod-ms{height:300px;overflow-y:auto;padding:12px;background:#F7F1E3}
+.pod-m{background:#fff;border-radius:12px;padding:8px 11px;margin:0 0 8px;max-width:88%;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pod-m.eu{margin-left:auto;background:#E3F4EA}.pod-m.dir{border:1.5px solid #C9A24A}.pod-m.pq{border-left:4px solid #7A1C2A}
+.pod-m b{font-size:13px;color:#7A1C2A}.pod-m span{display:block;font-size:15.5px;white-space:pre-wrap;word-break:break-word}.pod-m small{font-size:11.5px;color:#888}
+.pod-cp{display:flex;gap:8px;padding:10px;border-top:1px solid #E1D4B2;align-items:center}
+.pod-cp input[type=text]{flex:1;border:1.5px solid #E1D4B2;border-radius:999px;padding:10px 14px;font-size:16px;font-family:inherit}
+.pod-cp label{font-size:13px;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.pod-lk{padding:14px;text-align:center;color:#5A4A22;font-size:15px}
+.pod-ad{background:#FFF7E0;border:1.5px dashed #C9A24A;border-radius:14px;padding:14px;margin-top:18px}
+.pod-ad label{display:block;font-weight:700;font-size:14px;margin:8px 0 3px}.pod-ad input{width:100%;border:1.5px solid #E1D4B2;border-radius:9px;padding:9px;font-size:15px;box-sizing:border-box}
+.pod-eh{font-family:'Cinzel',Georgia,serif;color:#14213D;margin:26px 0 6px;font-size:22px}`;
+    document.head.appendChild(st);
+  }
+  const est = live ? '<span class="pod-st on"><i></i>AO VIVO AGORA</span>' : `<span class="pod-st off">${prox ? "PRÓXIMA TRANSMISSÃO: " + esc(prox) : "ESTÚDIO EM PREPARAÇÃO"}</span>`;
+  const tela = v ? `<iframe src="https://www.youtube.com/embed/${v}?rel=0&modestbranding=1&playsinline=1" title="Transmissão do podcast" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<div class="pod-vazio"><div class="pod-mic"></div><b>Estúdio Palavra em Diálogo</b><span style="margin-top:6px;font-size:14.5px">${live ? "A transmissão vai começar." : "Quando houver transmissão ao vivo, ela aparece aqui."}</span></div>`;
+  const ytLink = yt || canal;
+  box.innerHTML = `<section class="pod-h"><div class="pod-k">O PODCAST DA ESCOLA TEOLÓGICA UNIÃO</div><h3>Palavra em Diálogo</h3><p class="pod-sub">Conversas bíblicas e teológicas para firmar a mente na verdade e aquecer o coração na fé.</p>${est}
+    <p class="pod-vs">“Então aqueles que temeram ao SENHOR falaram cada um a seu próximo, e o SENHOR prestou atenção e ouviu” (Malaquias 3.16).</p>
+    <div class="pod-cr">Idealizado e conduzido pelo Pr. Charlei de Jesus Lima Dias · Curso Livre de Teologia</div></section>
+    <div class="pod-tela">${tela}</div>
+    <div class="pod-acts">${ytLink ? `<a class="btn btn-gold" href="${esc(ytLink)}" target="_blank" rel="noopener">▶ Assistir no YouTube</a>` : ""}${live && conv ? `<a class="btn btn-navy" href="${esc(conv)}" target="_blank" rel="noopener">🎙️ Entrar na conversa com voz</a>` : ""}${canal ? `<a class="btn btn-line" href="${esc(canal)}" target="_blank" rel="noopener">🔔 Inscrever-se no canal</a>` : ""}</div>
+    <div class="pod-chat"><div class="ch-h"><span>💬 Conversa com o estúdio</span><small>${live ? "ao vivo" : "mensagens e perguntas"}</small></div>
+      <div class="pod-ab"><button type="button" class="on" data-pab="t">Mensagens</button><button type="button" data-pab="p">Perguntas</button></div>
+      <div class="pod-ms" id="podMs"><p class="pod-lk">Abrindo a conversa…</p></div><div id="podCp"></div></div>
+    <h3 class="pod-eh">Como participar</h3>
+    <div class="pod-cards"><div class="pod-c"><div class="n">1</div><b>Assista e ouça</b><p>Acompanhe a transmissão aqui ou no YouTube, e ouça os episódios gravados logo abaixo.</p></div>
+      <div class="pod-c"><div class="n">2</div><b>Escreva e pergunte</b><p>Entre na sua conta, mande sua mensagem e marque “é uma pergunta” para que ela seja respondida no programa.</p></div>
+      <div class="pod-c"><div class="n">3</div><b>Fale ao vivo</b><p>Durante a transmissão, toque em “Entrar na conversa com voz”: a Direção recebe você no estúdio e todos ouvem a sua voz.</p></div></div>
+    ${etuAdm() ? `<div class="pod-ad"><b>⚙ Estúdio · somente a Direção vê</b>
+      <label for="podLive">Link da transmissão ou do vídeo no YouTube</label><input id="podLive" value="${esc(yt)}" placeholder="https://youtube.com/live/...">
+      <label for="podCanal">Link do canal no YouTube</label><input id="podCanal" value="${esc(canal)}" placeholder="https://youtube.com/@...">
+      <label for="podConv">Link de convite para falar com voz (StreamYard)</label><input id="podConv" value="${esc(conv)}" placeholder="https://streamyard.com/...">
+      <label for="podProx">Próxima transmissão (texto)</label><input id="podProx" value="${esc(prox)}" placeholder="Sábado, 20h">
+      <div class="acts" style="margin-top:12px"><button type="button" class="btn btn-gold" id="podSalva">Salvar</button><button type="button" class="btn ${live ? "btn-red" : "btn-navy"}" id="podVivo">${live ? "■ Encerrar o ao vivo" : "● Estamos ao vivo"}</button></div><div class="msg hidden" id="podMsg"></div></div>` : ""}
+    <h3 class="pod-eh">Episódios</h3>`;
+  g.innerHTML = eps.length ? eps.map(etuCard).join("") : '<div class="panel" style="grid-column:1/-1;text-align:center"><p style="margin:0">Os primeiros episódios do podcast Palavra em Diálogo serão publicados em breve.</p></div>';
+  if (etuAdm()) {
+    const salva = async (extra) => {
+      const novos = [["live", $("#podLive").value], ["canal", $("#podCanal").value], ["convite", $("#podConv").value], ["prox", $("#podProx").value]].filter((x) => x[1].trim()).map((x) => "pod:" + x[0] + "=" + x[1].trim());
+      const velhos = (CONFIG.SALAS_FECHADAS || []).filter((y) => /^pod:(live|canal|convite|prox)=/.test(y));
+      try {
+        await etuChvSet(novos.concat(extra.add || []), velhos.concat(extra.rem || []));
+        etuOuvir(); show($("#podMsg"), "Estúdio salvo.", "ok");
+      } catch (e) { show($("#podMsg"), "Não foi possível salvar: " + e.message, "err"); }
+    };
+    $("#podSalva").onclick = () => salva({});
+    $("#podVivo").onclick = () => salva(live ? { rem: ["pod:aovivo"] } : { add: ["pod:aovivo"] });
+  }
+  etuPodChat();
+}
+async function etuPodChat() {
+  const ms = $("#podMs"), cp = $("#podCp");
+  if (!ms) return;
+  let aba = "t", lista = [], sala = "podcast";
+  const PQ = "❓ ";
+  const hora = (d) => { try { const x = new Date(d); return x.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + x.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
+  const pinta = () => {
+    const l = aba === "p" ? lista.filter((m) => String(m.texto).indexOf(PQ) === 0) : lista;
+    ms.innerHTML = l.length ? l.map((m) => { const pq = String(m.texto).indexOf(PQ) === 0; return `<div class="pod-m ${S.user && m.user_id === S.user.id ? "eu" : ""} ${m.is_direcao ? "dir" : ""} ${pq ? "pq" : ""}"><b>${esc(m.is_direcao ? "Direção · " + (m.nome || "") : m.nome || "Aluno")}${pq ? " · PERGUNTA" : ""}</b><span>${esc(pq ? m.texto.slice(PQ.length) : m.texto)}</span><small>${hora(m.criado_em)}</small></div>`; }).join("") : `<p class="pod-lk">${aba === "p" ? "Nenhuma pergunta ainda. Seja o primeiro a perguntar." : "Ainda não há mensagens. Comece a conversa."}</p>`;
+    ms.scrollTop = ms.scrollHeight;
+  };
+  document.querySelectorAll("[data-pab]").forEach((b) => b.onclick = () => { aba = b.dataset.pab; document.querySelectorAll("[data-pab]").forEach((x) => x.classList.toggle("on", x === b)); pinta(); });
+  const carrega = async () => { try { lista = await API.mensagens(sala); } catch (e) { if (sala === "podcast") { sala = "geral"; try { lista = await API.mensagens(sala); } catch (e2) { lista = []; } } } pinta(); };
+  await carrega();
+  try { if (window.etuPodSai) window.etuPodSai(); window.etuPodSai = API.ouvirMensagens(sala, carrega); } catch (e) {}
+  const adm = etuAdm();
+  let trava = "";
+  if (!S.user) trava = 'Entre na sua conta de aluno para mandar mensagens e perguntas. <a href="#entrar">Entrar</a>';
+  else if (!adm && etuChv("cfg:chat-off")) trava = "A conversa está pausada pela Direção neste momento.";
+  else if (!adm && etuChv("cb:" + S.user.id)) trava = "A sua participação na conversa está pausada pela Direção.";
+  if (trava) { cp.innerHTML = `<p class="pod-lk">${trava}</p>`; return; }
+  cp.innerHTML = `<div class="pod-cp"><input type="text" id="podTx" maxlength="600" placeholder="Escreva sua mensagem"><label><input type="checkbox" id="podPq"> é pergunta</label><button type="button" class="btn btn-gold btn-sm" id="podEnv">Enviar</button></div>`;
+  const env = async () => {
+    const t = $("#podTx").value.trim(); if (!t) return;
+    const txt = ($("#podPq").checked ? PQ : "") + t;
+    $("#podEnv").disabled = true;
+    try { await API.enviarMensagem(sala, txt); $("#podTx").value = ""; $("#podPq").checked = false; await carrega(); }
+    catch (e) { etuAviso("<b>Não foi possível enviar.</b><span>" + esc(e.message) + "</span>"); }
+    $("#podEnv").disabled = false;
+  };
+  $("#podEnv").onclick = env;
+  $("#podTx").onkeydown = (e) => { if (e.key === "Enter") env(); };
 }
 function etuEnquetes() {
   const l = S.mural.filter((m) => m.tipo === "Enquete");
