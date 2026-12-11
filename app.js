@@ -6016,7 +6016,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 121 · 11/12/2026";
+  var VERSAO = "Versão 122 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -12745,4 +12745,49 @@ function etuLoja() {
   let t = null;
   const obs = () => { try { new MutationObserver(() => { clearTimeout(t); t = setTimeout(varre, 120); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {} varre(); };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", obs); else obs();
+})();
+
+
+/* ===== Leitura de abertura "Não Ardia o Nosso Coração?" em todos os cursos e salas ===== */
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `.etu-ardia{background:linear-gradient(135deg,#4A1019,#7A1F2B 55%,#5A1520);border:2px solid #C9A24A;border-radius:16px;color:#F7EFD9;padding:16px 16px 14px;margin:14px 0 18px;box-shadow:0 8px 22px rgba(74,16,25,.25);position:relative;overflow:hidden}
+.etu-ardia:after{content:"🔥";position:absolute;right:12px;top:8px;font-size:34px;opacity:.85}
+.etu-ardia .k{color:#F2D27A;font-size:12px;letter-spacing:.18em;font-weight:800}
+.etu-ardia h3{font-family:'Cinzel',Georgia,serif;color:#fff;margin:6px 40px 4px 0;font-size:21px;line-height:1.2}
+.etu-ardia p{margin:0 0 10px;color:#F1E4C8;font-size:15px}
+.etu-ardia .acts{display:flex;gap:8px;flex-wrap:wrap}
+.etu-ardia .btn-line{color:#F7EFD9!important;border-color:#C9A24A!important}
+.etu-ardia .adm{margin-top:10px;font-size:13px;color:#F2D27A;border-top:1px dashed rgba(242,210,122,.5);padding-top:8px}`;
+  document.head.appendChild(st);
+  const item = () => (S.estudos || []).find((e) => e.ativo !== false && /#ardia\b/i.test(e.descricao || ""));
+  const html = () => {
+    const e = item(), adm = etuAdm();
+    if (!e) return adm ? `<div class="etu-ardia"><div class="k">LEITURA DE ABERTURA · SOMENTE A DIREÇÃO VÊ</div><h3>Não Ardia o Nosso Coração?</h3><p>Para ativar este quadro em todos os cursos e salas: em Novo estudo, tipo Apostila, envie o PDF e escreva <b>#ardia</b> na descrição.</p></div>` : "";
+    const tr = typeof etuApTrancada === "function" && etuApTrancada(e);
+    if (tr && !adm) return "";
+    const u = e.pdf_url || "";
+    return `<div class="etu-ardia"><div class="k">LEITURA DE ABERTURA · GRÁTIS</div><h3>Não Ardia o Nosso Coração?</h3><p>Quarenta mitos contra a teologia e as quarenta verdades bíblicas que os derrubam. Comece por aqui.</p>
+      <div class="acts">${u ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(u)}" data-tit="Não Ardia o Nosso Coração?">📖 Ler agora</button><a class="btn btn-line btn-sm" href="${esc(typeof driveDownload === "function" ? driveDownload(u) : u)}" target="_blank" rel="noopener" download>⬇ Baixar</a>` : ""}</div>
+      ${adm ? `<div class="adm">${tr ? "🔒 Trancada: os alunos não veem este quadro." : "🔓 Aberta para todos."} A chave fica na Central de Chaves, junto das apostilas.</div>` : ""}</div>`;
+  };
+  const poe = (alvo, modo) => {
+    if (!alvo) return;
+    const h = html(), ja = modo === "depois" ? (alvo.nextElementSibling && alvo.nextElementSibling.classList.contains("etu-ardia") ? alvo.nextElementSibling : null) : alvo.querySelector(":scope > .etu-ardia");
+    if (!h) { if (ja) ja.remove(); return; }
+    if (ja && ja.dataset.h === h) return;
+    const d = document.createElement("div"); d.innerHTML = h; const el = d.firstElementChild; el.dataset.h = h;
+    if (ja) { ja.replaceWith(el); return; }
+    if (modo === "depois") alvo.after(el); else alvo.prepend(el);
+  };
+  const varre = () => {
+    try {
+      poe(document.getElementById("salasBox"), "dentro");
+      poe(document.getElementById("courseHead"), "dentro");
+      poe(document.getElementById("plCur"), "depois");
+    } catch (e) {}
+  };
+  let t = null;
+  const liga = () => { try { new MutationObserver(() => { clearTimeout(t); t = setTimeout(varre, 150); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {} varre(); };
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", liga); else liga();
 })();
