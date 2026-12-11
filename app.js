@@ -5276,7 +5276,9 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-ler]");
   if (b) {
     e.preventDefault();
-    if (b.dataset.prot === "1") etuLeitorProtegido(b.dataset.ler, b.dataset.tit);
+    const ar = window.etuArdia && window.etuArdia();
+    if (ar && b.dataset.ler === ar.pdf_url && !(window.etuArdiaDL && window.etuArdiaDL())) etuLeitorProtegido(b.dataset.ler, b.dataset.tit || "Não Ardia o Nosso Coração?", true);
+    else if (b.dataset.prot === "1") etuLeitorProtegido(b.dataset.ler, b.dataset.tit);
     else abrirLeitor(b.dataset.ler, b.dataset.tit);
   }
 });
@@ -6016,7 +6018,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 127 · 11/12/2026";
+  var VERSAO = "Versão 130 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10811,7 +10813,7 @@ function etuCarregaPdfjs() {
     document.head.appendChild(s);
   });
 }
-function etuLeitorProtegido(url, titulo) {
+function etuLeitorProtegido(url, titulo, todas) {
   if (/drive\.google\.com/.test(url || "")) {
     abrirLeitor(url, titulo);
     return;
@@ -10866,7 +10868,14 @@ function etuLeitorProtegido(url, titulo) {
       const doc = await lib.getDocument({ url: u }).promise;
       corpo.innerHTML = "";
       const larg = Math.min(900, corpo.clientWidth - 16), dpr = Math.min(2, window.devicePixelRatio || 1);
-      const lim = Math.min(doc.numPages, Math.max(1, +CONFIG.BIB_PAGINAS || 2));
+      const lim = todas ? doc.numPages : Math.min(doc.numPages, Math.max(1, +CONFIG.BIB_PAGINAS || 2));
+      if (todas) {
+        const v1 = (await doc.getPage(1)).getViewport({ scale: 1 }), alt = Math.round(larg * v1.height / v1.width);
+        const desenha = async (w) => { if (w.dataset.on === "1") return; w.dataset.on = "1"; const n = +w.dataset.n; const pg = await doc.getPage(n), v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: larg / v0.width * dpr }); const c = document.createElement("canvas"); c.width = v.width; c.height = v.height; c.style.width = larg + "px"; w.innerHTML = ""; w.appendChild(c); await pg.render({ canvasContext: c.getContext("2d"), viewport: v }).promise; };
+        const io = new IntersectionObserver((es) => es.forEach((en) => { const w = en.target; if (en.isIntersecting) desenha(w); else if (w.dataset.on === "1") { const r = en.boundingClientRect, vh = innerHeight; if (r.bottom < -3 * vh || r.top > 4 * vh) { w.dataset.on = ""; w.innerHTML = ""; } } }), { root: corpo, rootMargin: "1500px 0px" });
+        for (let n = 1; n <= doc.numPages; n++) { const w = document.createElement("div"); w.className = "lp-pg"; w.dataset.n = n; w.style.width = larg + "px"; w.style.height = alt + "px"; w.style.background = "#fff"; w.style.marginBottom = "12px"; corpo.appendChild(w); io.observe(w); }
+        return;
+      }
       for (let n = 1; n <= lim; n++) {
         if (!document.body.contains(L)) return;
         const pg = await doc.getPage(n), v0 = pg.getViewport({ scale: 1 }), esc_ = larg / v0.width, v = pg.getViewport({ scale: esc_ * dpr });
@@ -11098,7 +11107,7 @@ document.addEventListener("click", (ev) => {
 const ETU_GRUPOS = [
   { k: "A ESCOLA", t: "Comece por aqui", d: "A apresentação da escola, o passo a passo da plataforma, louvores, mensagens e anúncios.", v: ["Cantai ao SENHOR um cântico novo, cantai ao SENHOR toda a terra.", "Salmo 96.1"], ids: ["videos"] },
   { k: "FORMAÇÃO AVANÇADA", t: "Aprofundamento para quem já caminha nos estudos", d: "Conteúdos das especializações e da defesa da fé: para estudar as últimas coisas com seriedade e responder com firmeza a quem pergunta.", v: ["Estai sempre preparados para responder com mansidão e temor a qualquer que vos pedir a razão da esperança que há em vós.", "1 Pedro 3.15"], ids: ["escatologia", "banca"] },
-  { k: "AS LÍNGUAS DA BÍBLIA", t: "Cada palavra no seu lugar", d: "O português, o grego e o hebraico a serviço da verdade: ler devagar, entender a frase e descobrir a riqueza que a leitura apressada deixa passar.", v: ["E leram o livro, na Lei de Deus, e declarando e explicando o sentido, faziam que, lendo, se entendesse.", "Neemias 8.8"], ids: ["gramatica", "grego", "hebraico"] },
+  { k: "AS LÍNGUAS DA BÍBLIA", t: "Cada palavra no seu lugar", d: "O português, o grego e o hebraico a serviço da verdade: ler devagar, entender a frase e descobrir a riqueza que a leitura apressada deixa passar.", v: ["E leram o livro, na Lei de Deus, e declarando e explicando o sentido, faziam que, lendo, se entendesse.", "Neemias 8.8"], ids: ["gramatica", "grego", "hebraico", "traducoes"] },
   { k: "A PALAVRA EXPOSTA", t: "Estudar, ensinar e pregar", d: "Textos difíceis, estudos bíblicos, esboços de pregação, lições da Escola Dominical e revistas: do estudo à sala de aula e ao púlpito.", v: ["Que pregues a palavra, instes a tempo e fora de tempo, redarguas, repreendas, exortes, com toda a longanimidade e doutrina.", "2 Timóteo 4.2"], ids: ["teologica", "estudos", "esbocos", "ebd", "revistas"] },
   { k: "FÉ, RAZÃO E HISTÓRIA", t: "A fé que pensa e responde", d: "Os Pais da Igreja, os filósofos, a ciência e as perguntas difíceis: a verdade bíblica diante das ideias de cada tempo.", v: ["Destruindo os conselhos e toda altivez que se levanta contra o conhecimento de Deus, e levando cativo todo entendimento à obediência de Cristo.", "2 Coríntios 10.5"], ids: ["patristica", "filosofospaulo", "filosofos", "ciencia", "fe-razao"] },
   { k: "PARA CADA PÚBLICO", t: "A Palavra para cada fase e cada ministério", d: "Materiais preparados para mulheres, jovens, crianças, líderes, obreiros, pastores e professores.", v: ["E ele mesmo deu uns para apóstolos, e outros para profetas, e outros para evangelistas, e outros para pastores e doutores, querendo o aperfeiçoamento dos santos.", "Efésios 4.11-12"], ids: ["mulheres", "jovens", "criancas", "lideres", "professores"] },
@@ -11189,8 +11198,8 @@ function etuSalas() {
       ${etuAdm() ? `<div class="sk-bar"><b>🔑 Chave desta sala</b><span>${sst === "aberta" ? "Aberta: todos entram e leem." : "Trancada: todos veem com cadeado; leem só a prévia e não baixam."}</span><div class="sk-all">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"]].map(([v, i, t]) => `<button type="button" class="sk-b${sst === v ? " on sk-" + v : ""}" data-skey="${s.id}|${v}">${i} ${t}</button>`).join("")}<button type="button" class="sk-b" data-sso="${s.id}">⭐ Deixar só esta sala aberta</button></div></div>` : ""}
       ${S.profile && S.profile.is_admin && !s.href ? `<div class="sm-adm"><button type="button" class="btn btn-gold" data-sm-novo>+ Colocar apostila nesta sala</button><span>Visível só para a Direção. A apostila entra direto nesta sala.</span></div>` : ""}
       ${trS ? `<div class="sp-lockbar"><b>🔒 Sala trancada</b><p>Você pode conhecer os conteúdos e ler a prévia das apostilas. Para estudar tudo, assistir aos vídeos, ouvir e baixar os materiais, faça a sua matrícula.</p><a class="btn sp-red" href="${etuDesbHref()}">🔓 Desbloquear</a></div>` : ""}${l.length > 6 ? `<div class="sl-busca"><input id="slBusca" placeholder="Buscar nesta sala"><span>${l.length} materiais</span></div>` : ""}
-      <div class="sp-cont" id="slLista" style="--c:${s.cor}">${C.html}</div>
-      <div class="sp-sobre"><div class="sg-h"><span class="sg-k">SOBRE ESTA SALA</span><h3>${esc(s.sub)}</h3><p class="sg-v">${esc(s.v)}</p></div>${s.id === "escatologia" ? ETU_ESC_INTRO : s.id === "banca" ? ETU_BANCA_INTRO : s.id === "gramatica" ? ETU_GRAM_INTRO : s.id === "grego" ? ETU_GREGO_INTRO : s.id === "hebraico" ? ETU_HEB_INTRO : s.id === "traducoes" && window.etuTradIntro ? window.etuTradIntro() : ""}</div>
+      ${s.id === "traducoes" && window.etuTradIntro ? window.etuTradIntro() : ""}<div class="sp-cont" id="slLista" style="--c:${s.cor}">${C.html}</div>
+      <div class="sp-sobre"><div class="sg-h"><span class="sg-k">SOBRE ESTA SALA</span><h3>${esc(s.sub)}</h3><p class="sg-v">${esc(s.v)}</p></div>${s.id === "escatologia" ? ETU_ESC_INTRO : s.id === "banca" ? ETU_BANCA_INTRO : s.id === "gramatica" ? ETU_GRAM_INTRO : s.id === "grego" ? ETU_GREGO_INTRO : s.id === "hebraico" ? ETU_HEB_INTRO : ""}</div>
       ${etuAdm() && l.length ? `<details class="sp-adm"><summary>⚙ Gerenciar os materiais desta sala (só a Direção)</summary><div class="sm-lista" style="--c:${s.cor}">${l.map(etuSalaCard).join("")}</div></details>` : ""}
       <div class="res" style="margin-top:18px"><button type="button" class="btn btn-line btn-sm" data-sala-volta>Voltar às salas</button></div>`;
     const inp = document.getElementById("slBusca");
@@ -11905,17 +11914,20 @@ function etuVitrine() {
 (function () {
   function poeMenu() {
     document.querySelectorAll("nav.mais").forEach((nav) => {
-      if (nav.querySelector('a[data-esp]')) return;
-      const a = document.createElement("a");
-      a.href = "#cursos"; a.className = "mais-it"; a.dataset.esp = "1";
-      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6"/></svg><span>Especializações</span><i aria-hidden="true">›</i>';
-      nav.appendChild(a);
+      if (nav.querySelector('a[data-irsala="escatologia"]')) return;
+      nav.querySelectorAll('a[data-esp]').forEach((x) => x.remove());
+      [["escatologia", "Especialização em Escatologia", "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6"], ["traducoes", "Traduções da Bíblia", "M4 5h7a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-7a2 2 0 00-2 2v12a2 2 0 012-2h7z"]].forEach(([id, t, d]) => {
+        const a = document.createElement("a");
+        a.href = "#salas"; a.className = "mais-it"; a.dataset.irsala = id;
+        a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="' + d + '"/></svg><span>' + t + '</span><i aria-hidden="true">›</i>';
+        nav.appendChild(a);
+      });
     });
   }
   function vai() {
     let n = 0; const t = setInterval(() => { const el = document.getElementById("extrasSec"); if (el && el.offsetParent) { el.scrollIntoView({ behavior: "smooth", block: "start" }); clearInterval(t); } if (++n > 30) clearInterval(t); }, 200);
   }
-  try { poeMenu(); setInterval(poeMenu, 2000); document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-esp]")) setTimeout(vai, 350); }, true); if (location.hash === "#especializacoes") { location.replace("#cursos"); setTimeout(vai, 800); } } catch (e) {}
+  try { poeMenu(); setInterval(poeMenu, 2000); document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("[data-irsala]"); if (a) { e.preventDefault(); window.etuIrSala(a.dataset.irsala); } }, true); if (location.hash === "#especializacoes") { location.replace("#cursos"); setTimeout(vai, 800); } } catch (e) {}
 })();
 
 (function () {
@@ -12001,7 +12013,7 @@ function etuDiscPagina(cid, d) {
   const trl = etuTrailerRow() || "";
   const vids = d.aulas.map((a) => etuVlCard(cid, a, null, ok, ` data-cgaula="${k}|${a.id}"`)).join("");
   const ard = window.etuArdia && window.etuArdia();
-  const aps = (ard ? `<button type="button" class="sp-row etu-ardrow" data-ler="${esc(ard.pdf_url)}" data-tit="Não Ardia o Nosso Coração?"><span class="sp-th"><img src="${BRASAO}" alt=""><b class="sp-nr">🔥</b><span class="sp-ic">📖</span></span><span class="sp-tx"><b>Leitura de abertura — Não Ardia o Nosso Coração?</b><small>40 mitos contra a teologia e as 40 verdades que os derrubam</small><em class="ok">📖 Ler e baixar · grátis</em></span></button>` : "") + d.aulas.map((a) => linhaAula(a, "📖", "Apostila da aula: ler" + (CONFIG.BIB_DOWNLOAD ? " e baixar" : ""))).join("");
+  const aps = (ard ? `<button type="button" class="sp-row etu-ardrow" data-ler="${esc(ard.pdf_url)}" data-tit="Não Ardia o Nosso Coração?"><span class="sp-th"><img src="${BRASAO}" alt=""><b class="sp-nr">🔥</b><span class="sp-ic">📖</span></span><span class="sp-tx"><b>Leitura de abertura — Não Ardia o Nosso Coração?</b><small>40 mitos contra a teologia e as 40 verdades que os derrubam</small><em class="ok">${window.etuArdiaDL && window.etuArdiaDL() ? "📖 Ler e baixar · grátis" : "📖 Ler · grátis"}</em></span></button>` : "") + d.aulas.map((a) => linhaAula(a, "📖", "Apostila da aula: ler" + (CONFIG.BIB_DOWNLOAD ? " e baixar" : ""))).join("");
   const auds = d.aulas.map((a) => linhaAula(a, "🎧", "Áudio da aula: ouvir e baixar")).join("");
   const qz = d.aulas.map((a) => S.user && (bestOf(a.id) || (S._qn || {})[a.id] > 0) ? etuQuizCard(cid, d, a) : "").join("");
   return `<div class="sp-hero" style="--c:#14203B;margin-top:18px"><div class="sp-cap"><img src="${BRASAO}" alt=""><span class="sp-cn">DISCIPLINA ${d.n}</span><b>${esc(d.nome)}</b><small>${esc(c.titulo || "")}</small>${tr ? '<span class="sp-cad">🔒</span>' : ""}</div>
@@ -12075,7 +12087,7 @@ function etuLigaDiscPagina(cid) {
       <div class="pl-com" id="plCom"></div>
       <div class="pl-in" id="plAula"><div class="pl-k">${ehTrailer ? "TRAILER · APRESENTAÇÃO" : LISTA.length > 1 ? "VÍDEO " + (IDX + 1) + " DE " + LISTA.length : "VÍDEO"}</div><h2>${esc(it.t)}</h2>
       <div class="pl-nx${src ? "" : ""}" id="plNx">${prox ? `<small>PRÓXIMO VÍDEO</small><b>${esc(prox.t)}</b><div><button type="button" class="s" data-pl="lista">☰ Ver a lista</button><button type="button" class="p" data-pl="prox">▶ Próximo</button></div>` : `<small>VOCÊ CHEGOU AO FIM DESTA LISTA</small><b>Bons estudos!</b><div><button type="button" class="s" data-pl="sair">‹ Voltar</button><button type="button" class="p" data-pl="rever">↻ Assistir de novo</button></div>`}</div>
-      <div class="pl-bt">${pdf ? `<button type="button" data-pl="apostila"${pdfArd ? ' class="ard"' : ""}>📖 APOSTILA${pdfArd ? "<small>de abertura · baixar</small>" : ""}</button>` : `<button type="button" class="off" disabled>📖 APOSTILA</button>`}${aud ? `<button type="button" data-pl="audio">🎧 ÁUDIO</button>` : `<button type="button" class="off" disabled>🎧 ÁUDIO</button>`}<button type="button" data-pl="lista" aria-label="Lista de vídeos" title="Lista de vídeos">☰▸</button></div>
+      <div class="pl-bt">${pdf ? `<button type="button" data-pl="apostila"${pdfArd ? ' class="ard"' : ""}>📖 APOSTILA${pdfArd ? "<small>de abertura · " + (window.etuArdiaDL && window.etuArdiaDL() ? "baixar" : "ler") + "</small>" : ""}</button>` : `<button type="button" class="off" disabled>📖 APOSTILA</button>`}${aud ? `<button type="button" data-pl="audio">🎧 ÁUDIO</button>` : `<button type="button" class="off" disabled>🎧 ÁUDIO</button>`}<button type="button" data-pl="lista" aria-label="Lista de vídeos" title="Lista de vídeos">☰▸</button></div>
       <div class="pl-aud" id="plAud"></div>
       <div class="pl-h">ANOTAÇÕES</div><textarea id="plNota" placeholder="Escreva aqui a sua anotação sobre este vídeo">${esc(lido(k))}</textarea>
       <button type="button" class="pl-sv" data-pl="salvar">Salvar anotação</button><div class="pl-ok" id="plOk"></div></div>
@@ -12103,7 +12115,7 @@ function etuLigaDiscPagina(cid) {
       else if (a === "rever") render();
       else if (a === "lista") lista();
       else if (a === "audio") { const d = document.getElementById("plAud"); d.innerHTML = d.innerHTML ? "" : `<audio src="${esc(aud)}" controls autoplay></audio><a class="btn btn-line btn-sm" style="margin-top:6px" href="${esc(aud)}" download target="_blank" rel="noopener">⬇ Baixar o áudio</a>`; }
-      else if (a === "apostila") { try { if (CONFIG.BIB_DOWNLOAD || pdfArd) abrirLeitor(pdf, pdfArd ? "Não Ardia o Nosso Coração?" : it.t); else etuLeitorProtegido(pdf, it.t); } catch (er) { window.open(pdf, "_blank"); } }
+      else if (a === "apostila") { try { if (pdfArd && !(window.etuArdiaDL && window.etuArdiaDL())) etuLeitorProtegido(pdf, "Não Ardia o Nosso Coração?", true); else if (CONFIG.BIB_DOWNLOAD || pdfArd) abrirLeitor(pdf, pdfArd ? "Não Ardia o Nosso Coração?" : it.t); else etuLeitorProtegido(pdf, it.t); } catch (er) { window.open(pdf, "_blank"); } }
       else if (a === "salvar") { try { localStorage.setItem("etu_nota_" + k, document.getElementById("plNota").value); document.getElementById("plOk").textContent = "✓ Anotação salva neste aparelho."; } catch (er) { document.getElementById("plOk").textContent = "Não foi possível salvar neste aparelho."; } }
     };
   }
@@ -12766,10 +12778,13 @@ function etuLoja() {
 .etu-ardrow{background:linear-gradient(135deg,#FFF4F2,#FBE9E9)!important;border:1.5px solid #C0392B!important}.etu-ardrow .sp-tx b{color:#7A1F2B}.etu-ardbtn{background:linear-gradient(135deg,#7A1F2B,#4A1019)!important;color:#F2D27A!important;border:1.5px solid #C9A24A!important}
 #etuPl .pl-bt button.ard{display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;background:linear-gradient(135deg,#7A1F2B,#4A1019)!important;color:#F2D27A!important;border:1.5px solid #C9A24A!important;box-shadow:0 0 0 3px rgba(201,162,74,.3);line-height:1.15}
 #etuPl .pl-bt button.ard small{display:block;font-size:10.5px;letter-spacing:.04em;color:#F7EFD9;font-weight:600;text-transform:none}
-.etu-ardia .adm{margin-top:10px;font-size:13px;color:#F2D27A;border-top:1px dashed rgba(242,210,122,.5);padding-top:8px}`;
+.etu-ardia .ard-k{display:inline-flex;gap:6px;margin:6px 0}.etu-ardia .ard-k button{border:1px solid #C9A24A;background:transparent;color:#F7EFD9;border-radius:8px;padding:4px 8px;font-family:inherit;font-size:13px}.etu-ardia .ard-k button.on{background:#F2D27A;color:#4A1019;font-weight:700}.etu-ardia .adm{margin-top:10px;font-size:13px;color:#F2D27A;border-top:1px dashed rgba(242,210,122,.5);padding-top:8px}`;
   document.head.appendChild(st);
   const PADRAO = { id: "ardia-padrao", tipo: "Apostila", titulo: "Não Ardia o Nosso Coração?", descricao: "40 mitos contra a teologia e as 40 verdades da Palavra #ardia", pdf_url: (() => { try { return new URL("nao-ardia.pdf", location.href).href; } catch (_) { return "nao-ardia.pdf"; } })(), ativo: true };
   const item = () => (S.estudos || []).find((e) => e.ativo !== false && e.pdf_url && (/#ardia\b/i.test(e.descricao || "") || /n[ãa]o ardia o nosso cora/i.test(e.titulo || ""))) || PADRAO;
+  const dl = () => etuChv("ardia:dl");
+  window.etuArdiaDL = dl;
+  document.addEventListener("click", async (ev) => { const b = ev.target.closest && ev.target.closest("[data-ardkey]"); if (!b) return; ev.preventDefault(); const on = b.dataset.ardkey === "dl"; try { await etuChvSet(on ? ["ardia:dl"] : [], on ? [] : ["ardia:dl"]); document.querySelectorAll(".etu-ardia").forEach((x) => { x.dataset.h = ""; }); varre(); try { etuCkAviso(on ? "🔓 APOSTILA DE ABERTURA: LER E BAIXAR" : "🔒 APOSTILA DE ABERTURA: SÓ LEITURA"); } catch (_) {} } catch (e) { try { etuCkAviso("Não foi possível salvar.", 1); } catch (_) {} } });
   window.etuArdia = () => { const e = item(); if (!e) return null; if (typeof etuApTrancada === "function" && etuApTrancada(e) && !etuAdm()) return null; return e; };
   const html = () => {
     const e = item(), adm = etuAdm();
@@ -12778,8 +12793,8 @@ function etuLoja() {
     if (tr && !adm) return "";
     const u = e.pdf_url || "";
     return `<div class="etu-ardia"><div class="k">LEITURA DE ABERTURA · GRÁTIS</div><h3>Não Ardia o Nosso Coração?</h3><p>Quarenta mitos contra a teologia e as quarenta verdades bíblicas que os derrubam. Comece por aqui.</p>
-      <div class="acts">${u ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(u)}" data-tit="Não Ardia o Nosso Coração?">📖 Ler agora</button><a class="btn btn-line btn-sm" href="${esc(typeof driveDownload === "function" ? driveDownload(u) : u)}" target="_blank" rel="noopener" download>⬇ Baixar</a>` : ""}</div>
-      ${adm ? `<div class="adm">${tr ? "🔒 Trancada: os alunos não veem este quadro." : "🔓 Aberta para todos."} A chave fica na Central de Chaves, junto das apostilas.</div>` : ""}</div>`;
+      <div class="acts">${u ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(u)}" data-tit="Não Ardia o Nosso Coração?">📖 Ler agora</button>${dl() ? `<a class="btn btn-line btn-sm" href="${esc(typeof driveDownload === "function" ? driveDownload(u) : u)}" target="_blank" rel="noopener" download>⬇ Baixar</a>` : '<span class="pill lock" style="align-self:center">🔒 Somente leitura</span>'}` : ""}</div>
+      ${adm ? `<div class="adm">🔑 Chave da apostila (só a Direção vê): <span class="ard-k"><button type="button" class="${dl() ? "on" : ""}" data-ardkey="dl">🔓 Ler e baixar</button><button type="button" class="${dl() ? "" : "on"}" data-ardkey="ler">🔒 Só ler</button></span><br>${tr ? "Escondida: os alunos não veem este quadro." : "Visível para todos."}</div>` : ""}</div>`;
   };
   const poe = (alvo, modo) => {
     if (!alvo) return;
@@ -12795,6 +12810,8 @@ function etuLoja() {
       poe(document.getElementById("salasBox"), "dentro");
       poe(document.getElementById("courseHead"), "dentro");
       poe(document.getElementById("plCur"), "depois");
+      const e = item();
+      if (e && e.pdf_url && !dl()) { const dd = typeof driveDownload === "function" ? driveDownload(e.pdf_url) : e.pdf_url; document.querySelectorAll("a[href]").forEach((a) => { const h = a.getAttribute("href"); if ((h === e.pdf_url || h === dd) && !a.closest("#etuTr")) { const sp = document.createElement("span"); sp.className = "pill lock"; sp.textContent = "🔒 Somente leitura"; a.replaceWith(sp); } }); }
     } catch (e) {}
   };
   let t = null;
@@ -12934,4 +12951,55 @@ function etuLoja() {
     <p class="ez-p">Nesta sala você estuda as Bíblias que circulam no Brasil e no mundo: quais livros contêm, como foram traduzidas, o que foi acrescentado, tirado ou torcido, e a resposta da Escritura. Toque em um módulo para abrir o estudo; dentro dele, cada capítulo se liga aos outros, e cada referência bíblica abre a Bíblia no capítulo.</p>
     <div class="trm-leg"><span style="background:#FDECEC;color:#9B1C1C">🔴 Não aderimos</span><span style="background:#FBF6EA;color:#8A6A1F">🟡 Valor histórico</span><span style="background:#EEF7F1;color:#1F6B45">🟢 Aproveitável</span></div>
     <div class="trm">${MODS.map((m) => { const k = etuChv("trad:" + m.id); return `<div class="trm-c${m.src ? "" : " off"}"><div class="k">MÓDULO ${m.n}${k ? " · 🔒" : ""}</div><h4>${esc(m.t)}</h4><div class="s">${esc(m.s)}</div><p>${esc(m.d)}</p><div class="acts">${m.src ? `<button type="button" class="btn btn-gold btn-sm" data-trmod="${m.id}">📖 Abrir o estudo</button>` : '<span class="pill lock">EM PREPARAÇÃO</span>'}</div>${etuAdm() && m.src ? `<div class="trm-k"><span>Chave:</span><button type="button" class="${k ? "" : "on"}" data-trkey="${m.id}|aberta">🔓 Aberto</button><button type="button" class="${k ? "on" : ""}" data-trkey="${m.id}|trancada">🔒 Trancado</button></div>` : ""}</div>`; }).join("")}</div></div>`;
+})();
+/* ===== Ir direto para uma sala (menu e especializações) ===== */
+window.etuIrSala = function (id) {
+  try { document.querySelectorAll("nav.mais").forEach((n) => { const d = n.closest("details,[open]"); if (d && d.removeAttribute) d.removeAttribute("open"); }); } catch (e) {}
+  SALA_ATUAL = id;
+  if (location.hash !== "#salas") location.hash = "salas";
+  setTimeout(() => { try { SALA_ATUAL = id; etuSalas(); window.scrollTo(0, 0); } catch (e) {} }, 300);
+};
+(function () {
+  const alvo = (h) => { const m = /^#curso-(.+)$/.exec(h || ""); if (!m) return null; const c = (typeof CURSOS !== "undefined" ? CURSOS : []).find((x) => String(x.id) === decodeURIComponent(m[1])); if (!c || c.tipo !== "extra") return null; if (/escatolog/i.test(c.titulo + " " + c.id)) return "escatologia"; return null; };
+  document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href^="#curso-"]'); if (!a) return; const id = alvo(a.getAttribute("href")); if (id) { e.preventDefault(); e.stopPropagation(); window.etuIrSala(id); } }, true);
+  addEventListener("hashchange", () => { const id = alvo(location.hash); if (id) window.etuIrSala(id); });
+})();
+/* ===== Menu "Mais opções": EBD, Esboços e Biblioteca abrem as salas completas ===== */
+(function () {
+  const mapa = { "Escola Dominical": "ebd", "Esboço de pregação": "esbocos" };
+  const ajusta = () => {
+    document.querySelectorAll("nav.mais a.mais-it[data-etipo]").forEach((a) => { const id = mapa[a.dataset.etipo]; if (!id) return; a.dataset.irsala = id; a.setAttribute("href", "#salas"); a.removeAttribute("data-etipo"); });
+    document.querySelectorAll('nav.mais a.mais-it[href="#estudos"]:not([data-irsala])').forEach((a) => { a.setAttribute("href", "#salas"); const sp = a.querySelector("span"); if (sp && /biblioteca/i.test(sp.textContent)) sp.textContent = "Biblioteca grátis: todas as salas"; });
+    document.querySelectorAll("nav.mais").forEach((nav) => {
+      if (nav.querySelector('a[data-irsala="teologica"]')) return;
+      [["teologica", "Sala Teológica: textos difíceis"], ["estudos", "Estudos Bíblicos"], ["banca", "Banca Teológica e Defesa da Fé"]].forEach(([id, t]) => {
+        const ref = nav.querySelector('a[data-irsala="escatologia"]'); const a = document.createElement("a");
+        a.href = "#salas"; a.className = "mais-it"; a.dataset.irsala = id;
+        a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 5h7a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-7a2 2 0 00-2 2v12a2 2 0 012-2h7z"/></svg><span>' + t + '</span><i aria-hidden="true">›</i>';
+        if (ref) ref.before(a); else nav.appendChild(a);
+      });
+    });
+  };
+  try { ajusta(); setInterval(ajusta, 2000); } catch (e) {}
+})();
+/* ===== Leitor da Bíblia: visual mais elegante ===== */
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `#etuBb{background:radial-gradient(120% 80% at 50% 0%,#FFFDF7 0%,#F6EEDB 60%,#EFE3C7 100%)!important}
+#etuBb .bb-top{background:linear-gradient(135deg,#0E1A33,#1E3463 70%,#2A2350)!important;box-shadow:0 4px 14px rgba(14,26,51,.35)}
+#etuBb .bb-tt small{color:#E2C47A!important}
+#etuBb .bb-pg{height:6px!important;background:#E9DEC4!important}#etuBb .bb-pg i{background:linear-gradient(90deg,#1F8A4C,#2FB36A)!important}
+#etuBb .bb-pgt{background:transparent!important;color:#6B5524!important;letter-spacing:.04em}
+#etuBb .bb-sc{padding:14px 12px 48px!important}
+#etuBb .bb-tx{background:#FFFDF8;border:1px solid #E6D7AE;border-radius:18px;box-shadow:0 12px 34px rgba(20,33,61,.10);padding:24px 20px 28px;font-size:19.5px!important;line-height:1.8!important}
+#etuBb .bb-tx h2{font-size:25px!important;letter-spacing:.04em;margin:0 0 18px!important;padding-bottom:12px;background:linear-gradient(90deg,transparent,#C9A24A,transparent) bottom/70% 1px no-repeat}
+#etuBb .bb-tx h2::before{content:"";display:block;width:54px;height:54px;margin:0 auto 10px;background:url(brasao-redondo.webp) center/contain no-repeat}
+#etuBb .bb-tx h2::after{content:"✦";display:block;color:#C9A24A;font-size:14px;margin-top:6px}
+#etuBb .bb-tx p{margin:0 0 10px!important;text-align:left}
+#etuBb .bb-tx sup{display:inline-block;min-width:1.6em;color:#9A7420!important;font-family:'Cinzel',Georgia,serif!important;font-size:.6em!important;vertical-align:.6em}
+#etuBb .bb-fim{background:#FFFDF8;border:1px solid #E6D7AE;border-radius:16px;padding:16px 14px;box-shadow:0 8px 22px rgba(20,33,61,.06)}
+#etuBb .bb-nav .btn{min-width:130px}
+#etuBb .bb-cr{border-top:1px dashed #D9C79A;padding-top:12px}
+#etuBb .bb-dia{background:#FFFDF8!important}`;
+  document.head.appendChild(st);
 })();
