@@ -2098,7 +2098,7 @@ async function stageHTML(a, cid) {
     <div class="notas" id="notasBox"><h4>MINHAS ANOTAÇÕES DESTA AULA</h4><textarea id="notaTxt" rows="5" placeholder="Escreva aqui o que aprendeu, versículos e ideias para a pregação."></textarea>
       <div class="res" style="margin-top:8px"><button class="btn btn-navy btn-sm" type="button" id="notaSalvar">Salvar anotação</button><span id="notaOk" style="align-self:center;color:var(--ok);font-size:15px"></span></div></div>
     <div class="res" style="margin-top:16px">
-      ${c.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(c.pdf_url)}" data-tit="Apostila da aula">Ler a apostila</button><a class="btn btn-line btn-sm" href="${esc(driveDownload(c.pdf_url))}" target="_blank" rel="noopener">Baixar a apostila (PDF)</a>` : '<span class="pill lock">APOSTILA EM PREPARAÇÃO</span>'}
+      ${window.etuArdia && window.etuArdia() ? `<button type="button" class="btn btn-sm etu-ardbtn" data-ler="${esc(window.etuArdia().pdf_url)}" data-tit="Não Ardia o Nosso Coração?">🔥 Leitura de abertura</button>` : ""}${c.pdf_url ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(c.pdf_url)}" data-tit="Apostila da aula">Ler a apostila</button><a class="btn btn-line btn-sm" href="${esc(driveDownload(c.pdf_url))}" target="_blank" rel="noopener">Baixar a apostila (PDF)</a>` : '<span class="pill lock">APOSTILA EM PREPARAÇÃO</span>'}
       ${c.video_url ? `<a class="btn btn-line btn-sm" href="${esc(c.video_url)}" target="_blank" rel="noopener">Vídeo em tela cheia</a>` : ""}
       ${!qs.length ? `<button class="btn ${done ? "btn-line" : "btn-navy"} btn-sm" id="btnDone" type="button">${done ? "Desmarcar conclusão" : "Marcar aula como concluída"}</button>` : ""}
     </div>
@@ -6016,7 +6016,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 124 · 11/12/2026";
+  var VERSAO = "Versão 125 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10997,7 +10997,7 @@ function etuDaSala(s, todos) {
     if (s.tipo && e.tipo === s.tipo) return true;
     if (s.id === "videos" && ["Vídeo", "Louvor", "Anúncio", "Testemunho", "Mensagem do Diretor"].includes(e.tipo)) return true;
     if (s.tag && new RegExp("(^|\\s)#" + s.tag + "\\b", "i").test(e.descricao || "")) return true;
-    if (s.id && /(^|\s)#ardia\b/i.test(e.descricao || "")) return true;
+    if (s.id && (/(^|\s)#ardia\b/i.test(e.descricao || "") || /n[ãa]o ardia o nosso cora/i.test(e.titulo || ""))) return true;
     if (s.kw && s.kw.test(txt)) return true;
     return false;
   });
@@ -11999,7 +11999,8 @@ function etuDiscPagina(cid, d) {
   const linhaAula = (a, ic, sub) => `<button type="button" class="sp-row" data-cgaula="${k}|${a.id}"><span class="sp-th"><img src="${BRASAO}" alt=""><b class="sp-nr">${a.ordem}</b><span class="sp-ic">${ic}</span></span><span class="sp-tx"><b>Aula ${a.ordem} — ${esc(a.titulo)}</b><small>${sub}</small><em class="${tr && !a.previa ? "lk" : "ok"}">${tr && !a.previa ? "🔒 Desbloquear" : "Abrir"}</em></span></button>`;
   const trl = etuTrailerRow() || "";
   const vids = d.aulas.map((a) => etuVlCard(cid, a, null, ok, ` data-cgaula="${k}|${a.id}"`)).join("");
-  const aps = d.aulas.map((a) => linhaAula(a, "📖", "Apostila da aula: ler" + (CONFIG.BIB_DOWNLOAD ? " e baixar" : ""))).join("");
+  const ard = window.etuArdia && window.etuArdia();
+  const aps = (ard ? `<button type="button" class="sp-row etu-ardrow" data-ler="${esc(ard.pdf_url)}" data-tit="Não Ardia o Nosso Coração?"><span class="sp-th"><img src="${BRASAO}" alt=""><b class="sp-nr">🔥</b><span class="sp-ic">📖</span></span><span class="sp-tx"><b>Leitura de abertura — Não Ardia o Nosso Coração?</b><small>40 mitos contra a teologia e as 40 verdades que os derrubam</small><em class="ok">📖 Ler e baixar · grátis</em></span></button>` : "") + d.aulas.map((a) => linhaAula(a, "📖", "Apostila da aula: ler" + (CONFIG.BIB_DOWNLOAD ? " e baixar" : ""))).join("");
   const auds = d.aulas.map((a) => linhaAula(a, "🎧", "Áudio da aula: ouvir e baixar")).join("");
   const qz = d.aulas.map((a) => S.user && (bestOf(a.id) || (S._qn || {})[a.id] > 0) ? etuQuizCard(cid, d, a) : "").join("");
   return `<div class="sp-hero" style="--c:#14203B;margin-top:18px"><div class="sp-cap"><img src="${BRASAO}" alt=""><span class="sp-cn">DISCIPLINA ${d.n}</span><b>${esc(d.nome)}</b><small>${esc(c.titulo || "")}</small>${tr ? '<span class="sp-cad">🔒</span>' : ""}</div>
@@ -12760,12 +12761,13 @@ function etuLoja() {
 .etu-ardia h3{font-family:'Cinzel',Georgia,serif;color:#fff;margin:6px 40px 4px 0;font-size:21px;line-height:1.2}
 .etu-ardia p{margin:0 0 10px;color:#F1E4C8;font-size:15px}
 .etu-ardia .acts{display:flex;gap:8px;flex-wrap:wrap}
-.etu-ardia .btn-line{color:#F7EFD9!important;border-color:#C9A24A!important}
+.etu-ardia .btn-line{color:#F7EFD9!important;border-color:#C9A24A!important;background:transparent!important}
+.etu-ardrow{background:linear-gradient(135deg,#FFF4F2,#FBE9E9)!important;border:1.5px solid #C0392B!important}.etu-ardrow .sp-tx b{color:#7A1F2B}.etu-ardbtn{background:linear-gradient(135deg,#7A1F2B,#4A1019)!important;color:#F2D27A!important;border:1.5px solid #C9A24A!important}
 #etuPl .pl-bt button.ard{display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;background:linear-gradient(135deg,#7A1F2B,#4A1019)!important;color:#F2D27A!important;border:1.5px solid #C9A24A!important;box-shadow:0 0 0 3px rgba(201,162,74,.3);line-height:1.15}
 #etuPl .pl-bt button.ard small{display:block;font-size:10.5px;letter-spacing:.04em;color:#F7EFD9;font-weight:600;text-transform:none}
 .etu-ardia .adm{margin-top:10px;font-size:13px;color:#F2D27A;border-top:1px dashed rgba(242,210,122,.5);padding-top:8px}`;
   document.head.appendChild(st);
-  const item = () => (S.estudos || []).find((e) => e.ativo !== false && /#ardia\b/i.test(e.descricao || ""));
+  const item = () => (S.estudos || []).find((e) => e.ativo !== false && e.pdf_url && (/#ardia\b/i.test(e.descricao || "") || /n[ãa]o ardia o nosso cora/i.test(e.titulo || "")));
   window.etuArdia = () => { const e = item(); if (!e) return null; if (typeof etuApTrancada === "function" && etuApTrancada(e) && !etuAdm()) return null; return e; };
   const html = () => {
     const e = item(), adm = etuAdm();
