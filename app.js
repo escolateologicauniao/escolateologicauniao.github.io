@@ -6016,7 +6016,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 122 · 11/12/2026";
+  var VERSAO = "Versão 124 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10997,6 +10997,7 @@ function etuDaSala(s, todos) {
     if (s.tipo && e.tipo === s.tipo) return true;
     if (s.id === "videos" && ["Vídeo", "Louvor", "Anúncio", "Testemunho", "Mensagem do Diretor"].includes(e.tipo)) return true;
     if (s.tag && new RegExp("(^|\\s)#" + s.tag + "\\b", "i").test(e.descricao || "")) return true;
+    if (s.id && /(^|\s)#ardia\b/i.test(e.descricao || "")) return true;
     if (s.kw && s.kw.test(txt)) return true;
     return false;
   });
@@ -11151,7 +11152,7 @@ function etuSalaConteudo(s, l, trS) {
   const vazio = (k, ic, t) => `<div class="sp-row sp-vazio">${th("—", ic, false, k)}<span class="sp-tx"><b>${t}</b><em>Em preparação</em></span></div>`;
   const desb = `<a class="btn btn-sm sp-red" href="${etuDesbHref()}">🔓 Desbloquear</a>`;
   const trl = s.id !== "videos" ? etuTrailerRow() : "";
-  const rv = trl + vids.map(([e, u, lk], i) => `<button type="button" class="sp-row"${lk ? ' data-splock="1"' : ` data-etuvid="${esc(u)}" data-tit="${esc(e.titulo)}"`}>${th(i + 1, "▶", lk, "v")}<span class="sp-tx"><b>${esc(e.titulo)}</b>${ds(e)}<em class="${lk ? "lk" : "ok"}">${lk ? "🔒 Exclusivo para alunos matriculados" : "▶ Assistir ao vídeo"}</em></span></button>`).join("") + (vids.length ? "" : vazio("v", "▶", "Os vídeos desta sala ficarão aqui"));
+  const rv = trl + vids.map(([e, u, lk], i) => `<button type="button" class="sp-row"${lk ? ' data-splock="1"' : ` data-etuvid="${esc(u)}" data-tit="${esc(e.titulo)}"`}>${th(i + 1, "▶", lk, "v")}<span class="sp-tx"><b>${esc(e.titulo)}</b>${ds(e)}<em class="${lk ? "lk" : "ok"}">${lk ? "🔒 Exclusivo para alunos matriculados" : /#abertura\b/i.test(e.descricao || "") ? "▶ Assistir ao trailer" : "▶ Assistir ao vídeo"}</em></span></button>`).join("") + (vids.length ? "" : vazio("v", "▶", "Os vídeos desta sala ficarão aqui"));
   const prot = CONFIG.BIB_DOWNLOAD ? "" : ' data-prot="1"';
   const ra = aps.map(([e, lk], i) => `<div class="sp-item"><button type="button" class="sp-row"${e.pdf_url ? ` data-ler="${esc(e.pdf_url)}" data-tit="${esc(e.titulo)}"${lk ? ' data-prot="1"' : prot}` : ""}>${th(i + 1, "📖", lk, "a")}<span class="sp-tx"><b>${esc(e.titulo)}</b>${ds(e)}<em class="${lk ? "lk" : "ok"}">${!e.pdf_url ? "Em preparação" : lk ? "📖 Ler a prévia gratuita" : "📖 Estudar a apostila"}</em></span></button>${e.pdf_url ? `<div class="sp-acts">${lk ? desb : CONFIG.BIB_DOWNLOAD ? `<a class="btn btn-line btn-sm" href="${esc(driveDownload(e.pdf_url))}" target="_blank" rel="noopener">⬇ Baixar a apostila</a>` : ""}</div>` : ""}</div>`).join("") || vazio("a", "📖", "As apostilas desta sala ficarão aqui");
   const ru = auds.map(([e, u, lk], i) => { const dr = /drive\.google\.com/.test(u); return `<div class="sp-item"><button type="button" class="sp-row"${lk ? ' data-splock="1"' : " data-spaud"}>${th(i + 1, "🎧", lk, "u")}<span class="sp-tx"><b>${esc(e.titulo)}</b>${ds(e)}<em class="${lk ? "lk" : "ok"}">${lk ? "🔒 Exclusivo para alunos matriculados" : "🎧 Ouvir o áudio"}</em></span></button>${lk ? "" : `<div class="sp-acts"><a class="btn btn-line btn-sm" href="${esc(dr ? driveDownload(u) : u)}" target="_blank" rel="noopener" download>⬇ Baixar o áudio</a></div><div class="sp-player hidden">${dr ? `<iframe src="${esc(pdfEmbed(u))}" title="Áudio" style="width:100%;height:90px;border:1px solid #E1D4B2;border-radius:8px"></iframe>` : `<audio controls preload="none" style="width:100%" src="${esc(u)}"></audio>`}</div>`}</div>`; }).join("") || vazio("u", "🎧", "Os áudios desta sala ficarão aqui");
@@ -12056,7 +12057,9 @@ function etuLigaDiscPagina(cid) {
   function render() {
     const it = LISTA[IDX]; if (!it) return;
     const e = estudoDe(it.u), src = fonte(it.u);
-    const pdf = e && e.pdf_url && e.pdf_url !== it.u ? e.pdf_url : "";
+    let pdf = e && e.pdf_url && e.pdf_url !== it.u ? e.pdf_url : "", pdfArd = false;
+    const ehTrailer = !!(e && /#abertura\b/i.test(e.descricao || ""));
+    if (!pdf && window.etuArdia) { const ar = window.etuArdia(); if (ar && ar.pdf_url && (ehTrailer || IDX === 0)) { pdf = ar.pdf_url; pdfArd = true; } }
     const aud = e ? etuMidia(e, "audio") : "";
     const k = (it.u || "").slice(-60);
     const prox = LISTA[IDX + 1];
@@ -12068,9 +12071,9 @@ function etuLigaDiscPagina(cid) {
       ${!src ? `<div class="pl-ct"><button type="button" data-pl="m10">⟲ 10s</button><button type="button" data-pl="pp">❚❚</button><button type="button" data-pl="p10">10s ⟳</button><button type="button" data-pl="vel">⚙ 1x</button><button type="button" data-pl="tela">⛶</button></div>` : ""}
       <div class="pl-tabs"><button type="button" class="on" data-pl="tabA">Aula</button><button type="button" data-pl="tabC">Comunidade</button></div>
       <div class="pl-com" id="plCom"></div>
-      <div class="pl-in" id="plAula"><div class="pl-k">${LISTA.length > 1 ? "VÍDEO " + (IDX + 1) + " DE " + LISTA.length : "VÍDEO"}</div><h2>${esc(it.t)}</h2>
+      <div class="pl-in" id="plAula"><div class="pl-k">${ehTrailer ? "TRAILER · APRESENTAÇÃO" : LISTA.length > 1 ? "VÍDEO " + (IDX + 1) + " DE " + LISTA.length : "VÍDEO"}</div><h2>${esc(it.t)}</h2>
       <div class="pl-nx${src ? "" : ""}" id="plNx">${prox ? `<small>PRÓXIMO VÍDEO</small><b>${esc(prox.t)}</b><div><button type="button" class="s" data-pl="lista">☰ Ver a lista</button><button type="button" class="p" data-pl="prox">▶ Próximo</button></div>` : `<small>VOCÊ CHEGOU AO FIM DESTA LISTA</small><b>Bons estudos!</b><div><button type="button" class="s" data-pl="sair">‹ Voltar</button><button type="button" class="p" data-pl="rever">↻ Assistir de novo</button></div>`}</div>
-      <div class="pl-bt">${pdf ? `<button type="button" data-pl="apostila">📖 APOSTILA</button>` : `<button type="button" class="off" disabled>📖 APOSTILA</button>`}${aud ? `<button type="button" data-pl="audio">🎧 ÁUDIO</button>` : `<button type="button" class="off" disabled>🎧 ÁUDIO</button>`}<button type="button" data-pl="lista" aria-label="Lista de vídeos" title="Lista de vídeos">☰▸</button></div>
+      <div class="pl-bt">${pdf ? `<button type="button" data-pl="apostila"${pdfArd ? ' class="ard"' : ""}>📖 APOSTILA${pdfArd ? "<small>de abertura · baixar</small>" : ""}</button>` : `<button type="button" class="off" disabled>📖 APOSTILA</button>`}${aud ? `<button type="button" data-pl="audio">🎧 ÁUDIO</button>` : `<button type="button" class="off" disabled>🎧 ÁUDIO</button>`}<button type="button" data-pl="lista" aria-label="Lista de vídeos" title="Lista de vídeos">☰▸</button></div>
       <div class="pl-aud" id="plAud"></div>
       <div class="pl-h">ANOTAÇÕES</div><textarea id="plNota" placeholder="Escreva aqui a sua anotação sobre este vídeo">${esc(lido(k))}</textarea>
       <button type="button" class="pl-sv" data-pl="salvar">Salvar anotação</button><div class="pl-ok" id="plOk"></div></div>
@@ -12098,7 +12101,7 @@ function etuLigaDiscPagina(cid) {
       else if (a === "rever") render();
       else if (a === "lista") lista();
       else if (a === "audio") { const d = document.getElementById("plAud"); d.innerHTML = d.innerHTML ? "" : `<audio src="${esc(aud)}" controls autoplay></audio><a class="btn btn-line btn-sm" style="margin-top:6px" href="${esc(aud)}" download target="_blank" rel="noopener">⬇ Baixar o áudio</a>`; }
-      else if (a === "apostila") { try { if (CONFIG.BIB_DOWNLOAD) abrirLeitor(pdf, it.t); else etuLeitorProtegido(pdf, it.t); } catch (er) { window.open(pdf, "_blank"); } }
+      else if (a === "apostila") { try { if (CONFIG.BIB_DOWNLOAD || pdfArd) abrirLeitor(pdf, pdfArd ? "Não Ardia o Nosso Coração?" : it.t); else etuLeitorProtegido(pdf, it.t); } catch (er) { window.open(pdf, "_blank"); } }
       else if (a === "salvar") { try { localStorage.setItem("etu_nota_" + k, document.getElementById("plNota").value); document.getElementById("plOk").textContent = "✓ Anotação salva neste aparelho."; } catch (er) { document.getElementById("plOk").textContent = "Não foi possível salvar neste aparelho."; } }
     };
   }
@@ -12758,9 +12761,12 @@ function etuLoja() {
 .etu-ardia p{margin:0 0 10px;color:#F1E4C8;font-size:15px}
 .etu-ardia .acts{display:flex;gap:8px;flex-wrap:wrap}
 .etu-ardia .btn-line{color:#F7EFD9!important;border-color:#C9A24A!important}
+#etuPl .pl-bt button.ard{display:flex!important;flex-direction:column!important;align-items:center;justify-content:center;background:linear-gradient(135deg,#7A1F2B,#4A1019)!important;color:#F2D27A!important;border:1.5px solid #C9A24A!important;box-shadow:0 0 0 3px rgba(201,162,74,.3);line-height:1.15}
+#etuPl .pl-bt button.ard small{display:block;font-size:10.5px;letter-spacing:.04em;color:#F7EFD9;font-weight:600;text-transform:none}
 .etu-ardia .adm{margin-top:10px;font-size:13px;color:#F2D27A;border-top:1px dashed rgba(242,210,122,.5);padding-top:8px}`;
   document.head.appendChild(st);
   const item = () => (S.estudos || []).find((e) => e.ativo !== false && /#ardia\b/i.test(e.descricao || ""));
+  window.etuArdia = () => { const e = item(); if (!e) return null; if (typeof etuApTrancada === "function" && etuApTrancada(e) && !etuAdm()) return null; return e; };
   const html = () => {
     const e = item(), adm = etuAdm();
     if (!e) return adm ? `<div class="etu-ardia"><div class="k">LEITURA DE ABERTURA · SOMENTE A DIREÇÃO VÊ</div><h3>Não Ardia o Nosso Coração?</h3><p>Para ativar este quadro em todos os cursos e salas: em Novo estudo, tipo Apostila, envie o PDF e escreva <b>#ardia</b> na descrição.</p></div>` : "";
@@ -12789,5 +12795,51 @@ function etuLoja() {
   };
   let t = null;
   const liga = () => { try { new MutationObserver(() => { clearTimeout(t); t = setTimeout(varre, 150); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {} varre(); };
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", liga); else liga();
+})();
+
+
+/* ===== Janelas (formulários, avisos, leitor de apostila): botão Voltar no topo e o "voltar" do celular fecha a janela ===== */
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `.etu-mbar{position:sticky;top:-26px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-26px -26px 14px;padding:10px 14px;background:var(--paper,#FFFDF6);border-bottom:1px solid #E1D4B2;border-radius:12px 12px 0 0}
+.etu-mbar button{border:1.5px solid #C9A24A;background:#fff;color:#14213D;border-radius:999px;padding:6px 14px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer}
+.etu-mbar button.x{width:36px;height:36px;padding:0;font-size:17px;line-height:1}`;
+  document.head.appendChild(st);
+  let aberto = false, ignorar = false, leitorAberto = false;
+  const root = () => document.getElementById("modalRoot");
+  const fechaModal = () => { const r = root(); if (r) r.innerHTML = ""; };
+  const volta = () => { try { if (history.state && (history.state.etuMd || history.state.etuLt)) { ignorar = true; history.back(); } } catch (e) {} };
+  const marca = (k) => { try { history.pushState(Object.assign({}, history.state || {}, { [k]: 1 }), "", location.href); } catch (e) {} };
+  const olhaModal = () => {
+    const r = root(); if (!r) return;
+    const m = r.querySelector(".modal"), ck = r.querySelector(".ck");
+    if (m && !ck) {
+      const box = m.querySelector(".box");
+      if (box && !box.querySelector(".etu-mbar")) {
+        const bar = document.createElement("div"); bar.className = "etu-mbar";
+        bar.innerHTML = '<button type="button" data-mv>‹ Voltar</button><button type="button" class="x" aria-label="Fechar" data-mv>✕</button>';
+        box.prepend(bar);
+        bar.querySelectorAll("[data-mv]").forEach((b) => b.onclick = fechaModal);
+      }
+      if (!aberto) { aberto = true; marca("etuMd"); }
+    } else if (!m && aberto) { aberto = false; volta(); }
+  };
+  const olhaLeitor = () => {
+    const l = document.querySelector("body > .leitor");
+    if (l && !leitorAberto) { leitorAberto = true; marca("etuLt"); }
+    else if (!l && leitorAberto) { leitorAberto = false; volta(); }
+  };
+  addEventListener("popstate", () => {
+    if (ignorar) { ignorar = false; return; }
+    const s = history.state || {};
+    if (leitorAberto && !s.etuLt) { leitorAberto = false; const l = document.querySelector("body > .leitor"); const f = l && l.querySelector("[data-fechar]"); if (f) f.click(); else if (l) { l.remove(); document.body.classList.remove("leitor-aberto"); } return; }
+    if (aberto && !s.etuMd) { aberto = false; fechaModal(); }
+  });
+  const liga = () => {
+    const r = root();
+    if (r) try { new MutationObserver(olhaModal).observe(r, { childList: true }); } catch (e) {}
+    try { new MutationObserver(olhaLeitor).observe(document.body, { childList: true }); } catch (e) {}
+  };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", liga); else liga();
 })();
