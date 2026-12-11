@@ -6016,7 +6016,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 120 · 11/12/2026";
+  var VERSAO = "Versão 121 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -12699,4 +12699,50 @@ function etuLoja() {
   };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => setTimeout(poe, 800)); else setTimeout(poe, 800);
   addEventListener("hashchange", () => setTimeout(poe, 200));
+})();
+
+
+/* ===== Páginas vazias elegantes ===== */
+(function () {
+  const M = [
+    [/Nenhum evento marcado/, "📅", "Agenda em preparação", "Tudo tem o seu tempo determinado, e há tempo para todo o propósito debaixo do céu.", "Eclesiastes 3.1", [["#cursos", "Ver os cursos"], ["#salas", "Salas de estudo"]]],
+    [/nomes dos alunos que conclu/, "🎓", "Os primeiros concluintes vêm aí", "Combati o bom combate, acabei a carreira, guardei a fé.", "2 Timóteo 4.7", [["#matricula", "Quero me matricular"], ["#cursos", "Ver os cursos"]]],
+    [/primeiros depoimentos/, "🗣️", "Testemunhos em breve", "Vinde e ouvi, todos os que temeis a Deus, e eu contarei o que ele tem feito à minha alma.", "Salmos 66.16", []],
+    [/Nenhuma enquete aberta/, "🗳️", "Nenhuma enquete aberta agora", "Na multidão de conselheiros há segurança.", "Provérbios 11.14", [["#entrar", "Entrar para votar"]]],
+    [/Novos materiais em breve/, "📚", "Novos materiais em breve", "Desvenda os meus olhos, para que veja as maravilhas da tua lei.", "Salmos 119.18", [["#salas", "Salas de estudo"], ["#leitura", "Bíblia em um ano"]]],
+    [/vídeo-aulas estão em preparação/, "🎬", "Videoaulas em preparação", "O sábio ouvirá e crescerá em conhecimento.", "Provérbios 1.5", [["#cursos", "Ver os cursos"], ["#salas", "Salas de estudo"]]],
+    [/A comunidade é o espaço/, "💬", "Comunidade dos alunos", "Oh! Quão bom e quão suave é que os irmãos vivam em união!", "Salmos 133.1", []]
+  ];
+  const st = document.createElement("style");
+  st.textContent = `.etu-vz{text-align:center;padding:26px 18px!important;background:linear-gradient(180deg,#FFFDF6,#F7EFDC)!important;border:1.5px solid #D9C48E!important;border-radius:18px!important;position:relative;overflow:hidden}
+.etu-vz:before{content:"";position:absolute;left:50%;top:-70px;width:180px;height:180px;margin-left:-90px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,74,.22),transparent 70%)}
+.etu-vz .vz-ic{position:relative;width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:#14213D;border:2px solid #C9A24A;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 6px 16px rgba(15,30,61,.25)}
+.etu-vz h4{position:relative;font-family:'Cinzel',Georgia,serif;color:#7A1F2B;font-size:19px;margin:0 0 8px;letter-spacing:.03em}
+.etu-vz .vz-tx{position:relative;margin:0 auto 12px;max-width:460px;color:#3A3A3A;font-size:16px}
+.etu-vz blockquote{position:relative;margin:0 auto 14px;max-width:460px;font-style:italic;color:#1B2238;font-size:16px;line-height:1.55}
+.etu-vz blockquote span{display:block;font-style:normal;color:#8C6A1E;font-weight:700;font-size:13px;letter-spacing:.06em;margin-top:4px}
+.etu-vz .vz-or{width:60px;height:2px;background:#C9A24A;margin:0 auto 12px;position:relative}
+.etu-vz .acts{justify-content:center;position:relative}
+.etu-busca-sug{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.etu-busca-sug button{border:1.5px solid #D9C48E;background:#fff;border-radius:99px;padding:6px 13px;font-family:inherit;font-size:14.5px;color:#14213D}`;
+  document.head.appendChild(st);
+  const varre = () => {
+    document.querySelectorAll(".panel:not(.etu-vz),.mural .panel:not(.etu-vz)").forEach((p) => {
+      const t = (p.textContent || "").trim();
+      if (t.length > 260) return;
+      const m = M.find((x) => x[0].test(t));
+      if (!m) return;
+      p.classList.add("etu-vz");
+      p.innerHTML = `<div class="vz-ic">${m[1]}</div><h4>${m[2]}</h4><div class="vz-or"></div><p class="vz-tx">${p.innerHTML.replace(/<\/?p[^>]*>/g, "")}</p><blockquote>“${m[3]}”<span>${m[4]}</span></blockquote>${m[5].length ? `<div class="acts">${m[5].map((b, i) => `<a class="btn ${i ? "btn-line" : "btn-gold"} btn-sm" href="${b[0]}">${b[1]}</a>`).join("")}</div>` : ""}`;
+    });
+    const bi = document.querySelector('[data-view="busca"] input');
+    if (bi && !document.querySelector(".etu-busca-sug")) {
+      const d = document.createElement("div"); d.className = "etu-busca-sug";
+      d.innerHTML = ["Trindade", "Espírito Santo", "Cristologia", "Escatologia", "Salvação", "Bíblia", "Pregação"].map((x) => `<button type="button">${x}</button>`).join("");
+      bi.after(d);
+      d.querySelectorAll("button").forEach((b) => b.onclick = () => { bi.value = b.textContent; bi.dispatchEvent(new Event("input", { bubbles: true })); bi.focus(); });
+    }
+  };
+  let t = null;
+  const obs = () => { try { new MutationObserver(() => { clearTimeout(t); t = setTimeout(varre, 120); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {} varre(); };
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", obs); else obs();
 })();
