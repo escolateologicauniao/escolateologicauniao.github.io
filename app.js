@@ -6016,7 +6016,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 125 · 11/12/2026";
+  var VERSAO = "Versão 126 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -12767,7 +12767,8 @@ function etuLoja() {
 #etuPl .pl-bt button.ard small{display:block;font-size:10.5px;letter-spacing:.04em;color:#F7EFD9;font-weight:600;text-transform:none}
 .etu-ardia .adm{margin-top:10px;font-size:13px;color:#F2D27A;border-top:1px dashed rgba(242,210,122,.5);padding-top:8px}`;
   document.head.appendChild(st);
-  const item = () => (S.estudos || []).find((e) => e.ativo !== false && e.pdf_url && (/#ardia\b/i.test(e.descricao || "") || /n[ãa]o ardia o nosso cora/i.test(e.titulo || "")));
+  const PADRAO = { id: "ardia-padrao", tipo: "Apostila", titulo: "Não Ardia o Nosso Coração?", descricao: "40 mitos contra a teologia e as 40 verdades da Palavra #ardia", pdf_url: (() => { try { return new URL("nao-ardia.pdf", location.href).href; } catch (_) { return "nao-ardia.pdf"; } })(), ativo: true };
+  const item = () => (S.estudos || []).find((e) => e.ativo !== false && e.pdf_url && (/#ardia\b/i.test(e.descricao || "") || /n[ãa]o ardia o nosso cora/i.test(e.titulo || ""))) || PADRAO;
   window.etuArdia = () => { const e = item(); if (!e) return null; if (typeof etuApTrancada === "function" && etuApTrancada(e) && !etuAdm()) return null; return e; };
   const html = () => {
     const e = item(), adm = etuAdm();
