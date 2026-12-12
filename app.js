@@ -6085,7 +6085,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 153 · 12/12/2026";
+  var VERSAO = "Versão 154 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -13935,4 +13935,118 @@ var ETU_LJ_INFO = {
         else if (k === "copiar") { try { await navigator.clipboard.writeText(t); b.textContent = "Copiado ✓"; } catch (z) {} }
         else if (k === "mural") confirmBox("Publicar este texto no mural, para todos os alunos verem?", async () => { try { await API.saveMural({ tipo: "Aviso", titulo: (f.titulo || "Palavra da Direção").slice(0, 140), texto: corpo(t).slice(0, 4000), video_url: "" }); b.textContent = "Publicado ✓"; } catch (z) { alert("Não foi possível publicar: " + z.message); } }); }; });
   };
+})();
+
+/* ===== Elegância: ícones, chave discreta, lupa e Mapa da Plataforma ===== */
+(function () {
+  const css = document.createElement("style"); css.id = "etuMapaCss";
+  css.textContent = `
+.etu-ckfab{left:12px!important;bottom:84px!important;width:46px;height:46px;padding:0!important;font-size:0!important;display:flex;align-items:center;justify-content:center;border-radius:50%!important;opacity:.92}
+.etu-ckfab::before{content:"🔑";font-size:22px}
+.etu-ckfab:hover,.etu-ckfab:focus{opacity:1}
+body.menu-aberto .etu-ckfab,body:has(#mainNav.open) .etu-ckfab,body:has(#mainNav.open) #etuLupa,body:has(#etuMapa) #etuLupa,body:has(#etuMapa) .etu-ckfab{display:none!important}
+#qaAdmin [data-ic]{position:relative;padding-left:76px!important;border-left:0!important;background:linear-gradient(180deg,#fff,#FBF7EC)!important;box-shadow:0 3px 12px rgba(20,33,61,.08)}
+#qaAdmin [data-ic]::before{content:attr(data-ic);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--ic,#14213D);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.12)}
+#qaAdmin .qa-tv[data-ic],#qaAdmin .qa-chaves[data-ic],#qaAdmin .qa-bib[data-ic]{background:linear-gradient(135deg,#14213D,#1d2f57)!important}
+.tabs [data-tab][data-ic]::before{content:attr(data-ic);margin-right:7px}
+.tabs [data-tab]{border-radius:999px}
+nav.main a[data-ic]::before{content:attr(data-ic);display:inline-block;width:30px;margin-right:6px;text-align:center}
+#etuLupa{position:fixed;left:12px;bottom:84px;z-index:899;width:46px;height:46px;opacity:.94;border-radius:50%;border:2px solid #C9A24A;background:#14213D;color:#E8C873;font-size:21px;box-shadow:0 6px 18px rgba(15,27,61,.35);cursor:pointer}
+#etuMapa{position:fixed;inset:0;z-index:2000;background:rgba(10,18,38,.62);display:flex;align-items:flex-end;justify-content:center}
+#etuMapa .mp{background:#FBF7EC;width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;border-top:4px solid #C9A24A;font-family:inherit}
+#etuMapa .mp-h{position:sticky;top:0;background:linear-gradient(135deg,#14213D,#1d2f57);color:#F7F1E3;padding:16px 16px 12px;z-index:2}
+#etuMapa .mp-h h3{margin:0;font-family:Cinzel,serif;color:#E8C873;font-size:19px;letter-spacing:.04em}
+#etuMapa .mp-h p{margin:4px 0 10px;font-size:14px;opacity:.9}
+#etuMapa .mp-x{position:absolute;right:12px;top:12px;background:transparent;border:1px solid #C9A24A;color:#F7F1E3;border-radius:10px;padding:6px 12px;font-size:15px}
+#etuMapa input{width:100%;box-sizing:border-box;border-radius:12px;border:2px solid #C9A24A;padding:12px 14px;font-size:17px;background:#fff}
+#etuMapa .mp-b{padding:10px 14px 30px}
+#etuMapa .mp-g h4{font-family:Cinzel,serif;color:#7A1E2C;font-size:15px;letter-spacing:.06em;margin:16px 2px 8px;border-bottom:1px solid #E5D7AE;padding-bottom:4px}
+#etuMapa .mp-i{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;background:#fff;border:1px solid #EADFC2;border-radius:14px;padding:10px 12px;margin:0 0 8px;box-shadow:0 2px 8px rgba(20,33,61,.05)}
+#etuMapa .mp-ic{width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:23px;background:var(--ic,#14213D)}
+#etuMapa .mp-i b{display:block;color:#14213D;font-size:16px}
+#etuMapa .mp-i small{display:block;color:#5d5546;font-size:13.5px;line-height:1.35;margin-top:2px}
+#etuMapa .mp-i em{display:block;color:#8A6A1F;font-size:12.5px;font-style:normal;margin-top:3px}
+#etuMapa .mp-go{background:#C9A24A;color:#14213D;border:0;border-radius:10px;padding:9px 12px;font-weight:700;font-size:14px;white-space:nowrap;cursor:pointer}
+#etuMapa .mp-vz{text-align:center;color:#6B6150;padding:20px}
+#etuBoasV{position:fixed;left:12px;right:12px;bottom:84px;z-index:1500;max-width:520px;margin:0 auto;background:linear-gradient(135deg,#14213D,#1d2f57);color:#F7F1E3;border:1px solid #C9A24A;border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#etuBoasV b{color:#E8C873;font-family:Cinzel,serif;font-size:16px}#etuBoasV p{margin:6px 0 10px;font-size:14.5px}
+#etuBoasV .bv{display:flex;gap:8px}#etuBoasV button{flex:1;border-radius:12px;padding:10px;font-weight:700;border:1px solid #C9A24A;font-size:14.5px}
+#etuBoasV .s{background:#C9A24A;color:#14213D}#etuBoasV .n{background:transparent;color:#F7F1E3}`;
+  document.head.appendChild(css);
+  const C = { azul: "#1E3A6E", ouro: "#B8892E", verde: "#1F6B45", bordo: "#7A1E2C", roxo: "#4B3A7A", teal: "#1F6470", cinza: "#55606E" };
+  // ícones dos cartões da Direção, das abas e do menu
+  const IQA = [[/apostila, v[ií]deo ou prova/i, "📥", "azul"], [/estudo ou esbo/i, "📝", "verde"], [/pagamento/i, "💳", "ouro"], [/acompanhar alunos/i, "👥", "azul"], [/aviso|mural/i, "📣", "bordo"], [/assistente da dire/i, "🏛️", "roxo"], [/contabilidade/i, "📊", "teal"], [/minha conta|senha/i, "🔐", "cinza"], [/guardar e baixar/i, "🗂️", "azul"], [/atendimento/i, "💬", "verde"], [/configurar o assistente/i, "⚙️", "roxo"], [/meus dados/i, "📁", "ouro"], [/cursos com certificado/i, "🎓", "bordo"], [/escola b[ií]blica/i, "⛪", "verde"], [/estudos e esbo/i, "📖", "teal"], [/central de chaves/i, "🔑", "ouro"], [/tv/i, "📺", "azul"], [/biblioteca/i, "🎓", "roxo"], [/assistente/i, "🤖", "roxo"], [/salas?/i, "🏫", "teal"], [/v[ií]deo/i, "🎬", "bordo"]];
+  const ITAB = { alunos: "👥", pagamentos: "💳", cursos: "🎓", aulas: "📥", arquivos: "🗂️", estudos: "📖", mural: "📣", atendimentos: "💬", assistente: "🤖", secretario: "🏛️", contab: "📊", config: "⚙️", divulgacao: "📢" };
+  const INAV = { "#inicio": "🏠", "#cursos": "🎓", "#metodo": "🧭", "#videoaulas": "🎬", "#estudos": "📚", "#previa": "🎁", "#depoimentos": "💬", "#matricula": "📝", "#contato": "📞", "#verificar": "🛡️", "#mais": "➕", "#entrar": "🔐", "#direcao": "🏛️", "#aluno": "👤", "#admin": "🏛️", "#sair": "🚪", "#salas": "🏫", "#loja": "🛍️", "#agenda": "📅" };
+  const enfeita = () => {
+    document.querySelectorAll("#qaAdmin > button, #qaAdmin > a, #qaAdmin .qa").forEach((b) => { if (b.dataset.ic) return; const t = (b.querySelector("b") || b).textContent; const r = IQA.find(([re]) => re.test(t)); if (r) { b.dataset.ic = r[1]; b.style.setProperty("--ic", C[r[2]]); } });
+    document.querySelectorAll(".tabs [data-tab]").forEach((b) => { if (!b.dataset.ic) { const ic = ITAB[b.dataset.tab] || (/divulga/i.test(b.textContent) ? "📢" : ""); if (ic) b.dataset.ic = ic; } });
+    document.querySelectorAll("nav.main a[href^='#'], nav.main button").forEach((a) => { if (a.dataset.ic) return; const h = a.getAttribute("href") || ""; const ic = INAV[h] || (/idioma|language/i.test(a.textContent) ? "" : ""); if (ic) a.dataset.ic = ic; });
+  };
+  // mapa das funções
+  const ir = (h) => () => { fecha(); location.hash = h; };
+  const fn = (nome) => () => { fecha(); setTimeout(() => { try { nome(); } catch (e) {} }, 120); };
+  const clica = (sel) => () => { fecha(); setTimeout(() => { const e = document.querySelector(sel); if (e) e.click(); }, 150); };
+  const M = () => {
+    const adm = typeof etuAdm === "function" && etuAdm();
+    const G = [
+      ["Primeiros passos", [
+        ["🏠", "azul", "Início", "A página principal da escola, com as novidades e os atalhos.", "Barra de baixo → Início", ir("#inicio")],
+        ["🧭", "teal", "O Método", "Como a escola ensina: Bíblia, contexto, línguas originais e aplicação.", "Menu → O Método", ir("#metodo")],
+        ["📝", "bordo", "Matrícula e Pix", "Como se matricular, valores e forma de pagamento.", "Menu → Matrícula", ir("#matricula")],
+        ["🔐", "cinza", "Entrar na Área do Aluno", "Entre com o seu e-mail e senha para acessar os cursos.", "Barra de baixo → Aluno", ir("#entrar")],
+        ["👤", "azul", "Minha Área", "Seus cursos, seu progresso, certificados e carteirinha.", "Menu → Minha Área", ir("#aluno")]]],
+      ["Estudar", [
+        ["🎓", "bordo", "Cursos", "Curso Básico, Médio, Bacharel e Especializações, com apostilas, vídeos e provas.", "Barra de baixo → Cursos", ir("#cursos")],
+        ["🏫", "teal", "Salas de estudo", "Salas temáticas: Traduções da Bíblia, Patrística, Ciência e Fé, Filosofia e outras.", "Menu → Mais opções → Salas", ir("#salas")],
+        ["📖", "verde", "Biblioteca Grátis", "Esboços de pregação, estudos, revistas e lições da Escola Dominical.", "Menu → Biblioteca Grátis", ir("#estudos")],
+        ["🎬", "bordo", "Vídeo-aulas", "As aulas em vídeo da escola.", "Menu → Vídeo-aulas", ir("#videoaulas")],
+        ["🎁", "ouro", "Aula grátis", "Uma amostra para conhecer o ensino antes da matrícula.", "Menu → Aula Grátis", ir("#previa")],
+        ["🏆", "roxo", "Desafio Bíblico", "Perguntas por nível para treinar o conhecimento.", "Menu → Mais opções → Desafio", ir("#desafio")],
+        ["📜", "azul", "Bíblias e comparação de traduções", "Leia e compare traduções lado a lado, inclusive hebraico e grego.", "Salas → Sala das Traduções", ir("#salas")]]],
+      ["Ferramentas", [
+        ["🔍", "azul", "Buscar conteúdo", "Procura cursos, apostilas, estudos e páginas pelo nome.", "Barra de baixo → Buscar", ir("#busca")],
+        ["🤖", "roxo", "AJUDA · Assistente ETU", "Tire dúvidas sobre a plataforma e os estudos; fala e ouve por voz (alunos matriculados).", "Botão AJUDA, embaixo à direita", clica("#aiOpen")],
+        ["💬", "verde", "WhatsApp da escola", "Fale com a Direção pelo WhatsApp oficial.", "Botão verde, embaixo à direita", clica(".wa-float, .wa-fab")],
+        ["Aa", "ouro", "Tamanho das letras", "Aumente ou diminua as letras para ler melhor.", "Botão Aa, no alto", clica("[data-bb='fs'], [aria-label*='letra' i]")],
+        ["📺", "azul", "Estudar na TV", "Abra a escola na TV e use o celular como controle.", "Botão 📺, no alto", fn(() => window.etuTvPainel && window.etuTvPainel())],
+        ["🔔", "bordo", "Avisos", "Avisos e novidades da escola.", "Sino, no alto", clica("#sinoBt")],
+        ["🌐", "teal", "Idioma", "Leia a plataforma em outro idioma.", "Menu → Idioma", fn(() => window.etuIdioma && window.etuIdioma())]]],
+      ["Escola e comunidade", [
+        ["📅", "verde", "Agenda", "Aulas ao vivo, cultos e eventos.", "Menu → Mais opções → Agenda", ir("#agenda")],
+        ["🗣️", "teal", "Comunidade", "Converse com os irmãos da escola e com a Direção.", "Menu → Mais opções → Comunidade", ir("#comunidade")],
+        ["🛍️", "ouro", "Loja", "Apostilas e livros da escola para adquirir.", "Menu → Mais opções → Loja", ir("#loja")],
+        ["💬", "verde", "Depoimentos", "O que os alunos dizem da escola.", "Menu → Depoimentos", ir("#depoimentos")],
+        ["🛡️", "bordo", "Segurança e contatos oficiais", "Confira se um contato é mesmo da escola, antes de pagar ou responder.", "Menu → Verificar Contato", ir("#verificar")],
+        ["📘", "azul", "Guia da plataforma", "O passo a passo completo para usar cada parte.", "Menu → Mais opções → Guia", ir("#como-usar")]]]];
+    if (adm) G.push(["Só a Direção", [
+      ["🏛️", "roxo", "Painel da Direção", "Alunos, pagamentos, cursos, materiais, avisos e configurações.", "Barra de baixo → Direção", ir("#admin")],
+      ["🔑", "ouro", "Central de Chaves", "Abrir e trancar cursos, disciplinas, aulas, salas, apostilas e alunos.", "Botão 🔑, embaixo à esquerda (acima dele, a lupa 🔍)", fn(() => window.etuCentralChaves && window.etuCentralChaves())],
+      ["🎓", "roxo", "Biblioteca da Assistente", "Estantes, cadeados de consulta e entrega, alunos com privilégio.", "Painel → Assistente ETU · Biblioteca", fn(() => window.etuBiblioteca && window.etuBiblioteca())]]]);
+    return G;
+  };
+  let fecha = () => { const m = document.getElementById("etuMapa"); if (m) m.remove(); };
+  const sem = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  window.etuMapa = (q) => {
+    fecha(); const d = document.createElement("div"); d.id = "etuMapa";
+    d.innerHTML = `<div class="mp" role="dialog" aria-label="Mapa da Plataforma"><div class="mp-h"><button type="button" class="mp-x">Fechar</button><h3>🧭 Mapa da Plataforma</h3><p>Tudo o que a escola oferece, onde fica e como usar. Escreva o que procura ou toque em “Ir”.</p><input type="search" placeholder="🔍 O que você procura? Ex.: certificado, Bíblia, TV" aria-label="Procurar na plataforma"></div><div class="mp-b"></div></div>`;
+    document.body.appendChild(d);
+    const G = M(), B = d.querySelector(".mp-b"), inp = d.querySelector("input");
+    const desenha = () => { const t = sem(inp.value.trim()); let n = 0;
+      B.innerHTML = G.map(([g, L]) => { const f = L.filter((x) => !t || sem(x[2] + " " + x[3] + " " + x[4] + " " + g).includes(t)); n += f.length; return f.length ? `<div class="mp-g"><h4>${g}</h4>${f.map((x) => `<div class="mp-i" style="--ic:${C[x[1]]}"><div class="mp-ic" style="color:#fff">${x[0]}</div><div><b>${x[2]}</b><small>${x[3]}</small><em>📍 ${x[4]}</em></div><button type="button" class="mp-go" data-k="${G.indexOf(G.find((y) => y[1] === L))}|${L.indexOf(x)}">Ir ›</button></div>`).join("")}</div>` : ""; }).join("") || `<p class="mp-vz">Nada encontrado com “${inp.value.replace(/[<>]/g, "")}”. Tente outra palavra ou toque em AJUDA.</p>`;
+      B.querySelectorAll(".mp-go").forEach((b) => b.onclick = () => { const [a, i] = b.dataset.k.split("|").map(Number); G[a][1][i][5](); }); };
+    inp.oninput = desenha; if (q) inp.value = q; desenha();
+    d.querySelector(".mp-x").onclick = fecha; d.onclick = (e) => { if (e.target === d) fecha(); };
+    setTimeout(() => { if (matchMedia("(min-width:700px)").matches) inp.focus(); }, 200);
+  };
+  // lupa flutuante
+  const lupa = () => { if (document.getElementById("etuLupa") || location.hash === "#tv" || /^#tv-/.test(location.hash)) return; const b = document.createElement("button"); b.id = "etuLupa"; b.type = "button"; b.title = "Procurar na plataforma e ver o mapa"; b.setAttribute("aria-label", "Procurar na plataforma"); b.textContent = "🔍"; b.onclick = () => window.etuMapa(); document.body.appendChild(b); };
+  const posLupa = () => { const b = document.getElementById("etuLupa"); if (b) b.style.bottom = document.getElementById("etuCkFab") ? "138px" : "84px"; };
+  // item no menu
+  const menuIt = () => { const nav = document.getElementById("mainNav"); if (!nav || nav.querySelector("[data-mapa]")) return; const a = document.createElement("a"); a.href = "#inicio"; a.dataset.mapa = "1"; a.dataset.ic = "🧭"; a.textContent = "Mapa da Plataforma"; a.onclick = (e) => { e.preventDefault(); try { document.body.classList.remove("menu-aberto"); nav.classList.remove("open"); } catch (z) {} window.etuMapa(); }; nav.insertBefore(a, nav.children[1] || null); };
+  // boas-vindas: uma vez por aparelho
+  const boas = () => { try { if (localStorage.getItem("etu_mapa_v1") || document.getElementById("etuBoasV")) return; } catch (e) { return; } if (/^#(tv|admin|direcao)/.test(location.hash)) return; const d = document.createElement("div"); d.id = "etuBoasV"; d.innerHTML = `<b>🧭 Primeira vez por aqui?</b><p>Conheça o Mapa da Plataforma: tudo o que a escola oferece, onde fica e como usar, em um só lugar. Ele fica sempre na lupa 🔍.</p><div class="bv"><button type="button" class="s">Abrir o mapa</button><button type="button" class="n">Agora não</button></div>`; document.body.appendChild(d); const ok = () => { try { localStorage.setItem("etu_mapa_v1", "1"); } catch (e) {} d.remove(); }; d.querySelector(".s").onclick = () => { ok(); window.etuMapa(); }; d.querySelector(".n").onclick = ok; };
+  const tudo = () => { try { enfeita(); lupa(); posLupa(); menuIt(); } catch (e) {} };
+  tudo(); setInterval(tudo, 1500); addEventListener("hashchange", () => setTimeout(tudo, 300));
+  setTimeout(boas, 6000);
 })();
