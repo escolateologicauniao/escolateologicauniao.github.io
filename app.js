@@ -6034,7 +6034,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 136 · 12/12/2026";
+  var VERSAO = "Versão 137 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -12096,8 +12096,9 @@ function etuLigaDiscPagina(cid) {
     const lidOf = (x) => { const ee = estudoDe(x.u); return ee ? "v" + ee.id : "u" + (x.u || "").slice(-60).replace(/[^\w]/g, "").slice(-24); };
     const LID = lidOf(it), LK = etuLkSt(LID), ADM = etuAdm();
     window.__etuLkLote = LISTA.map(lidOf); window.__etuLkRedraw = () => { if (document.getElementById("etuPl")) render(); };
-    if (!pdf && window.etuArdia) { const ar = window.etuArdia(); if (ar && ar.pdf_url && (ehTrailer || IDX === 0)) { pdf = ar.pdf_url; pdfArd = true; } }
+    if (!pdf && window.etuArdia) { const ar = window.etuArdia(); if (ar && ar.pdf_url) { pdf = ar.pdf_url; pdfArd = true; } }
     const aud = e ? etuMidia(e, "audio") : "";
+    window.__etuPlPdf = pdf; window.__etuPlPdfArd = pdfArd;
     const lkV = LK.vid && !ADM, lkL = LK.ler && !ADM, lkA = LK.aud && !ADM, podeDl = pdfArd ? !!(window.etuArdiaDL && window.etuArdiaDL()) : LK.dl;
     const k = (it.u || "").slice(-60);
     const prox = LISTA[IDX + 1];
@@ -12132,7 +12133,13 @@ function etuLigaDiscPagina(cid) {
     p.scrollTop = 0;
     const v = p.querySelector("video");
     if (v) { const sync = () => { const b2 = p.querySelector('[data-pl="pp"]'); if (b2) b2.textContent = v.paused ? "▶" : "❚❚"; }; v.addEventListener("play", sync); v.addEventListener("pause", sync); }
-    if (v) v.addEventListener("ended", () => { try { localStorage.setItem("etu_visto_" + k, "1"); } catch (er) {} const n = document.getElementById("plNx"); if (n) { n.classList.add("on"); n.scrollIntoView({ behavior: "smooth", block: "center" }); } });
+    if (v) v.addEventListener("ended", () => { try { localStorage.setItem("etu_visto_" + k, "1"); } catch (er) {}
+      const nx = LISTA[IDX + 1];
+      if (nx && v.remote && v.remote.state === "connected") { IDX++; try { v.src = nx.u; v.play(); const tt = p.querySelector(".pl-top b"); if (tt) tt.textContent = nx.t; } catch (er) { render(); } return; }
+      if (nx) { const box = p.querySelector(".pl-vid"); if (box && !box.querySelector(".pl-auto")) { let n = 8; const o = document.createElement("div"); o.className = "pl-auto"; o.innerHTML = `<img src="${BRASAO}" alt=""><small>AULA CONCLUÍDA</small><b>Próxima: ${esc(nx.t)}</b><span>Começa em <i>${n}</i> segundos</span><div><button type="button" data-auto="ir">▶ Assistir agora</button><button type="button" data-auto="x">Ficar aqui</button></div>`; box.appendChild(o);
+        const tm = setInterval(() => { n--; const i = o.querySelector("i"); if (i) i.textContent = n; if (n <= 0) { clearInterval(tm); if (document.body.contains(o)) { IDX++; render(); } } }, 1000);
+        o.onclick = (ev) => { const b = ev.target.closest("[data-auto]"); if (!b) return; ev.stopPropagation(); clearInterval(tm); if (b.dataset.auto === "ir") { IDX++; render(); } else o.remove(); }; } }
+      const n2 = document.getElementById("plNx"); if (n2) { n2.classList.add("on"); } });
     else { const n = document.getElementById("plNx"); if (n && prox) n.classList.add("on"); }
     p.onclick = (ev) => { const b = ev.target.closest("[data-pl]"); if (!b) return; const a = b.dataset.pl;
       const vv = p.querySelector("video");
@@ -12173,7 +12180,7 @@ function etuLigaDiscPagina(cid) {
         if (c.length !== 4) { m.textContent = "Digite os 4 números que aparecem na TV."; return; }
         try { localStorage.setItem("etu_tv_cod", c); } catch (er) {}
         m.textContent = "Enviando para a TV…"; b.disabled = true;
-        try { await API.tvEnviar(c, { u: it.u, t: it.t, s: vv ? Math.floor(vv.currentTime || 0) : 0 }); if (vv) vv.pause(); m.textContent = "✓ Pronto! O vídeo está passando na TV."; }
+        try { await API.tvEnviar(c, { u: it.u, t: it.t, s: vv ? Math.floor(vv.currentTime || 0) : 0, l: LISTA.map((x) => ({ u: x.u, t: x.t })), i: IDX, p: window.__etuPlPdf || "" }); if (vv) vv.pause(); m.textContent = "✓ Pronto! O vídeo está passando na TV."; }
         catch (er) { m.textContent = (er && er.message) || "Não foi possível ligar com a TV."; }
         b.disabled = false; }
     };
@@ -12374,18 +12381,32 @@ function etuLigaCursoHero(cid) {
     try { localStorage.setItem("etu_tv_modo", "1"); } catch (e) {}
     const bu = d.querySelector("[data-tvusar]"); if (bu) { bu.onclick = () => { location.hash = "inicio"; }; setTimeout(() => { try { bu.focus(); } catch (e) {} }, 200); }
   }
+  let LST = [], POS = 0, PDF = "";
   function toca(p) {
+    if (p.l && p.l.length) { LST = p.l; POS = p.i || 0; } else if (!LST.some((x) => x.u === p.u)) { LST = [{ u: p.u, t: p.t }]; POS = 0; }
+    if (p.p != null) PDF = p.p || PDF;
     const d = tela(), id = yid(p.u), vm = String(p.u || "").match(/vimeo\.com\/(\d+)/), dr = String(p.u || "").match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
-    const src = id ? "https://www.youtube.com/embed/" + id + "?autoplay=1&rel=0&start=" + (p.s || 0) : vm ? "https://player.vimeo.com/video/" + vm[1] + "?autoplay=1" : dr ? "https://drive.google.com/file/d/" + dr[1] + "/preview" : "";
-    d.innerHTML = (src ? `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>` : `<video src="${esc(p.u)}" controls autoplay playsinline></video>`) + `<button type="button" class="tv-sair" data-tvsair="1">✕ Voltar ao código</button>`;
+    const src = id ? "https://www.youtube.com/embed/" + id + "?autoplay=1&rel=0&enablejsapi=1&start=" + (p.s || 0) : vm ? "https://player.vimeo.com/video/" + vm[1] + "?autoplay=1" : dr ? "https://drive.google.com/file/d/" + dr[1] + "/preview" : "";
+    const tem = POS + 1 < LST.length;
+    d.innerHTML = (src ? `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>` : `<video src="${esc(p.u)}" controls autoplay playsinline></video>`) + `<div class="tv-bar"><b>${esc(p.t || "")}</b>${tem ? `<button type="button" data-tvb="prox">Próxima aula ▶</button>` : ""}${PDF ? `<button type="button" data-tvb="pdf">📖 Apostila</button>` : ""}<button type="button" class="tv-sair" data-tvsair="1">✕ Sair</button></div>`;
     const v = d.querySelector("video");
-    if (v) { try { v.currentTime = p.s || 0; } catch (e) {} const pr = v.play(); if (pr && pr.catch) pr.catch(() => { const b = document.createElement("button"); b.className = "tv-play"; b.textContent = "▶ Tocar o vídeo"; b.onclick = () => { b.remove(); v.play(); }; d.appendChild(b); }); v.onended = () => espera(); }
+    if (v) { try { v.currentTime = p.s || 0; } catch (e) {} const pr = v.play(); if (pr && pr.catch) pr.catch(() => { const b = document.createElement("button"); b.className = "tv-play"; b.textContent = "▶ Tocar o vídeo"; b.onclick = () => { b.remove(); v.play(); }; d.appendChild(b); setTimeout(() => b.focus(), 100); }); v.onended = () => fim(); }
     d.querySelector("[data-tvsair]").onclick = espera;
+    liga(d);
+  }
+  window.__etuTvToca = (p) => toca(p);
+  function liga(d) { d.querySelectorAll("[data-tvb]").forEach((b) => { b.onclick = () => { const a = b.dataset.tvb; if (a === "prox") { POS++; toca(LST[POS]); } else if (a === "rever") toca(LST[POS]); else if (a === "pdf" && PDF) { try { etuLeitorProtegido(PDF, "Apostila", true); } catch (e) {} } else if (a === "ini") { POS = 0; toca(LST[0]); } }; }); }
+  function fim() {
+    const d = tela(), nx = LST[POS + 1];
+    d.innerHTML = `<div class="tv-fim"><img src="${BRASAO}" alt=""><small>ESCOLA TEOLÓGICA UNIÃO</small><h1>Aula concluída</h1><p class="tv-at">${esc((LST[POS] || {}).t || "")}</p>${nx ? `<p class="tv-nx">Próxima: <b>${esc(nx.t)}</b><br>começa em <i>10</i> segundos</p>` : `<p class="tv-nx">Você chegou ao fim desta lista. Parabéns pela dedicação!</p>`}<div class="tv-bts">${nx ? `<button type="button" data-tvb="prox">▶ Próxima aula</button>` : `<button type="button" data-tvb="ini">⏮ Começar de novo</button>`}<button type="button" data-tvb="rever">↺ Assistir de novo</button>${PDF ? `<button type="button" data-tvb="pdf">📖 Ler a apostila</button>` : ""}<button type="button" data-tvsair="1">✕ Sair</button></div><p class="tv-dica">Use as setas e o OK do controle, ou o celular como controle remoto.</p></div>`;
+    liga(d); d.querySelector("[data-tvsair]").onclick = espera;
+    const f = d.querySelector("[data-tvb]"); setTimeout(() => { try { f && f.focus(); } catch (e) {} }, 150);
+    if (nx) { let n = 10; const tm = setInterval(() => { const i = d.querySelector(".tv-nx i"); if (!i) { clearInterval(tm); return; } n--; i.textContent = n; if (n <= 0) { clearInterval(tm); POS++; toca(LST[POS]); } }, 1000); }
   }
   function abre() {
     let modo = false; try { modo = localStorage.getItem("etu_tv_modo") === "1"; } catch (e) {}
     if ((location.hash || "") !== "#tv") { const d = document.getElementById("etuTV"); if (d) d.remove(); if (modo) { document.body.classList.add("etu-tvm"); if (!parar) { try { parar = API.tvOuvir(codigo(), toca); } catch (e) {} } window.etuTvBadge && window.etuTvBadge(codigo()); } else if (parar) { try { parar(); } catch (e) {} parar = null; } return; }
-    espera();
+    espera(); document.body.classList.add("etu-tvm");
     if (!parar) { try { parar = API.tvOuvir(codigo(), toca); } catch (e) {} }
   }
   addEventListener("hashchange", abre);
@@ -13207,4 +13228,19 @@ body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;o
   };
   new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 120); }).observe(document.documentElement, { childList: true, subtree: true });
   setTimeout(poe, 800);
+})();
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `#etuTV .tv-bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:1.2vh;align-items:center;padding:1.2vh 2vh;background:linear-gradient(0deg,rgba(7,13,34,.92),rgba(7,13,34,0));opacity:.15;transition:opacity .3s}#etuTV:hover .tv-bar,#etuTV .tv-bar:focus-within{opacity:1}#etuTV .tv-bar b{flex:1;text-align:left;font-family:Cinzel,serif;color:#F2D27A;font-size:2.4vh}#etuTV .tv-bar button{font-size:2.2vh;padding:1vh 2vh;border-radius:999px;border:2px solid #C9A24A;background:#0B1430;color:#F3EBD6;font-family:Cinzel,serif;cursor:pointer;position:static}
+#etuTV .tv-fim img{width:15vh;height:15vh}#etuTV .tv-fim small{display:block;font-family:Cinzel,serif;letter-spacing:.3em;color:#C9A24A;font-size:1.8vh;margin-top:1.5vh}#etuTV .tv-fim h1{font-family:Cinzel,serif;font-size:6vh;margin:1vh 0;color:#fff}#etuTV .tv-at{font-size:2.6vh;color:#E2C47A;font-style:italic;margin:0 0 2vh}#etuTV .tv-nx{font-size:2.8vh;margin:0 0 3vh}#etuTV .tv-nx i{font-style:normal;color:#F2D27A;font-weight:700}#etuTV .tv-bts{display:flex;gap:2vh;justify-content:center;flex-wrap:wrap}#etuTV .tv-bts button{font-size:2.8vh;padding:1.6vh 3.2vh;border-radius:999px;border:2px solid #C9A24A;background:#0B1430;color:#F3EBD6;font-family:Cinzel,serif;cursor:pointer;position:static}#etuTV .tv-bts button:first-child{background:#C9A24A;color:#0B1430;font-weight:700}#etuTV .tv-dica{margin-top:3vh;font-size:2vh;color:#B9B2A0}#etuTV button:focus{outline:5px solid #F2D27A;outline-offset:4px}
+#etuPl .pl-auto{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:radial-gradient(circle at 50% 30%,rgba(27,42,85,.96),rgba(7,13,34,.97));color:#F3EBD6;padding:12px}#etuPl .pl-auto img{width:54px;height:54px}#etuPl .pl-auto small{font-family:Cinzel,serif;letter-spacing:.2em;color:#C9A24A;font-size:11px}#etuPl .pl-auto b{font-family:Cinzel,serif;color:#fff;font-size:16px}#etuPl .pl-auto i{font-style:normal;color:#F2D27A;font-weight:700}#etuPl .pl-auto div{display:flex;gap:8px;margin-top:6px}#etuPl .pl-auto button{border:1.5px solid #C9A24A;background:#0B1430;color:#F3EBD6;border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:700;cursor:pointer}#etuPl .pl-auto button:first-child{background:#C9A24A;color:#0B1430}#etuPl .pl-vid{position:relative}
+.leitor-prot .lp-corpo{zoom:var(--z,1)}.leitor-top .lp-z{display:inline-flex;gap:4px;margin-left:auto}.leitor-top .lp-z button{border:1.5px solid #C9A24A;background:transparent;color:#F2D27A;border-radius:8px;min-width:38px;height:34px;font-weight:700;font-family:inherit;cursor:pointer}`;
+  document.head.appendChild(st);
+  // zoom e páginas no leitor de apostila
+  const zoomL = (d) => { const c = document.querySelector(".leitor-prot .lp-corpo"); if (!c) return false; const z = Math.max(0.6, Math.min(3, (parseFloat(c.style.getPropertyValue("--z")) || 1) + d)); c.style.setProperty("--z", z.toFixed(2)); return true; };
+  window.etuLpZoom = zoomL;
+  const poe = () => document.querySelectorAll(".leitor-prot .leitor-top").forEach((t) => { if (t.querySelector(".lp-z")) return; const z = document.createElement("span"); z.className = "lp-z"; z.innerHTML = '<button type="button" data-lz="-0.15" aria-label="Diminuir">A−</button><button type="button" data-lz="0.15" aria-label="Aumentar">A+</button><button type="button" data-lp="-1" aria-label="Página anterior">▲</button><button type="button" data-lp="1" aria-label="Próxima página">▼</button>'; z.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.lz) zoomL(+b.dataset.lz); else { const c = document.querySelector(".leitor-prot .lp-corpo"); if (c) c.scrollBy({ top: +b.dataset.lp * c.clientHeight * 0.85, behavior: "smooth" }); } }; const av = t.querySelector(".lp-av"); (av || t.querySelector("b")).after(z); });
+  new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 100); }).observe(document.body, { childList: true });
+  const orig = window.etuTvCmd;
+  window.etuTvCmd = (p) => { if ((p.k === "mais" || p.k === "menos") && zoomL(p.k === "mais" ? 0.15 : -0.15)) return; if ((p.k === "up" || p.k === "down") && document.querySelector(".leitor-prot .lp-corpo")) { const c = document.querySelector(".leitor-prot .lp-corpo"); c.scrollBy({ top: (p.k === "down" ? 1 : -1) * c.clientHeight * 0.85, behavior: "smooth" }); return; } return orig && orig(p); };
 })();
