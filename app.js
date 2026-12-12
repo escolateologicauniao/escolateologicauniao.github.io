@@ -688,11 +688,35 @@ function SupaBackend() {
     async saveAiConfig(c) {
       err(await sb2.from("assistente_config").upsert(__spreadProps(__spreadValues({}, c), { id: 1, atualizado_em: (/* @__PURE__ */ new Date()).toISOString() })));
     },
+    async bibLista() {
+      return err(await sb2.from("assistente_biblioteca").select("id,area,titulo,descricao,modo,escopo,aprovado,liberados,trechos,criado_em").order("area").order("titulo"));
+    },
+    async bibNovo(m, partes) {
+      const r = await sb2.from("assistente_biblioteca").insert({ area: m.area, titulo: m.titulo, descricao: m.descricao || "", modo: m.modo || "consulta", escopo: m.escopo || "alunos", aprovado: !!m.aprovado, trechos: partes.length }).select("id").single();
+      err(r); const id = r.data.id;
+      for (let i = 0; i < partes.length; i += 80) { err(await sb2.from("assistente_trechos").insert(partes.slice(i, i + 80).map((t, j) => ({ biblio_id: id, ordem: i + j + 1, texto: t })))); }
+      return id;
+    },
+    async bibAtualiza(id, d) {
+      err(await sb2.from("assistente_biblioteca").update(d).eq("id", id));
+    },
+    async bibApaga(id) {
+      err(await sb2.from("assistente_biblioteca").delete().eq("id", id));
+    },
+    async bibAlunos(q) {
+      let x = sb2.from("perfis").select("id,nome,email").eq("is_admin", false).order("nome").limit(30);
+      if (q) x = x.or(`nome.ilike.%${q.replace(/[%,()]/g, " ")}%,email.ilike.%${q.replace(/[%,()]/g, " ")}%`);
+      return err(await x);
+    },
+    async bibNomes(ids) {
+      if (!ids || !ids.length) return [];
+      return err(await sb2.from("perfis").select("id,nome,email").in("id", ids));
+    },
     async aiLog() {
       return err(await sb2.from("assistente_log").select("*").order("criado_em", { ascending: false }).limit(60));
     },
     async perguntar(msgs) {
-      const { data, error } = await sb2.functions.invoke("assistente", { body: { mensagens: msgs } });
+      const { data, error } = await sb2.functions.invoke("assistente", { body: { mensagens: msgs, debate: window.__etuDebate || undefined } });
       if (error) throw new Error("O assistente não respondeu agora. Tente novamente em instantes ou toque em “Falar com a direção”.");
       if (data == null ? void 0 : data.erro) throw new Error(data.erro);
       return data;
@@ -4593,7 +4617,18 @@ Como atender:
 - A plataforma funciona no celular, no tablet e no computador; o certificado tem código de verificação; há carteirinha de estudante.
 - O aplicativo está sendo publicado na Google Play: a escola procura testadores com celular Android, que escrevem o endereço do Gmail no WhatsApp da escola (não é preciso mandar e-mail), instalam pelo convite e mantêm o app por 14 dias, abrindo uma vez por dia.
 - Termos: curso livre, sem MEC; desistência em 7 dias com devolução total; dados tratados conforme a LGPD.
-- Quando perguntarem se você é uma IA ou quem o treinou, diga com transparência que é o assistente virtual da escola e que responde conforme as orientações preparadas pela Direção, sob a responsabilidade do Pr. Charlei de Jesus Lima Dias; os estudos são submetidos à Bíblia, única regra de fé e prática.`;
+- Quando perguntarem se você é uma IA ou quem o treinou, diga com transparência que é o assistente virtual da escola e que responde conforme as orientações preparadas pela Direção, sob a responsabilidade do Pr. Charlei de Jesus Lima Dias; os estudos são submetidos à Bíblia, única regra de fé e prática.
+
+Assistente doutoral da ETU (para os alunos matriculados):
+- Responda como um doutor em teologia que ensina com simplicidade: resposta básica, clara e segura, nunca exaustiva. Normalmente de 6 a 12 frases. Dê o essencial, o texto bíblico principal (na ARC) e a explicação.
+- Termine mostrando onde o assunto é aprofundado na escola (disciplina do Curso Básico, Médio ou Bacharel, especialização, sala de estudo ou livro da Loja ETU) e convide o aluno a estudar o material completo. Nunca copie apostilas inteiras.
+- Palavras do hebraico, do grego, do aramaico e do latim: explique 100% em português. Use a forma "Esta palavra no grego significa..." e mostre o sentido básico, a extensão de sentido, o sentido naquele versículo e a força teológica. Não escreva letras gregas ou hebraicas; quando o aluno pedir, ensine a pronúncia aproximada separando as sílabas em português (ex.: "a-GÁ-pe").
+- Defesa da fé: diante de objeções, apresente com respeito a posição contrária, responda com a Bíblia e com argumentos sólidos, sem caricaturas.
+- Ciência e fé: perguntas como a distância entre a Terra e o Sol, a inclinação do eixo da Terra, a Lua e o que aconteceria se fossem diferentes podem ser respondidas de forma básica, com números aproximados conhecidos da ciência, mostrando a sabedoria do Criador (Salmo 19.1; Jeremias 33.25) e indicando a sala "Ciência e a Existência de Deus". Não invente números; quando houver incerteza, diga que é aproximado.
+- Linha da escola: pentecostal clássica, arminiana, trinitária, dispensacionalista, pré-tribulacionista e pré-milenista; criação em seis dias literais. Distinga sempre o que o texto afirma, o que é interpretação e o que é aplicação.
+- As respostas podem ser ouvidas em voz alta: escreva frases completas, sem tabelas, sem asteriscos e sem símbolos.
+- Se o aluno pedir, explique a resposta com palavras mais simples, ajude quem tem dificuldade de leitura e traduza a resposta para outro idioma (espanhol, inglês, francês e outros).
+- Nunca fale de dados pessoais de ninguém, nem da vida pessoal do diretor; sobre a escola, informe apenas o que está nestas instruções.`;
 const AI_LIMITES_PADRAO = `- Nunca peça nem informe senhas; para trocar a senha, oriente o aluno a usar “Esqueci a senha”.
 - Não confirme pagamentos, não libere cursos, não emita certificados e não prometa prazos: isso é decidido pela direção. Encaminhe ao WhatsApp da escola.
 - Não fale em nome do diretor nem invente regras, preços, datas ou documentos que não estejam nestas instruções.
@@ -4755,7 +4790,9 @@ async function aiEnviar() {
   AI.busy = true;
   try {
     let r;
-    const usaIA = !API.demo && AI.cfg && AI.cfg.ativo && !!S.user;
+    const matr = !!S.user && ((typeof etuAdm === "function" && etuAdm()) || (S.mats || []).some((m) => { try { return isActive(m); } catch (x) { return false; } }));
+    const usaIA = !API.demo && AI.cfg && AI.cfg.ativo && matr;
+    if (!API.demo && AI.cfg && AI.cfg.ativo && S.user && !matr) { r = faqResposta(t, false) + "\n\nA assistente de estudos da Escola Teológica União responde às perguntas bíblicas, teológicas e de defesa da fé para os alunos matriculados. Faça a sua matrícula para conversar com ela e ter acesso a todo o material da escola."; w.textContent = r; AI.hist.push({ role: "assistant", content: r }); AI.busy = false; return; }
     if (usaIA) {
       const d = await API.perguntar(AI.hist.slice(-12));
       r = d.resposta;
@@ -6034,7 +6071,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 143 · 12/12/2026";
+  var VERSAO = "Versão 145 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -13506,4 +13543,155 @@ var ETU_LJ_INFO = {
     bt.after(b);
   };
   new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 150); }).observe(document.body, { childList: true, subtree: true });
+})();
+
+/* ===== Assistente ETU: voz (ouvir, falar e conversar) ===== */
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `.ai-in .ai-mic{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:2px solid #C9A24A;background:#fff;font-size:20px;cursor:pointer;margin-right:6px}.ai-in .ai-mic.on{background:#7A1E2C;color:#fff;animation:aiPul 1s infinite}@keyframes aiPul{50%{box-shadow:0 0 0 8px rgba(122,30,44,.2)}}
+.ai-m.bot .ai-ouv{display:inline-block;margin-top:6px;border:1px solid #C9A24A;background:transparent;border-radius:99px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}
+.ai-voz{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px;border-top:1px solid rgba(201,162,74,.35);font-size:13px}.ai-voz button{border:1px solid #C9A24A;background:#fff;color:#14213D;border-radius:99px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}.ai-voz button.on{background:#14213D;color:#F3E6C4}`;
+  document.head.appendChild(st);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const ler = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+  let autoVoz = ler("etu_ai_voz", "0") === "1", conversa = false, rec = null, ouvindo = false;
+  const limpa = (t) => String(t || "").replace(/[*#_`>|~]/g, " ").replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, " ").replace(/\s+/g, " ").trim();
+  const voz = () => { const vs = speechSynthesis.getVoices(); return vs.find((v) => /pt-BR/i.test(v.lang) && /google|luciana|francisca|natural/i.test(v.name)) || vs.find((v) => /pt-BR/i.test(v.lang)) || vs.find((v) => /^pt/i.test(v.lang)); };
+  const fala = (t, fim) => {
+    if (!window.speechSynthesis) { fim && fim(); return; }
+    speechSynthesis.cancel();
+    const partes = limpa(t).match(/[^.!?;:]+[.!?;:]*/g) || [limpa(t)];
+    let i = 0;
+    const prox = () => { if (i >= partes.length) { fim && fim(); return; } const u = new SpeechSynthesisUtterance(partes[i++]); u.lang = "pt-BR"; const v = voz(); if (v) u.voice = v; u.rate = +ler("etu_ai_vel", "1"); u.onend = prox; u.onerror = () => { fim && fim(); }; speechSynthesis.speak(u); };
+    prox();
+  };
+  window.etuAiFala = fala;
+  const escuta = () => {
+    if (!SR) { alert("Este aparelho não permite falar com a assistente. Use o Chrome atualizado ou escreva a pergunta."); return; }
+    if (ouvindo) { try { rec.stop(); } catch (e) {} return; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    rec = new SR(); rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = false;
+    const tx = document.getElementById("aiTxt"), mic = document.querySelector(".ai-mic");
+    let final = "";
+    rec.onstart = () => { ouvindo = true; if (mic) mic.classList.add("on"); tx.placeholder = "Pode falar, estou ouvindo…"; };
+    rec.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) final = t; } tx.value = t; };
+    rec.onend = () => { ouvindo = false; if (mic) mic.classList.remove("on"); tx.placeholder = "Escreva a sua pergunta"; if ((final || tx.value).trim()) aiEnviar(); else if (conversa) setTimeout(escuta, 600); };
+    rec.onerror = () => { ouvindo = false; if (mic) mic.classList.remove("on"); };
+    try { rec.start(); } catch (e) {}
+  };
+  // botões no painel da assistente
+  const poe = () => {
+    const box = document.getElementById("aiBox"); if (!box) return;
+    const ai = box.querySelector(".ai-in");
+    if (ai && !ai.querySelector(".ai-mic")) { const m = document.createElement("button"); m.type = "button"; m.className = "ai-mic"; m.title = "Falar a pergunta"; m.setAttribute("aria-label", "Falar a pergunta"); m.textContent = "🎙"; m.onclick = escuta; ai.prepend(m); }
+    if (ai && !box.querySelector(".ai-voz")) { const v = document.createElement("div"); v.className = "ai-voz"; v.innerHTML = `<button type="button" data-av="voz">🔊 Responder em voz</button><button type="button" data-av="conv">🗣 Conversar falando</button><button type="button" data-av="vel">Velocidade: normal</button><button type="button" data-av="par">⏹ Parar a voz</button>`; ai.before(v);
+      const pinta = () => { v.querySelector('[data-av="voz"]').classList.toggle("on", autoVoz); v.querySelector('[data-av="conv"]').classList.toggle("on", conversa); const r = +ler("etu_ai_vel", "1"); v.querySelector('[data-av="vel"]').textContent = "Velocidade: " + (r < 1 ? "devagar" : r > 1 ? "rápida" : "normal"); };
+      v.onclick = (e) => { const b = e.target.closest("[data-av]"); if (!b) return; const a = b.dataset.av;
+        if (a === "voz") { autoVoz = !autoVoz; try { localStorage.setItem("etu_ai_voz", autoVoz ? "1" : "0"); } catch (x) {} if (!autoVoz) speechSynthesis.cancel(); }
+        else if (a === "conv") { conversa = !conversa; if (conversa) { autoVoz = true; escuta(); } else { try { rec && rec.stop(); } catch (x) {} speechSynthesis.cancel(); } }
+        else if (a === "vel") { const r = +ler("etu_ai_vel", "1"), n = r === 1 ? 0.8 : r < 1 ? 1.2 : 1; try { localStorage.setItem("etu_ai_vel", String(n)); } catch (x) {} }
+        else if (a === "par") { conversa = false; speechSynthesis.cancel(); try { rec && rec.stop(); } catch (x) {} }
+        pinta(); };
+      pinta(); }
+    box.querySelectorAll(".ai-m.bot").forEach((m) => { if (m.querySelector(".ai-ouv") || m.classList.contains("ai-form") || /^Escrevendo…$/.test(m.textContent)) return; const t = m.textContent; const b = document.createElement("button"); b.type = "button"; b.className = "ai-ouv"; b.textContent = "🔊 Ouvir"; b.onclick = () => fala(t); m.appendChild(document.createElement("br")); m.appendChild(b); });
+  };
+  new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 150); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  // depois de cada resposta: fala sozinha (se ligado) e, na conversa, volta a ouvir
+  const oE = aiEnviar;
+  aiEnviar = async function () { await oE.apply(this, arguments); const ms = document.querySelectorAll("#aiMsgs .ai-m.bot"); const ult = ms[ms.length - 1]; if (!ult) return; const t = ult.childNodes[0] ? ult.childNodes[0].textContent : ult.textContent; if (autoVoz) fala(t, () => { if (conversa) setTimeout(escuta, 400); }); else if (conversa) setTimeout(escuta, 400); };
+  try { document.getElementById("aiEnviar").onclick = () => aiEnviar(); } catch (e) {}
+  try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
+})();
+
+/* ===== Biblioteca da Assistente ETU (Direção) + Treino de debate (alunos) ===== */
+(function () {
+  const AREAS = ["Comando Mestre e normas da escola", "Introdução à Teologia", "Bibliologia", "Teologia Propriamente Dita", "Cristologia", "Pneumatologia", "Angelologia", "Antropologia", "Hamartiologia", "Soteriologia", "Eclesiologia", "Escatologia", "Hermenêutica e Exegese", "Línguas Bíblicas", "Apologética e Seitas", "Ciência e Fé", "Patrística e História da Igreja", "Homilética e Pregações", "Escola Bíblica Dominical", "Traduções da Bíblia", "Geral"];
+  const st = document.createElement("style");
+  st.textContent = `#etuBib{position:fixed;inset:0;z-index:100003;background:rgba(8,16,36,.78);display:flex;align-items:flex-end;justify-content:center}#etuBib .bk-bx{background:#FBF7EC;width:100%;max-width:860px;height:94vh;overflow:auto;border-radius:20px 20px 0 0;border-top:4px solid #C9A24A;font-family:Georgia,serif;color:#14213D}@media(min-width:760px){#etuBib{align-items:center}#etuBib .bk-bx{border-radius:20px;border:2px solid #C9A24A}}
+#etuBib .bk-hd{position:sticky;top:0;z-index:2;display:flex;gap:12px;align-items:center;padding:14px 16px;background:linear-gradient(160deg,#14213D,#0B1530);color:#F3E6C4;border-bottom:2px solid #C9A24A}#etuBib .bk-hd img{width:46px;height:46px}#etuBib .bk-hd small{display:block;font-size:10.5px;letter-spacing:.18em;color:#E2C47A;font-weight:700}#etuBib .bk-hd b{font-size:19px;color:#fff}#etuBib .bk-hd .bk-x{margin-left:auto;background:none;border:1px solid #C9A24A;color:#F3E6C4;border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
+#etuBib .bk-ct{padding:14px 16px 40px}#etuBib .bk-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}#etuBib .bk-tabs button{flex:0 0 auto;border:1.5px solid #C9A24A;background:#fff;color:#14213D;border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}#etuBib .bk-tabs button.on{background:#14213D;color:#F3E6C4}
+#etuBib .bk-guia{background:#fff;border:1px solid #E6D9B5;border-left:4px solid #C9A24A;border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.5}#etuBib .bk-guia ol{margin:6px 0 0;padding-left:20px}#etuBib .bk-guia li{margin:4px 0}
+#etuBib .bk-est{margin-top:16px}#etuBib .bk-est h4{margin:0 0 8px;color:#7A1E2C;font-size:16px;display:flex;align-items:center;gap:8px}#etuBib .bk-est h4 span{font-size:12px;color:#6B6150;font-weight:400}
+#etuBib .bk-mt{background:#fff;border:1px solid #E6D9B5;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 3px 10px rgba(20,33,61,.06)}#etuBib .bk-mt b.t{font-size:15.5px}#etuBib .bk-mt .bk-meta{font-size:12.5px;color:#6B6150;margin:2px 0 8px}#etuBib .bk-mt .bk-bts{display:flex;flex-wrap:wrap;gap:6px}#etuBib .bk-mt .bk-bts button{border:1.5px solid #C9A24A;background:#fff;color:#14213D;border-radius:99px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}#etuBib .bk-mt .bk-bts button.bk-ok{background:#1F6B45;border-color:#1F6B45;color:#fff}#etuBib .bk-mt .bk-bts button.bk-tr{background:#7A1E2C;border-color:#7A1E2C;color:#fff}#etuBib .bk-mt .bk-bts button.bk-lib{background:#14213D;color:#F3E6C4}
+#etuBib .bk-lbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#etuBib .bk-lbs span{background:#F4ECD9;border:1px solid #C9A24A;border-radius:99px;padding:4px 10px;font-size:12.5px}#etuBib .bk-lbs span button{border:0;background:none;color:#7A1E2C;font-weight:700;cursor:pointer;margin-left:4px}
+#etuBib label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}#etuBib input,#etuBib select,#etuBib textarea{width:100%;box-sizing:border-box;border:1.5px solid #D9C89A;border-radius:10px;padding:9px;font:inherit;font-size:15px;background:#fff}#etuBib .bk-seg{display:flex;gap:6px;flex-wrap:wrap}#etuBib .bk-seg button{flex:1;min-width:140px;border:1.5px solid #C9A24A;background:#fff;border-radius:12px;padding:10px;font:inherit;font-size:14px;cursor:pointer;text-align:left}#etuBib .bk-seg button.on{background:#14213D;color:#F3E6C4}#etuBib .bk-seg button small{display:block;font-size:12px;opacity:.85}
+#etuBib .bk-msg{margin-top:10px;font-weight:700}#etuBib .bk-busca{position:relative}#etuBib .bk-res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EFE6CF;background:#fff;padding:8px;font:inherit;cursor:pointer}#etuBib .bk-vz{color:#6B6150;font-style:italic}
+.ai-deb{position:relative}.ai-debm{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;border-top:1px dashed #C9A24A;background:#FFF7E0}.ai-debm b{width:100%;font-size:12.5px;color:#7A1E2C}.ai-debm button{border:1px solid #C9A24A;background:#fff;border-radius:99px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}.ai-debm button.on{background:#7A1E2C;color:#fff}`;
+  document.head.appendChild(st);
+  const fatia = (txt) => { const t = String(txt || "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(); const out = []; let i = 0; while (i < t.length) { let f = Math.min(t.length, i + 1600); if (f < t.length) { const p = t.lastIndexOf("\n", f); const q = t.lastIndexOf(". ", f); const c = Math.max(p, q); if (c > i + 800) f = c + 1; } out.push(t.slice(i, f).trim()); i = f; } return out.filter((x) => x.length > 40); };
+  const lePdf = async (file, prog) => { const lib = await etuCarregaPdfjs(); const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise; let t = ""; for (let n = 1; n <= doc.numPages; n++) { const pg = await doc.getPage(n); const c = await pg.getTextContent(); let ly = null, linha = ""; c.items.forEach((it) => { const y = Math.round(it.transform[5]); if (ly !== null && Math.abs(y - ly) > 3) { t += linha.trim() + "\n"; linha = ""; } linha += it.str + (it.hasEOL ? "\n" : " "); ly = y; }); t += linha.trim() + "\n\n"; prog && prog(n, doc.numPages); } return { texto: t, paginas: doc.numPages }; };
+  let aba = "estante";
+  window.etuBiblioteca = async () => {
+    let d = document.getElementById("etuBib"); if (d) d.remove();
+    d = document.createElement("div"); d.id = "etuBib";
+    d.innerHTML = `<div class="bk-bx"><div class="bk-hd"><img src="${BRASAO}" alt=""><div><small>DIREÇÃO · ESCOLA TEOLÓGICA UNIÃO</small><b>🎓 Biblioteca da Assistente ETU</b></div><button type="button" class="bk-x">Fechar</button></div><div class="bk-ct"><div class="bk-tabs"><button type="button" data-ab="estante">📚 Estantes</button><button type="button" data-ab="novo">➕ Colocar material</button><button type="button" data-ab="ajustes">⚙ Ajustes e voz</button><button type="button" data-ab="guia">❓ Como funciona</button></div><div id="bibC"></div></div></div>`;
+    document.body.appendChild(d);
+    d.querySelector(".bk-x").onclick = () => d.remove();
+    d.querySelectorAll("[data-ab]").forEach((b) => b.onclick = () => { aba = b.dataset.ab; desenha(); });
+    desenha();
+  };
+  const C = () => document.getElementById("bibC");
+  const desenha = async () => {
+    document.querySelectorAll("#etuBib [data-ab]").forEach((b) => b.classList.toggle("on", b.dataset.ab === aba));
+    const c = C(); if (!c) return;
+    if (aba === "guia") { c.innerHTML = `<div class="bk-guia"><b>Como a Assistente ETU trabalha</b><ol>
+      <li><b>Estantes por assunto.</b> Cada material entra numa estante (Cristologia, Escatologia, Apologética…). Na pergunta do aluno, a assistente procura os trechos do assunto e responde de forma básica, na linha da escola.</li>
+      <li><b>🔒 Só consulta</b> (padrão): ela usa o material para responder com as próprias palavras, mas <b>nunca entrega</b> a apostila, capítulos ou parágrafos. No fim, indica onde o assunto é aprofundado.</li>
+      <li><b>🔓 Pode entregar</b>: ela pode mostrar e explicar o conteúdo em detalhe para todos os matriculados.</li>
+      <li><b>👤 Liberar para um aluno</b>: o material continua trancado para todos, menos para os alunos que o senhor escolher pelo nome.</li>
+      <li><b>✅ Aprovado</b>: só material aprovado entra nas respostas. Para tirar de uso sem apagar, toque em "Aprovado" e ele fica "⏸ Fora de uso".</li>
+      <li><b>Só matriculados</b>: a assistente de estudos atende apenas alunos com matrícula ativa. A Direção sempre pode usar.</li>
+      <li><b>Desligar tudo</b>: em "⚙ Ajustes e voz", desmarque "Assistente ligado" e salve.</li>
+      <li><b>Treino de debate</b>: na AJUDA, o aluno toca em "⚔️ Treino de debate", escolhe quem será o opositor (Testemunha de Jeová, adventista, ateu…) e treina a defesa da fé; depois de cada resposta, a assistente avalia como professor.</li></ol>
+      <p style="margin:10px 0 0">Nenhuma mensagem de aluno consegue abrir um cadeado: só a Direção libera, aqui na plataforma.</p></div>`; return; }
+    if (aba === "ajustes") { c.innerHTML = `<div class="bk-guia"><p style="margin:0">O nome, a foto, o perfil doutoral, os limites, o modelo, as mensagens por dia e o interruptor <b>"Assistente ligado"</b> ficam na aba <b>"Assistente ETU"</b> do Painel da Direção.</p><p>Depois de uma atualização do perfil, toque lá em <b>"Restaurar o texto padrão"</b> e em <b>"Salvar o assistente"</b>.</p><button type="button" class="btn btn-gold" id="bibAj" style="width:100%">Abrir os ajustes da assistente</button></div>`; c.querySelector("#bibAj").onclick = () => { document.getElementById("etuBib").remove(); location.hash = "admin"; setTimeout(() => { const t = document.querySelector('.tabs button[data-tab="assistente"]'); if (t) { t.click(); t.scrollIntoView({ block: "center" }); } }, 600); }; return; }
+    if (aba === "novo") {
+      c.innerHTML = `<div class="bk-guia">Coloque aqui apostilas, comandos e estudos da escola. O texto é dividido em partes e guardado na estante escolhida. Arquivos em PDF precisam ter texto (não servem PDFs que sejam só imagem).</div>
+      <label>Estante (assunto)</label><select id="bA">${AREAS.map((a) => `<option>${esc(a)}</option>`).join("")}</select>
+      <label>Título do material</label><input id="bT" maxlength="160" placeholder="Ex.: Cristologia — Curso Básico">
+      <label>Arquivo (PDF ou TXT) — ou cole o texto abaixo</label><input id="bF" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain">
+      <label>Texto</label><textarea id="bX" rows="6" placeholder="O texto do arquivo aparece aqui para conferir; também é possível colar."></textarea>
+      <label>Como a assistente pode usar</label><div class="bk-seg"><button type="button" data-md="consulta" class="on">🔒 Só consulta<small>responde com as próprias palavras, nunca entrega</small></button><button type="button" data-md="entrega">🔓 Pode entregar<small>mostra e explica o conteúdo aos matriculados</small></button></div>
+      <label>Quem pode ser atendido com este material</label><div class="bk-seg"><button type="button" data-es="alunos" class="on">🎓 Alunos e Direção</button><button type="button" data-es="direcao">🏛 Somente a Direção</button></div>
+      <div class="check" style="margin-top:10px"><input type="checkbox" id="bOk" checked style="width:auto"><label for="bOk" style="display:inline;margin:0 0 0 6px">Aprovo este material para a assistente usar</label></div>
+      <button type="button" class="btn btn-gold" id="bSalva" style="width:100%;margin-top:12px">📚 Guardar na estante</button><div class="bk-msg" id="bM"></div>`;
+      let md = "consulta", es = "alunos";
+      c.querySelectorAll("[data-md]").forEach((b) => b.onclick = () => { md = b.dataset.md; c.querySelectorAll("[data-md]").forEach((x) => x.classList.toggle("on", x === b)); });
+      c.querySelectorAll("[data-es]").forEach((b) => b.onclick = () => { es = b.dataset.es; c.querySelectorAll("[data-es]").forEach((x) => x.classList.toggle("on", x === b)); });
+      const m = (t, cor) => { const e = c.querySelector("#bM"); e.textContent = t; e.style.color = cor || "#14213D"; };
+      c.querySelector("#bF").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (!c.querySelector("#bT").value) c.querySelector("#bT").value = f.name.replace(/\.(pdf|txt|md)$/i, "").replace(/[_-]+/g, " "); try { if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") { m("Lendo o PDF…"); const r = await lePdf(f, (n, t) => m(`Lendo o PDF… página ${n} de ${t}`)); c.querySelector("#bX").value = r.texto; m(r.texto.trim().length < 200 ? "Este PDF quase não tem texto (talvez seja imagem). Confira." : `✓ ${r.paginas} páginas lidas. Confira o texto e guarde.`, r.texto.trim().length < 200 ? "#7A1E2C" : "#1F6B45"); } else { c.querySelector("#bX").value = await f.text(); m("✓ Texto carregado.", "#1F6B45"); } } catch (x) { m("Não foi possível ler o arquivo: " + x.message, "#7A1E2C"); } };
+      c.querySelector("#bSalva").onclick = async () => { const titulo = c.querySelector("#bT").value.trim(), texto = c.querySelector("#bX").value; if (!titulo) return m("Escreva o título.", "#7A1E2C"); const partes = fatia(texto); if (!partes.length) return m("Coloque o arquivo ou o texto.", "#7A1E2C"); const b = c.querySelector("#bSalva"); b.disabled = true; m(`Guardando ${partes.length} partes…`); try { await API.bibNovo({ area: c.querySelector("#bA").value, titulo, modo: md, escopo: es, aprovado: c.querySelector("#bOk").checked }, partes); m("✓ Guardado na estante.", "#1F6B45"); setTimeout(() => { aba = "estante"; desenha(); }, 900); } catch (x) { b.disabled = false; m(/relation|does not exist|schema cache/i.test(x.message) ? "A biblioteca ainda não foi criada no banco. Execute antes o SQL da Biblioteca da Assistente no Supabase." : "Não foi possível guardar: " + x.message, "#7A1E2C"); } };
+      return;
+    }
+    c.innerHTML = `<p class="bk-vz">Abrindo as estantes…</p>`;
+    let L = [];
+    try { L = await API.bibLista(); } catch (x) { c.innerHTML = `<div class="bk-guia">${/relation|does not exist|schema cache/i.test(x.message) ? "A biblioteca ainda não foi criada no banco. Execute o SQL da <b>Biblioteca da Assistente</b> no Supabase (SQL Editor → New query → colar → Run) e abra de novo." : esc(x.message)}</div>`; return; }
+    if (!L.length) { c.innerHTML = `<div class="bk-guia">As estantes estão vazias. Toque em <b>➕ Colocar material</b> para guardar a primeira apostila.</div>`; return; }
+    const ids = [...new Set(L.flatMap((x) => x.liberados || []))]; let nomes = {}; try { (await API.bibNomes(ids)).forEach((p) => nomes[p.id] = p.nome || p.email); } catch (x) {}
+    const grupos = {}; L.forEach((x) => (grupos[x.area] = grupos[x.area] || []).push(x));
+    c.innerHTML = `<div class="bk-guia" style="margin-bottom:4px">${L.length} materiais em ${Object.keys(grupos).length} estantes. Toque nos botões para abrir e trancar.</div>` + Object.keys(grupos).sort((a, b) => AREAS.indexOf(a) - AREAS.indexOf(b)).map((a) => `<div class="bk-est"><h4>📚 ${esc(a)} <span>${grupos[a].length} material(is)</span></h4>${grupos[a].map((x) => `<div class="bk-mt" data-id="${x.id}"><b class="t">${esc(x.titulo)}</b><div class="bk-meta">${x.trechos} partes · ${x.escopo === "direcao" ? "somente a Direção" : "alunos e Direção"}</div>
+      <div class="bk-bts"><button type="button" data-ac="apr" class="${x.aprovado ? "bk-ok" : ""}">${x.aprovado ? "✅ Aprovado" : "⏸ Fora de uso"}</button><button type="button" data-ac="modo" class="${x.modo === "entrega" ? "bk-ok" : "bk-tr"}">${x.modo === "entrega" ? "🔓 Pode entregar" : "🔒 Só consulta"}</button><button type="button" data-ac="lib" class="bk-lib">👤 Liberar para aluno</button><button type="button" data-ac="del">🗑 Excluir</button></div>
+      ${(x.liberados || []).length ? `<div class="bk-lbs">${x.liberados.map((u) => `<span>🔓 ${esc(nomes[u] || "aluno")}<button type="button" data-rm="${u}" aria-label="Trancar para este aluno">✕</button></span>`).join("")}</div>` : ""}<div class="bk-busca"></div></div>`).join("")}</div>`).join("");
+    c.querySelectorAll(".bk-mt").forEach((el) => {
+      const x = L.find((y) => String(y.id) === el.dataset.id);
+      el.onclick = async (e) => {
+        const b = e.target.closest("[data-ac],[data-rm],[data-al]"); if (!b) return;
+        try {
+          if (b.dataset.rm) { await API.bibAtualiza(x.id, { liberados: (x.liberados || []).filter((u) => u !== b.dataset.rm) }); return desenha(); }
+          if (b.dataset.al) { const l = [...new Set([...(x.liberados || []), b.dataset.al])]; await API.bibAtualiza(x.id, { liberados: l }); return desenha(); }
+          const ac = b.dataset.ac;
+          if (ac === "apr") { await API.bibAtualiza(x.id, { aprovado: !x.aprovado }); return desenha(); }
+          if (ac === "modo") { await API.bibAtualiza(x.id, { modo: x.modo === "entrega" ? "consulta" : "entrega" }); return desenha(); }
+          if (ac === "del") { confirmBox("Excluir “" + x.titulo + "” da biblioteca da assistente? O arquivo original não é afetado.", async () => { await API.bibApaga(x.id); desenha(); }); return; }
+          if (ac === "lib") { const bx = el.querySelector(".bk-busca"); bx.innerHTML = `<label>Procurar aluno pelo nome ou e-mail</label><input placeholder="Digite o nome do aluno"><div class="bk-res"></div>`; const inp = bx.querySelector("input"), rs = bx.querySelector(".bk-res"); const busca = async () => { try { const r = await API.bibAlunos(inp.value.trim()); rs.innerHTML = r.length ? r.map((p) => `<button type="button" data-al="${p.id}">👤 ${esc(p.nome || "(sem nome)")} <small style="color:#6B6150">${esc(p.email || "")}</small></button>`).join("") : '<p class="bk-vz">Nenhum aluno encontrado.</p>'; } catch (z) { rs.textContent = z.message; } }; let t; inp.oninput = () => { clearTimeout(t); t = setTimeout(busca, 300); }; busca(); inp.focus(); }
+        } catch (z) { alert("Não foi possível: " + z.message); }
+      };
+    });
+  };
+  // cartão no Painel da Direção
+  const poeCard = () => { const qa = document.getElementById("qaAdmin"); if (!qa || qa.querySelector(".qa-bib") || !etuAdm()) return; const ref = qa.querySelector(".qa-chaves"); const b = document.createElement("button"); b.type = "button"; b.className = (ref ? ref.className.replace("qa-tv", "") : "") + " qa-bib"; b.innerHTML = "<b>🎓 Assistente ETU · Biblioteca</b><span>Estantes por assunto, apostilas na memória da assistente, cadeados de consulta e entrega, liberação por aluno.</span>"; b.onclick = () => window.etuBiblioteca(); if (ref) ref.after(b); else qa.prepend(b); };
+  // treino de debate dentro da AJUDA
+  const OP = [["tj", "Testemunha de Jeová"], ["adv", "Adventista"], ["cat", "Católico"], ["mor", "Mórmon"], ["esp", "Espírita"], ["uni", "Unicista"], ["isl", "Muçulmano"], ["ate", "Ateu / cético"], ["cal", "Calvinista"], ["cess", "Cessacionista"]];
+  const poeDeb = () => { const v = document.querySelector("#aiBox .ai-voz"); if (!v || v.querySelector('[data-av="deb"]')) return; const b = document.createElement("button"); b.type = "button"; b.dataset.av = "deb"; b.textContent = "⚔️ Treino de debate"; v.appendChild(b); b.addEventListener("click", (e) => { e.stopPropagation(); let m = document.querySelector("#aiBox .ai-debm"); if (m) { m.remove(); return; } m = document.createElement("div"); m.className = "ai-debm"; m.innerHTML = `<b>Escolha o opositor. A assistente apresenta a objeção, você responde, e ela avalia como professor.</b>${OP.map(([k, t]) => `<button type="button" data-db="${k}" class="${window.__etuDebate === k ? "on" : ""}">${t}</button>`).join("")}${window.__etuDebate ? '<button type="button" data-db="">✕ Encerrar o debate</button>' : ""}`; v.after(m); m.onclick = (ev) => { const x = ev.target.closest("[data-db]"); if (!x) return; window.__etuDebate = x.dataset.db || null; m.remove(); b.classList.toggle("on", !!window.__etuDebate); b.textContent = window.__etuDebate ? "⚔️ Debate: " + OP.find((o) => o[0] === window.__etuDebate)[1] : "⚔️ Treino de debate"; if (window.__etuDebate) { const tx = document.getElementById("aiTxt"); tx.value = "Quero treinar um debate. Apresente a primeira objeção."; aiEnviar(); } }; }); };
+  new MutationObserver(() => { clearTimeout(poeCard._t); poeCard._t = setTimeout(() => { poeCard(); poeDeb(); }, 200); }).observe(document.body, { childList: true, subtree: true });
 })();
