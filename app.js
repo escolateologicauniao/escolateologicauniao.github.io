@@ -6022,7 +6022,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 132 · 11/12/2026";
+  var VERSAO = "Versão 133 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11146,7 +11146,7 @@ function etuTrailerRow(cls) {
 function etuSalasGrupos(vis) {
   const adm = etuAdm(), usados = new Set();
   const card = (x) => { const q = x.href ? "" : etuDaSala(x).length, lk = etuSalaLock(x), kst = lk ? "trancada" : "aberta";
-    return `${adm ? '<div class="sl-wrap">' : ""}<button type="button" class="sl-card${lk ? " fechada" : ""}" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span>${lk ? '<span class="sl-lk" aria-label="Trancada">🔒</span>' : ""}<b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${lk ? '<em class="dtr">🔒 Trancada · toque para conhecer</em>' : x.href ? "<em>Abrir</em>" : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>${adm ? `<div class="sk-row">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"]].map(([v, i, t]) => `<button type="button" class="sk-b${kst === v ? " on sk-" + v : ""}" data-skey="${x.id}|${v}" title="${t}" aria-label="${t}">${i}</button>`).join("")}</div></div>` : ""}`; };
+    return `${adm ? '<div class="sl-wrap">' : ""}<button type="button" class="sl-card${lk ? " fechada" : ""}" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span>${lk ? '<span class="sl-lk" aria-label="Trancada">🔒</span>' : '<span class="sl-lk sl-ab" aria-label="Aberta">🔓</span>'}<b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${lk ? '<em class="dtr">🔒 Trancada · toque para conhecer</em>' : x.href ? "<em>Abrir</em>" : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>${adm ? `<div class="sk-row">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"]].map(([v, i, t]) => `<button type="button" class="sk-b${kst === v ? " on sk-" + v : ""}" data-skey="${x.id}|${v}" title="${t}" aria-label="${t}">${i}</button>`).join("")}</div></div>` : ""}`; };
   let h = "";
   const sec = (k, t, d, v, xs) => `<section class="sg"><div class="sg-h"><span class="sg-k">${k}</span><h3>${t}</h3>${d ? `<p>${d}</p>` : ""}${v ? `<p class="sg-v">“${v[0]}” <span>${v[1]}</span></p>` : ""}</div><div class="sl-grid">${xs.map(card).join("")}</div></section>`;
   ETU_GRUPOS.forEach((g) => { const xs = g.ids.map((id) => vis.find((x) => x.id === id)).filter(Boolean); if (!xs.length) return; xs.forEach((x) => usados.add(x.id)); h += sec(g.k, g.t, g.d, g.v, xs); });
@@ -11248,10 +11248,11 @@ function etuCursosSalas() {
     const cor = cores[k % cores.length];
     const cards = ds.length ? ds.map((d) => {
       const prev = d.aulas.some((a) => a.previa);
-      const st = breve ? '<em>Em breve</em>' : acc ? '<em class="dok">✓ Liberada para você</em>' : `<em class="dtr">🔒 Trancada${prev ? " · prévia grátis" : ""}</em><span class="sp-redchip">🔓 Desbloquear</span>`;
-      return `<button type="button" class="sl-card${!acc && !breve ? " tranc" : ""}" data-disc="${esc(c.id)}|${d.n}|${esc(d.nome)}" style="--c:${cor}"><span class="num">${d.n}</span><b>${esc(d.nome)}</b><small>${d.aulas.length} ${d.aulas.length === 1 ? "aula" : "aulas"}</small>${st}</button>`;
+      const dtr = etuDiscTrancada(c.id, d.n), adm = etuAdm();
+      const st = dtr ? '<em class="dtr">🔒 Disciplina trancada</em>' : breve ? '<em>Em breve</em>' : acc ? '<em class="dok">✓ Liberada para você</em>' : `<em class="dtr">🔒 Trancada${prev ? " · prévia grátis" : ""}</em><span class="sp-redchip">🔓 Desbloquear</span>`;
+      return (adm ? '<div class="sl-wrap">' : "") + `<button type="button" class="sl-card${(!acc && !breve) || dtr ? " tranc" : ""}" data-disc="${esc(c.id)}|${d.n}|${esc(d.nome)}" style="--c:${cor}"><span class="num">${d.n}</span>${dtr || (!acc && !breve) ? '<span class="sl-lk">🔒</span>' : '<span class="sl-lk sl-ab">🔓</span>'}<b>${esc(d.nome)}</b><small>${d.aulas.length} ${d.aulas.length === 1 ? "aula" : "aulas"}</small>${st}</button>` + (adm ? `<div class="sk-row"><button type="button" class="sk-b${dtr ? "" : " on sk-aberta"}" data-qdisc="${esc(c.id)}|${d.n}|0" title="Abrir">🔓</button><button type="button" class="sk-b${dtr ? " on sk-trancada" : ""}" data-qdisc="${esc(c.id)}|${d.n}|1" title="Trancar">🔒</button></div></div>` : "");
     }).join("") : '<div class="panel" style="grid-column:1/-1"><p style="margin:0">As disciplinas deste curso serão publicadas em breve.</p></div>';
-    return `<div class="sl-curso"><div class="sl-ch" style="--c:${cor}"><div><div class="k">${esc((c.tipo === "extra" ? "ESPECIALIZAÇÃO" : "FORMAÇÃO EM TEOLOGIA"))}</div><h3>${esc(c.titulo)}</h3>${breve ? "<p>Em breve.</p>" : acc ? "<p>Você está matriculado: todas as disciplinas estão liberadas.</p>" : "<p>Disciplinas exclusivas para alunos matriculados. A primeira aula de algumas disciplinas é prévia grátis.</p>"}</div><a class="btn btn-gold btn-sm" href="#curso-${esc(c.id)}">Ver o curso</a></div><div class="sl-row">${cards}</div>${ds.length > 2 ? '<div class="sl-desl">Deslize para o lado para ver todas as disciplinas →</div>' : ""}</div>`;
+    return `<div class="sl-curso"><div class="sl-ch" style="--c:${cor}"><div><div class="k">${esc((c.tipo === "extra" ? "ESPECIALIZAÇÃO" : "FORMAÇÃO EM TEOLOGIA"))}</div><h3>${esc(c.titulo)}</h3>${breve ? "<p>Em breve.</p>" : acc ? "<p>Você está matriculado: todas as disciplinas estão liberadas.</p>" : "<p>Disciplinas exclusivas para alunos matriculados. A primeira aula de algumas disciplinas é prévia grátis.</p>"}</div><div class="qc"><a class="btn btn-gold btn-sm" href="#curso-${esc(c.id)}">Ver o curso</a>${etuAdm() ? `<span class="qc-k"><em>Curso:</em><button type="button" class="${breve ? "" : "on ok"}" data-qcur="${esc(c.id)}|aberto">🔓 Aberto</button><button type="button" class="${breve ? "on no" : ""}" data-qcur="${esc(c.id)}|previa">🔒 Trancado</button></span>` : `<span class="qc-st">${breve ? "🔒 Trancado" : "🔓 Aberto"}</span>`}</div></div><div class="sl-row">${cards}</div>${ds.length > 2 ? '<div class="sl-desl">Deslize para o lado para ver todas as disciplinas →</div>' : ""}</div>`;
   };
   return `<div class="sl-sep"><span>CURSOS DA ESCOLA</span><p>Formação completa com provas, certificado e carteira de estudante. Cada disciplina fica no seu curso.</p></div>${form.map(bloco).join("")}${extra.length ? `<div class="sl-sep"><span>ESPECIALIZAÇÕES E CURSOS EXTRAS</span></div>${extra.map((c, k) => bloco(c, k + 2)).join("")}` : ""}`;
 }
@@ -12795,9 +12796,11 @@ function etuLoja() {
   const PADRAO = { id: "ardia-padrao", tipo: "Apostila", titulo: "Não Ardia o Nosso Coração?", descricao: "40 mitos contra a teologia e as 40 verdades da Palavra #ardia", pdf_url: (() => { try { return new URL("nao-ardia.pdf", location.href).href; } catch (_) { return "nao-ardia.pdf"; } })(), ativo: true };
   const item = () => (S.estudos || []).find((e) => e.ativo !== false && e.pdf_url && (/#ardia\b/i.test(e.descricao || "") || /n[ãa]o ardia o nosso cora/i.test(e.titulo || ""))) || PADRAO;
   const dl = () => etuChv("ardia:dl");
+  const lerTr = () => etuChv("ardia:lertr");
+  window.etuArdiaLerTr = lerTr;
   window.etuArdiaDL = dl;
-  document.addEventListener("click", async (ev) => { const b = ev.target.closest && ev.target.closest("[data-ardkey]"); if (!b) return; ev.preventDefault(); const on = b.dataset.ardkey === "dl"; try { await etuChvSet(on ? ["ardia:dl"] : [], on ? [] : ["ardia:dl"]); document.querySelectorAll(".etu-ardia").forEach((x) => { x.dataset.h = ""; }); varre(); if (typeof window.__etuLkRedraw === "function") window.__etuLkRedraw(); try { etuCkAviso(on ? "🔓 APOSTILA DE ABERTURA: LER E BAIXAR" : "🔒 APOSTILA DE ABERTURA: SÓ LEITURA"); } catch (_) {} } catch (e) { try { etuCkAviso("Não foi possível salvar.", 1); } catch (_) {} } });
-  window.etuArdia = () => { const e = item(); if (!e) return null; if (typeof etuApTrancada === "function" && etuApTrancada(e) && !etuAdm()) return null; return e; };
+  document.addEventListener("click", async (ev) => { const b = ev.target.closest && ev.target.closest("[data-ardkey]"); if (!b) return; ev.preventDefault(); const kk = b.dataset.ardkey; if (kk === "lerab" || kk === "lertr") { try { await etuChvSet(kk === "lertr" ? ["ardia:lertr"] : [], kk === "lertr" ? [] : ["ardia:lertr"]); document.querySelectorAll(".etu-ardia").forEach((x) => { x.dataset.h = ""; }); varre(); if (typeof window.__etuLkRedraw === "function") window.__etuLkRedraw(); try { etuCkAviso(kk === "lertr" ? "🔒 APOSTILA DE ABERTURA: LEITURA TRANCADA" : "🔓 APOSTILA DE ABERTURA: LEITURA ABERTA"); } catch (_) {} } catch (e) { try { etuCkAviso("Não foi possível salvar.", 1); } catch (_) {} } return; } const on = kk === "dl"; try { await etuChvSet(on ? ["ardia:dl"] : [], on ? [] : ["ardia:dl"]); document.querySelectorAll(".etu-ardia").forEach((x) => { x.dataset.h = ""; }); varre(); if (typeof window.__etuLkRedraw === "function") window.__etuLkRedraw(); try { etuCkAviso(on ? "🔓 APOSTILA DE ABERTURA: LER E BAIXAR" : "🔒 APOSTILA DE ABERTURA: SÓ LEITURA"); } catch (_) {} } catch (e) { try { etuCkAviso("Não foi possível salvar.", 1); } catch (_) {} } });
+  window.etuArdia = () => { const e = item(); if (!e) return null; if (lerTr() && !etuAdm()) return null; if (typeof etuApTrancada === "function" && etuApTrancada(e) && !etuAdm()) return null; return e; };
   const html = () => {
     const e = item(), adm = etuAdm();
     if (!e) return adm ? `<div class="etu-ardia"><div class="k">LEITURA DE ABERTURA · SOMENTE A DIREÇÃO VÊ</div><h3>Não Ardia o Nosso Coração?</h3><p>Para ativar este quadro em todos os cursos e salas: em Novo estudo, tipo Apostila, envie o PDF e escreva <b>#ardia</b> na descrição.</p></div>` : "";
@@ -12805,8 +12808,8 @@ function etuLoja() {
     if (tr && !adm) return "";
     const u = e.pdf_url || "";
     return `<div class="etu-ardia"><div class="k">LEITURA DE ABERTURA · GRÁTIS</div><h3>Não Ardia o Nosso Coração?</h3><p>Quarenta mitos contra a teologia e as quarenta verdades bíblicas que os derrubam. Comece por aqui.</p>
-      <div class="acts">${u ? `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(u)}" data-tit="Não Ardia o Nosso Coração?">📖 Ler agora</button>${dl() ? `<a class="btn btn-line btn-sm" href="${esc(typeof driveDownload === "function" ? driveDownload(u) : u)}" target="_blank" rel="noopener" download>⬇ Baixar</a>` : '<span class="pill lock" style="align-self:center">🔒 Somente leitura</span>'}` : ""}</div>
-      ${adm ? `<div class="adm">🔑 Chave da apostila (só a Direção vê): <span class="ard-k"><button type="button" class="${dl() ? "on" : ""}" data-ardkey="dl">🔓 Ler e baixar</button><button type="button" class="${dl() ? "" : "on"}" data-ardkey="ler">🔒 Só ler</button></span><br>${tr ? "Escondida: os alunos não veem este quadro." : "Visível para todos."}</div>` : ""}</div>`;
+      <div class="acts">${u ? (lerTr() && !adm ? `<span class="pill lock" style="align-self:center">🔒 Leitura trancada</span>` : `<button type="button" class="btn btn-gold btn-sm" data-ler="${esc(u)}" data-tit="Não Ardia o Nosso Coração?">📖 Ler agora</button>`) + `${dl() ? `<a class="btn btn-line btn-sm" href="${esc(typeof driveDownload === "function" ? driveDownload(u) : u)}" target="_blank" rel="noopener" download>⬇ Baixar</a>` : '<span class="pill lock" style="align-self:center">🔒 Download trancado</span>'}` : ""}</div>
+      ${adm ? `<div class="adm">🔑 Chave da apostila (só a Direção vê): <br><span class="ard-k"><em>📖 Ler:</em><button type="button" class="${lerTr() ? "" : "on"}" data-ardkey="lerab">🔓</button><button type="button" class="${lerTr() ? "on" : ""}" data-ardkey="lertr">🔒</button></span> <span class="ard-k"><em>⬇ Baixar:</em><button type="button" class="${dl() ? "on" : ""}" data-ardkey="dl">🔓</button><button type="button" class="${dl() ? "" : "on"}" data-ardkey="ler">🔒</button></span><br>${tr ? "Escondida: os alunos não veem este quadro." : "Visível para todos."}</div>` : ""}</div>`;
   };
   const poe = (alvo, modo) => {
     if (!alvo) return;
@@ -13055,5 +13058,21 @@ window.etuIrSala = function (id) {
       }
       if (typeof window.__etuLkRedraw === "function") window.__etuLkRedraw();
     } catch (e) { try { etuCkAviso("Não foi possível salvar a chave.", 1); } catch (_) {} }
+  }, true);
+})();
+/* ===== Cadeados rápidos nas páginas: curso inteiro e disciplina ===== */
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `.sl-lk.sl-ab{background:#E3F4EA!important;border-color:#1F8A4C!important}.qc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qc-k{display:inline-flex;gap:4px;align-items:center;border:1px dashed #C9A24A;border-radius:10px;padding:3px 6px;font-size:13px}.qc-k em{font-style:normal;font-weight:700;color:#F2D27A}.qc-k button{border:1px solid #C9A24A;background:transparent;color:#F7EFD9;border-radius:8px;padding:5px 8px;font-family:inherit;font-size:13px;cursor:pointer}.qc-k button.on.ok{background:#1F8A4C;border-color:#1F8A4C;color:#fff}.qc-k button.on.no{background:#C0392B;border-color:#C0392B;color:#fff}.qc-st{font-size:13px;color:#F2D27A;border:1px solid rgba(201,162,74,.6);border-radius:999px;padding:4px 10px}.etu-ardia .ard-k em{font-style:normal;font-weight:700;margin-right:2px}`;
+  document.head.appendChild(st);
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest && ev.target.closest("[data-qcur],[data-qdisc]");
+    if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    try {
+      if (b.dataset.qcur) { const [cid, v] = b.dataset.qcur.split("|"); const c = CURSOS.find((x) => String(x.id) === cid); if (!c) return; await etuSalvaCurso(c, { ativo: true, em_breve: v === "previa" }); try { etuCkAviso((v === "previa" ? "🔒 CURSO TRANCADO" : "🔓 CURSO ABERTO") + " — " + c.titulo); } catch (_) {} }
+      else { const [cid, n, v] = b.dataset.qdisc.split("|"), k = "disc:" + cid + ":" + n; await etuChvSet(v === "1" ? [k] : [], v === "1" ? [] : [k]); try { etuCkAviso((v === "1" ? "🔒 DISCIPLINA TRANCADA" : "🔓 DISCIPLINA ABERTA") + " — " + n); } catch (_) {} }
+      try { etuSalas(); } catch (_) {}
+    } catch (e) { try { etuCkAviso("Não foi possível salvar: " + (e && e.message || e), 1); } catch (_) {} }
   }, true);
 })();
