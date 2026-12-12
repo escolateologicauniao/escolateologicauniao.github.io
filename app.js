@@ -797,7 +797,7 @@ function SupaBackend() {
       let pdf = ((_a = r2.data) == null ? void 0 : _a.pdf_url) || "";
       if (isStorage(pdf)) {
         const [b, ...p] = pdf.slice(8).split("/");
-        const sg = await sb2.storage.from(b).createSignedUrl(p.join("/"), 3600);
+        const sg = await sb2.storage.from(b).createSignedUrl(p.join("/"), 3600 * 6);
         pdf = ((_b = sg.data) == null ? void 0 : _b.signedUrl) || "";
       }
       const assina = async (u) => {
@@ -2028,7 +2028,9 @@ function sideHTML(list, cid, current, previewOnly) {
 }
 function driveDownload(url) {
   const m = (url || "").match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
-  return m ? `https://drive.google.com/uc?export=download&id=${m[1]}` : url;
+  if (m) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+  if (/supabase\.co\/storage\/v1\/object\/(sign|public)\//.test(url || "") && !/[?&]download=/.test(url)) return url + (url.indexOf("?") > -1 ? "&" : "?") + "download=";
+  return url;
 }
 function bestOf(aid) {
   const t = S.tent.filter((x) => x.aula_id === aid);
@@ -4995,7 +4997,7 @@ async function drawAiAdm() {
   };
   try {
     const L = await API.aiLog();
-    $("#aiLogBox").innerHTML = L.length ? `<div class="tbl-wrap"><table><thead><tr><th>Quando</th><th>Quem</th><th>Pergunta</th></tr></thead><tbody>${L.map((l) => `<tr><td>${fmtDate((l.criado_em || "").slice(0, 10))}</td><td>${esc(l.nome || "Visitante")}</td><td>${esc((l.pergunta || "").slice(0, 220))}</td></tr>`).join("")}</tbody></table></div>` : "Nenhuma pergunta registrada ainda.";
+    $("#aiLogBox").innerHTML = L.length ? `<div class="tbl-wrap"><table><thead><tr><th>Quando</th><th>Quem</th><th>Pergunta e resposta</th></tr></thead><tbody>${L.map((l) => `<tr><td>${fmtDate((l.criado_em || "").slice(0, 10))}</td><td>${esc(l.nome || "Visitante")}</td><td><b>${esc((l.pergunta || "").slice(0, 300))}</b>${l.resposta ? `<details style="margin-top:4px"><summary style="cursor:pointer;color:#7A1E2C">Ver a resposta da assistente</summary><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">${esc(l.resposta)}</div></details>` : ""}</td></tr>`).join("")}</tbody></table></div>` : "Nenhuma pergunta registrada ainda.";
   } catch (e) {
     $("#aiLogBox").textContent = "Histórico indisponível.";
   }
@@ -5332,7 +5334,8 @@ document.addEventListener("click", (e) => {
     if (ar && b.dataset.ler === ar.pdf_url && !(window.etuArdiaDL && window.etuArdiaDL())) etuLeitorProtegido(b.dataset.ler, b.dataset.tit || "Não Ardia o Nosso Coração?", true);
     else if (b.dataset.protFull === "1") etuLeitorProtegido(b.dataset.ler, b.dataset.tit, true);
     else if (b.dataset.prot === "1") etuLeitorProtegido(b.dataset.ler, b.dataset.tit);
-    else abrirLeitor(b.dataset.ler, b.dataset.tit);
+    else if (/drive\.google\.com/.test(b.dataset.ler)) abrirLeitor(b.dataset.ler, b.dataset.tit);
+    else etuLeitorProtegido(b.dataset.ler, b.dataset.tit, true);
   }
 });
 function drawVideoDiretor() {
@@ -6071,7 +6074,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 145 · 12/12/2026";
+  var VERSAO = "Versão 147 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -12197,7 +12200,7 @@ function etuLigaDiscPagina(cid) {
       else if (a === "lista") lista();
       else if (a === "audio") { const d = document.getElementById("plAud"); d.innerHTML = d.innerHTML ? "" : `<audio src="${esc(aud)}" controls autoplay controlslist="nodownload"></audio>${podeDl ? `<a class="btn btn-line btn-sm" style="margin-top:6px" href="${esc(aud)}" download target="_blank" rel="noopener">⬇ Baixar o áudio</a>` : ""}`; }
       else if (a === "lk") etuLkMsg();
-      else if (a === "apostila") { const tt = pdfArd ? "Não Ardia o Nosso Coração?" : it.t; try { if (podeDl) abrirLeitor(pdf, tt); else etuLeitorProtegido(pdf, tt, true); } catch (er) { etuLkMsg(); } }
+      else if (a === "apostila") { const tt = pdfArd ? "Não Ardia o Nosso Coração?" : it.t; try { etuLeitorProtegido(pdf, tt, true); } catch (er) { etuLkMsg(); } }
       else if (a === "salvar") { try { localStorage.setItem("etu_nota_" + k, document.getElementById("plNota").value); document.getElementById("plOk").textContent = "✓ Anotação salva neste aparelho."; } catch (er) { document.getElementById("plOk").textContent = "Não foi possível salvar neste aparelho."; } }
     };
   }
@@ -13058,6 +13061,7 @@ function etuLoja() {
   window.etuTradIntro = () => `<div class="ez"><div class="ez-k">SALA DAS TRADUÇÕES DA BÍBLIA</div><h3>Toda Escritura é divinamente inspirada</h3>
     <p class="ez-v">“Não acrescentareis à palavra que vos mando, nem diminuireis dela.”<span>Deuteronômio 4.2</span></p>
     <p class="ez-p">Nesta sala você estuda as Bíblias que circulam no Brasil e no mundo: quais livros contêm, como foram traduzidas, o que foi acrescentado, tirado ou torcido, e a resposta da Escritura. Toque em um módulo para abrir o estudo; dentro dele, cada capítulo se liga aos outros, e cada referência bíblica abre a Bíblia no capítulo.</p>
+    <button type="button" class="etu-bbx-card" onclick="window.etuBiblias && window.etuBiblias()"><span class="i">📖</span><span><small>ESTANTE DAS BÍBLIAS</small><b>Ler e comparar as Bíblias lado a lado</b><em>Português, hebraico, grego, latim, inglês e outras · fichas de cada tradução</em></span><span class="a">›</span></button>
     <div class="trm-leg"><span style="background:#FDECEC;color:#9B1C1C">🔴 Não aderimos</span><span style="background:#FBF6EA;color:#8A6A1F">🟡 Valor histórico</span><span style="background:#EEF7F1;color:#1F6B45">🟢 Aproveitável</span></div>
     <div class="trm-ref"><div class="k">📌 A TRADUÇÃO DE REFERÊNCIA</div><b>Almeida Revista e Atualizada (ARA)</b><p>Tradução de equivalência formal, isto é, próxima do original palavra por palavra. É a referência tradicional nos seminários e na literatura teológica em português. Ao lado dela, a <b>Almeida Revista e Corrigida (ARC)</b>, também palavra por palavra, é a mais usada nas igrejas pentecostais e é a tradução adotada nos materiais da ETU. Para a exegese acadêmica, a base são os textos originais em hebraico e grego.</p></div>
     <div class="trm">${MODS.map((m) => { const k = etuChv("trad:" + m.id); return `<div class="trm-c${m.src ? "" : " off"}"><div class="k">MÓDULO ${m.n}${k ? " · 🔒" : ""}</div><h4>${esc(m.t)}</h4><div class="s">${esc(m.s)}</div><p>${esc(m.d)}</p><div class="acts">${m.src ? `<button type="button" class="btn btn-gold btn-sm" data-trmod="${m.id}">📖 Abrir o estudo</button>` : '<span class="pill lock">EM PREPARAÇÃO</span>'}</div>${etuAdm() && m.src ? `<div class="trm-k"><span>Chave:</span><button type="button" class="${k ? "" : "on"}" data-trkey="${m.id}|aberta">🔓 Aberto</button><button type="button" class="${k ? "on" : ""}" data-trkey="${m.id}|trancada">🔒 Trancado</button></div><div class="trm-k"><span>Apostilas:</span><button type="button" class="${etuChv("tradl:" + m.id) ? "on" : ""}" data-trdl="${m.id}|1">🔓 Ler e baixar</button><button type="button" class="${etuChv("tradl:" + m.id) ? "" : "on"}" data-trdl="${m.id}|0">🔒 Só ler</button></div>` : ""}</div>`; }).join("")}</div></div>`;
@@ -13642,6 +13646,8 @@ var ETU_LJ_INFO = {
       <li><b>✅ Aprovado</b>: só material aprovado entra nas respostas. Para tirar de uso sem apagar, toque em "Aprovado" e ele fica "⏸ Fora de uso".</li>
       <li><b>Só matriculados</b>: a assistente de estudos atende apenas alunos com matrícula ativa. A Direção sempre pode usar.</li>
       <li><b>Desligar tudo</b>: em "⚙ Ajustes e voz", desmarque "Assistente ligado" e salve.</li>
+      <li><b>Assistente da Direção</b>: no Painel, aba <b>"Assistente da Direção"</b>, a mesma assistente trabalha só para o senhor, sem limite de profundidade: pesquisa teológica, acadêmica, filosófica, científica e histórica, rascunhos de lições, provas e pregações, com todos os materiais da biblioteca liberados.</li>
+      <li><b>Ver o que ela respondeu</b>: na aba "Assistente ETU", em "Últimas perguntas recebidas", toque em "Ver a resposta da assistente".</li>
       <li><b>Treino de debate</b>: na AJUDA, o aluno toca em "⚔️ Treino de debate", escolhe quem será o opositor (Testemunha de Jeová, adventista, ateu…) e treina a defesa da fé; depois de cada resposta, a assistente avalia como professor.</li></ol>
       <p style="margin:10px 0 0">Nenhuma mensagem de aluno consegue abrir um cadeado: só a Direção libera, aqui na plataforma.</p></div>`; return; }
     if (aba === "ajustes") { c.innerHTML = `<div class="bk-guia"><p style="margin:0">O nome, a foto, o perfil doutoral, os limites, o modelo, as mensagens por dia e o interruptor <b>"Assistente ligado"</b> ficam na aba <b>"Assistente ETU"</b> do Painel da Direção.</p><p>Depois de uma atualização do perfil, toque lá em <b>"Restaurar o texto padrão"</b> e em <b>"Salvar o assistente"</b>.</p><button type="button" class="btn btn-gold" id="bibAj" style="width:100%">Abrir os ajustes da assistente</button></div>`; c.querySelector("#bibAj").onclick = () => { document.getElementById("etuBib").remove(); location.hash = "admin"; setTimeout(() => { const t = document.querySelector('.tabs button[data-tab="assistente"]'); if (t) { t.click(); t.scrollIntoView({ block: "center" }); } }, 600); }; return; }
@@ -13694,4 +13700,107 @@ var ETU_LJ_INFO = {
   const OP = [["tj", "Testemunha de Jeová"], ["adv", "Adventista"], ["cat", "Católico"], ["mor", "Mórmon"], ["esp", "Espírita"], ["uni", "Unicista"], ["isl", "Muçulmano"], ["ate", "Ateu / cético"], ["cal", "Calvinista"], ["cess", "Cessacionista"]];
   const poeDeb = () => { const v = document.querySelector("#aiBox .ai-voz"); if (!v || v.querySelector('[data-av="deb"]')) return; const b = document.createElement("button"); b.type = "button"; b.dataset.av = "deb"; b.textContent = "⚔️ Treino de debate"; v.appendChild(b); b.addEventListener("click", (e) => { e.stopPropagation(); let m = document.querySelector("#aiBox .ai-debm"); if (m) { m.remove(); return; } m = document.createElement("div"); m.className = "ai-debm"; m.innerHTML = `<b>Escolha o opositor. A assistente apresenta a objeção, você responde, e ela avalia como professor.</b>${OP.map(([k, t]) => `<button type="button" data-db="${k}" class="${window.__etuDebate === k ? "on" : ""}">${t}</button>`).join("")}${window.__etuDebate ? '<button type="button" data-db="">✕ Encerrar o debate</button>' : ""}`; v.after(m); m.onclick = (ev) => { const x = ev.target.closest("[data-db]"); if (!x) return; window.__etuDebate = x.dataset.db || null; m.remove(); b.classList.toggle("on", !!window.__etuDebate); b.textContent = window.__etuDebate ? "⚔️ Debate: " + OP.find((o) => o[0] === window.__etuDebate)[1] : "⚔️ Treino de debate"; if (window.__etuDebate) { const tx = document.getElementById("aiTxt"); tx.value = "Quero treinar um debate. Apresente a primeira objeção."; aiEnviar(); } }; }); };
   new MutationObserver(() => { clearTimeout(poeCard._t); poeCard._t = setTimeout(() => { poeCard(); poeDeb(); }, 200); }).observe(document.body, { childList: true, subtree: true });
+})();
+
+/* ===== Estante das Bíblias (Sala das Traduções): ler e comparar ===== */
+(function () {
+  const SHA = "9586bd8228a747962df1ee8692730422fb7eb2ec", CACHE = "etu-biblias-1";
+  const OSIS = ["Gen","Exod","Lev","Num","Deut","Josh","Judg","Ruth","1Sam","2Sam","1Kgs","2Kgs","1Chr","2Chr","Ezra","Neh","Esth","Job","Ps","Prov","Eccl","Song","Isa","Jer","Lam","Ezek","Dan","Hos","Joel","Amos","Obad","Jonah","Mic","Nah","Hab","Zeph","Hag","Zech","Mal","Matt","Mark","Luke","John","Acts","Rom","1Cor","2Cor","Gal","Eph","Phil","Col","1Thess","2Thess","1Tim","2Tim","Titus","Phlm","Heb","Jas","1Pet","2Pet","1John","2John","3John","Jude","Rev"];
+  const NOMES = ["Gênesis","Êxodo","Levítico","Números","Deuteronômio","Josué","Juízes","Rute","1 Samuel","2 Samuel","1 Reis","2 Reis","1 Crônicas","2 Crônicas","Esdras","Neemias","Ester","Jó","Salmos","Provérbios","Eclesiastes","Cantares","Isaías","Jeremias","Lamentações","Ezequiel","Daniel","Oseias","Joel","Amós","Obadias","Jonas","Miqueias","Naum","Habacuque","Sofonias","Ageu","Zacarias","Malaquias","Mateus","Marcos","Lucas","João","Atos","Romanos","1 Coríntios","2 Coríntios","Gálatas","Efésios","Filipenses","Colossenses","1 Tessalonicenses","2 Tessalonicenses","1 Timóteo","2 Timóteo","Tito","Filemom","Hebreus","Tiago","1 Pedro","2 Pedro","1 João","2 João","3 João","Judas","Apocalipse"];
+  const V = [
+    { id: "almeida-livre", p: "pt", n: "Almeida (Bíblia Livre)", l: "Português", a: "Revisão de 2018 da tradução de João Ferreira de Almeida (edição de 1819), feita sobre o Textus Receptus no Novo Testamento. Tradução palavra por palavra, de linguagem clássica, da mesma família da ARC.", c: "ok", cred: "Bíblia Livre (BLIVRE), Copyright © 2018 Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 4.0 Brasil." },
+    { id: "wlc", p: "he", n: "Hebraico · Códice de Leningrado", l: "Hebraico", ot: 1, rtl: 1, a: "Texto hebraico massorético do Antigo Testamento segundo o Códice de Leningrado (c. 1008 d.C.), o manuscrito completo mais antigo da Bíblia Hebraica. É a base das traduções modernas do Antigo Testamento.", c: "ok", cred: "Westminster Leningrad Codex, Westminster Hebrew Institute." },
+    { id: "tr", p: "gr", n: "Grego · Textus Receptus", l: "Grego", nt: 1, a: "Texto grego do Novo Testamento editado por Estéfano (1550). Foi a base de Almeida, da King James e das Bíblias da Reforma. As edições críticas modernas (Nestle-Aland) usam também manuscritos descobertos depois.", c: "ok" },
+    { id: "clem", p: "la", n: "Latim · Vulgata Clementina", l: "Latim", a: "Edição papal de 1592 da Vulgata, a tradução latina de Jerônimo (fim do século 4 e começo do 5). Foi a Bíblia oficial da Igreja Romana por séculos e é muito útil para estudar a história da interpretação.", c: "hist" },
+    { id: "kjv", p: "en", n: "King James (1611)", l: "Inglês", a: "A Bíblia inglesa autorizada de 1611 (texto padrão de 1769), traduzida do hebraico e do grego (Textus Receptus). Marcou a língua inglesa e a pregação evangélica no mundo de fala inglesa.", c: "ok" },
+    { id: "dra", p: "en", n: "Douay-Rheims (católica)", l: "Inglês", a: "Tradução católica inglesa feita da Vulgata latina (revisão de Challoner; edição americana de 1899). Mostra como a tradição católica verteu textos-chave. Aqui aparecem os 66 livros comuns.", c: "hist" },
+    { id: "lsg", p: "fr", n: "Louis Segond (1910)", l: "Francês", a: "A tradução protestante francesa mais difundida, revisada em 1910, feita a partir das línguas originais.", c: "ok" },
+    { id: "luth1912", p: "de", n: "Lutero (1912)", l: "Alemão", a: "Revisão de 1912 da tradução de Martinho Lutero, a Bíblia da Reforma em língua alemã.", c: "ok" },
+    { id: "diodati", p: "it", n: "Diodati (1649)", l: "Italiano", a: "Tradução protestante italiana de Giovanni Diodati, feita das línguas originais.", c: "ok" }
+  ];
+  const DIR = [
+    ["ARC · Almeida Revista e Corrigida", "Sociedade Bíblica do Brasil", "Palavra por palavra, linguagem clássica. A mais usada nas igrejas pentecostais clássicas e nas apostilas da ETU."],
+    ["ARA · Almeida Revista e Atualizada", "Sociedade Bíblica do Brasil", "Palavra por palavra, texto crítico. A referência tradicional nos seminários e na literatura teológica em português."],
+    ["ACF · Almeida Corrigida Fiel", "Sociedade Bíblica Trinitariana do Brasil", "Palavra por palavra, Textus Receptus."],
+    ["NAA · Nova Almeida Atualizada", "Sociedade Bíblica do Brasil (2017)", "Atualização da ARA, ainda próxima do original, com português atual."],
+    ["NVI · Nova Versão Internacional", "Biblica", "Equilíbrio entre forma e sentido; linguagem atual."],
+    ["NVT e NTLH", "Mundo Cristão / SBB", "Tradução pelo sentido, linguagem simples. Boas para leitura, não para exegese."],
+    ["Bíblia de Jerusalém, Ave-Maria, CNBB, Pastoral", "Edições católicas", "Trazem os 7 livros deuterocanônicos e notas católicas. Estudo no Módulo 1."],
+    ["Tradução do Novo Mundo (TNM)", "Testemunhas de Jeová", "Altera textos sobre a divindade de Cristo e do Espírito Santo. Estudo no Módulo 2."]
+  ];
+  const st = document.createElement("style");
+  st.textContent = `.etu-bbx-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:14px 0;padding:14px;border:2px solid #C9A24A;border-radius:16px;background:linear-gradient(160deg,#14213D,#22305A);color:#F3E6C4;cursor:pointer;font:inherit;box-shadow:0 8px 20px rgba(10,20,45,.25)}.etu-bbx-card .i{font-size:34px}.etu-bbx-card small{display:block;letter-spacing:.18em;font-size:10.5px;color:#E2C47A;font-weight:700}.etu-bbx-card b{display:block;font-size:17px;color:#fff}.etu-bbx-card em{display:block;font-style:normal;font-size:13px;color:#E8DDBF}.etu-bbx-card .a{margin-left:auto;font-size:28px;color:#E2C47A}
+#etuBbx{position:fixed;inset:0;z-index:100004;background:#FBF7EC;display:flex;flex-direction:column;font-family:Georgia,serif;color:#14213D}#etuBbx .bh{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(160deg,#14213D,#0B1530);color:#F3E6C4;border-bottom:2px solid #C9A24A}#etuBbx .bh img{width:38px}#etuBbx .bh b{font-size:17px;color:#fff}#etuBbx .bh small{display:block;font-size:10px;letter-spacing:.18em;color:#E2C47A}#etuBbx .bh .fx{margin-left:auto;border:1px solid #C9A24A;background:none;color:#F3E6C4;border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
+#etuBbx .bt{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;border-bottom:1px solid #E6D9B5;background:#fff}#etuBbx .bt button{flex:0 0 auto;border:1.5px solid #C9A24A;background:#fff;color:#14213D;border-radius:99px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}#etuBbx .bt button.on{background:#14213D;color:#F3E6C4}
+#etuBbx .bc{flex:1;overflow:auto;padding:12px 14px 40px;font-size:calc(17px * var(--bz,1))}#etuBbx .sel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#etuBbx select{border:1.5px solid #D9C89A;border-radius:10px;padding:8px;font:inherit;font-size:15px;background:#fff;max-width:100%}#etuBbx .zz button{border:1.5px solid #C9A24A;background:#fff;border-radius:10px;min-width:40px;height:38px;font:inherit;font-weight:700;cursor:pointer}
+#etuBbx .vs p{margin:0 0 10px;line-height:1.7}#etuBbx .vs sup{color:#7A1E2C;font-weight:700;margin-right:4px}#etuBbx .rtl{direction:rtl;text-align:right;font-family:"SBL Hebrew","Ezra SIL","Times New Roman",serif;font-size:1.2em}
+#etuBbx .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}#etuBbx .chips button{border:1.5px solid #C9A24A;background:#fff;border-radius:99px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}#etuBbx .chips button.on{background:#7A1E2C;color:#fff;border-color:#7A1E2C}
+#etuBbx .cmp{border:1px solid #E6D9B5;border-radius:12px;background:#fff;margin-bottom:10px;overflow:hidden}#etuBbx .cmp h5{margin:0;padding:6px 10px;background:#F4ECD9;color:#7A1E2C;font-size:14px}#etuBbx .cmp div{padding:7px 10px;border-top:1px solid #F0E6CC;line-height:1.6}#etuBbx .cmp div i{display:block;font-style:normal;font-size:11.5px;letter-spacing:.08em;color:#8A6A1F;font-weight:700}
+#etuBbx .fc{background:#fff;border:1px solid #E6D9B5;border-left:5px solid #1F6B45;border-radius:12px;padding:10px 12px;margin-bottom:10px}#etuBbx .fc.hist{border-left-color:#C9A24A}#etuBbx .fc.dir{border-left-color:#14213D}#etuBbx .fc b{font-size:15.5px}#etuBbx .fc small{display:block;color:#6B6150;font-size:12.5px;margin:2px 0 4px}#etuBbx .fc p{margin:0;font-size:14.5px;line-height:1.5}#etuBbx .nt{font-size:12.5px;color:#6B6150;border-left:3px solid #C9A24A;padding-left:8px;margin:10px 0}#etuBbx .ld{color:#6B6150;font-style:italic}`;
+  document.head.appendChild(st);
+  const mem = {};
+  async function livro(v, i) {
+    const k = v + "/" + OSIS[i]; if (mem[k]) return mem[k];
+    const us = [`https://raw.githubusercontent.com/midvash/bible-data/${SHA}/versions/${V.find((x) => x.id === v).p}/${v}/books/${OSIS[i]}.json`, `https://cdn.jsdelivr.net/gh/midvash/bible-data@${SHA}/versions/${V.find((x) => x.id === v).p}/${v}/books/${OSIS[i]}.json`];
+    let txt = null;
+    try { const c = await caches.open(CACHE); const r = await c.match("b/" + k); if (r) txt = await r.text(); } catch (e) {}
+    if (!txt) for (const u of us) { try { const r = await fetch(u); if (r.ok) { txt = await r.text(); try { const c = await caches.open(CACHE); await c.put("b/" + k, new Response(txt)); } catch (e) {} break; } } catch (e) {} }
+    if (!txt) throw new Error("Não foi possível abrir este livro agora. Confira a internet.");
+    return (mem[k] = JSON.parse(txt));
+  }
+  const tem = (v, i) => !(v.ot && i > 38) && !(v.nt && i < 39);
+  const cap = (d, c) => (d.chapters || []).find((x) => x.chapter === c) || (d.chapters || [])[c - 1];
+  let ST = { aba: "ler", v: "almeida-livre", b: 42, c: 1, cmp: ["almeida-livre", "tr", "kjv", "clem"], z: 1 };
+  try { Object.assign(ST, JSON.parse(localStorage.getItem("etu_bbx") || "{}")); } catch (e) {}
+  const guarda = () => { try { localStorage.setItem("etu_bbx", JSON.stringify(ST)); } catch (e) {} };
+  window.etuBiblias = () => {
+    let d = document.getElementById("etuBbx"); if (d) d.remove();
+    d = document.createElement("div"); d.id = "etuBbx"; d.setAttribute("role", "dialog");
+    d.innerHTML = `<div class="bh"><img src="${BRASAO}" alt=""><div><small>SALA DAS TRADUÇÕES</small><b>📖 Estante das Bíblias</b></div><button type="button" class="fx">Fechar</button></div><div class="bt"><button type="button" data-ba="ler">📖 Ler</button><button type="button" data-ba="cmp">⚖ Comparar lado a lado</button><button type="button" data-ba="fic">🗂 Fichas das traduções</button></div><div class="bc" style="--bz:${ST.z}"></div>`;
+    document.body.appendChild(d); document.body.classList.add("leitor-aberto");
+    d.querySelector(".fx").onclick = () => { d.remove(); document.body.classList.remove("leitor-aberto"); };
+    d.querySelectorAll("[data-ba]").forEach((b) => b.onclick = () => { ST.aba = b.dataset.ba; guarda(); pinta(); });
+    pinta();
+  };
+  const selLivro = () => `<select data-s="b">${NOMES.map((n, i) => `<option value="${i}" ${i === ST.b ? "selected" : ""}>${n}</option>`).join("")}</select><select data-s="c"></select><span class="zz"><button type="button" data-z="-">A−</button> <button type="button" data-z="+">A+</button></span>`;
+  async function pinta() {
+    const d = document.getElementById("etuBbx"); if (!d) return; const bc = d.querySelector(".bc");
+    d.querySelectorAll("[data-ba]").forEach((b) => b.classList.toggle("on", b.dataset.ba === ST.aba));
+    if (ST.aba === "fic") {
+      bc.innerHTML = `<p class="nt">Nesta estante estão as Bíblias de texto livre, que podem ser lidas por inteiro. As traduções modernas com direitos autorais aparecem nas fichas e nos estudos dos módulos, com os versículos-chave comparados.</p><h4 style="color:#7A1E2C;margin:6px 0">Na estante (leitura completa)</h4>${V.map((v) => `<div class="fc ${v.c}"><b>${esc(v.n)}</b><small>${esc(v.l)}${v.ot ? " · Antigo Testamento" : v.nt ? " · Novo Testamento" : ""}</small><p>${esc(v.a)}</p></div>`).join("")}<h4 style="color:#7A1E2C;margin:14px 0 6px">Traduções com direitos autorais (estudo nos módulos)</h4>${DIR.map((x) => `<div class="fc dir"><b>${esc(x[0])}</b><small>${esc(x[1])}</small><p>${esc(x[2])}</p></div>`).join("")}<p class="nt">${esc(V[0].cred)} ${esc(V[1].cred)}</p>`;
+      return;
+    }
+    if (ST.aba === "ler") {
+      bc.innerHTML = `<div class="sel"><select data-s="v">${V.map((v) => `<option value="${v.id}" ${v.id === ST.v ? "selected" : ""}>${esc(v.n)}</option>`).join("")}</select>${selLivro()}</div><div class="vs"><p class="ld">Abrindo…</p></div>`;
+    } else {
+      bc.innerHTML = `<div class="sel">${selLivro()}</div><div class="chips">${V.map((v) => `<button type="button" data-cv="${v.id}" class="${ST.cmp.includes(v.id) ? "on" : ""}">${esc(v.n)}</button>`).join("")}</div><p class="nt">Escolha até 4 Bíblias. Cada versículo aparece em todas elas, uma embaixo da outra.</p><div class="vs"><p class="ld">Abrindo…</p></div>`;
+      bc.querySelectorAll("[data-cv]").forEach((b) => b.onclick = () => { const id = b.dataset.cv; if (ST.cmp.includes(id)) ST.cmp = ST.cmp.filter((x) => x !== id); else { ST.cmp.push(id); if (ST.cmp.length > 4) ST.cmp.shift(); } guarda(); pinta(); });
+    }
+    const sv = bc.querySelector('[data-s="v"]'), sb = bc.querySelector('[data-s="b"]'), sc = bc.querySelector('[data-s="c"]'), vs = bc.querySelector(".vs");
+    if (sv) sv.onchange = () => { ST.v = sv.value; guarda(); pinta(); };
+    sb.onchange = () => { ST.b = +sb.value; ST.c = 1; guarda(); pinta(); };
+    sc.onchange = () => { ST.c = +sc.value; guarda(); pinta(); };
+    bc.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { ST.z = Math.max(0.8, Math.min(2, ST.z + (b.dataset.z === "+" ? 0.15 : -0.15))); bc.style.setProperty("--bz", ST.z); guarda(); });
+    try {
+      if (ST.aba === "ler") {
+        const v = V.find((x) => x.id === ST.v) || V[0];
+        if (!tem(v, ST.b)) { sc.innerHTML = ""; vs.innerHTML = `<p class="nt">${esc(v.n)} contém apenas o ${v.ot ? "Antigo" : "Novo"} Testamento. Escolha um livro do ${v.ot ? "Antigo" : "Novo"} Testamento.</p>`; return; }
+        const dd = await livro(v.id, ST.b); const n = (dd.chapters || []).length; if (ST.c === 999) ST.c = n; else if (ST.c > n) ST.c = 1;
+        sc.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === ST.c ? "selected" : ""}>Capítulo ${i + 1}</option>`).join("");
+        const ch = cap(dd, ST.c);
+        vs.innerHTML = `<h3 style="color:#7A1E2C;margin:4px 0 10px">${NOMES[ST.b]} ${ST.c} <small style="font-size:13px;color:#6B6150">· ${esc(v.n)}</small></h3>` + (ch ? ch.verses.map((x) => `<p class="${v.rtl ? "rtl" : ""}"><sup>${x.number}</sup>${esc(String(x.text).replace(/^\[/, ""))}</p>`).join("") : "") + `<div class="sel" style="margin-top:14px"><button type="button" class="btn btn-line btn-sm" data-nv="-1">‹ Capítulo anterior</button><button type="button" class="btn btn-gold btn-sm" data-nv="1">Próximo capítulo ›</button></div>${v.cred ? `<p class="nt">${esc(v.cred)}</p>` : ""}`;
+      } else {
+        const lst = V.filter((v) => ST.cmp.includes(v.id) && tem(v, ST.b));
+        if (!lst.length) { vs.innerHTML = '<p class="nt">Nenhuma das Bíblias escolhidas tem este livro. O hebraico tem só o Antigo Testamento e o grego só o Novo.</p>'; sc.innerHTML = ""; return; }
+        const DS = await Promise.all(lst.map((v) => livro(v.id, ST.b)));
+        const n = Math.max(...DS.map((x) => (x.chapters || []).length)); if (ST.c === 999) ST.c = n; else if (ST.c > n) ST.c = 1;
+        sc.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${i + 1 === ST.c ? "selected" : ""}>Capítulo ${i + 1}</option>`).join("");
+        const chs = DS.map((x) => cap(x, ST.c)); const nv = Math.max(...chs.map((c) => c ? c.verses.length : 0));
+        let h = `<h3 style="color:#7A1E2C;margin:4px 0 10px">${NOMES[ST.b]} ${ST.c}</h3>`;
+        for (let k = 0; k < nv; k++) h += `<div class="cmp"><h5>Versículo ${k + 1}</h5>${lst.map((v, j) => { const x = chs[j] && chs[j].verses[k]; return x ? `<div class="${v.rtl ? "rtl" : ""}"><i>${esc(v.n)}</i>${esc(String(x.text).replace(/^\[/, ""))}</div>` : ""; }).join("")}</div>`;
+        vs.innerHTML = h + `<div class="sel"><button type="button" class="btn btn-line btn-sm" data-nv="-1">‹ Capítulo anterior</button><button type="button" class="btn btn-gold btn-sm" data-nv="1">Próximo capítulo ›</button></div>`;
+      }
+      vs.querySelectorAll("[data-nv]").forEach((b) => b.onclick = () => { const n = sc.options.length; ST.c += +b.dataset.nv; if (ST.c < 1) { if (ST.b > 0) { ST.b--; ST.c = 999; } else ST.c = 1; } else if (ST.c > n) { if (ST.b < 65) { ST.b++; ST.c = 1; } else ST.c = n; } guarda(); pinta(); bc.scrollTop = 0; });
+    } catch (e) { vs.innerHTML = `<p class="nt">${esc(e.message)}</p>`; }
+  }
 })();
