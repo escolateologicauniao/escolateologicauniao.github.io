@@ -6034,7 +6034,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 137 · 12/12/2026";
+  var VERSAO = "Versão 139 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -12164,6 +12164,7 @@ function etuLigaDiscPagina(cid) {
     };
   }
   function painelTV(vv, it) {
+    window.__etuTvEnvio = { k: "video", u: it.u, t: it.t, s: vv ? Math.floor(vv.currentTime || 0) : 0, l: LISTA.map((x) => ({ u: x.u, t: x.t })), i: IDX, p: window.__etuPlPdf || "" };
     let d = document.getElementById("etuPlC");
     if (!d) { d = document.createElement("div"); d.id = "etuPlC"; document.body.appendChild(d); }
     let cod = ""; try { cod = localStorage.getItem("etu_tv_cod") || ""; } catch (e) {}
@@ -12366,7 +12367,7 @@ function etuLigaCursoHero(cid) {
 (function () {
   let parar = null;
   const yid = (u) => { const m = String(u).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ""; };
-  function codigo() { let c = ""; try { c = localStorage.getItem("etu_tv_meu") || ""; } catch (e) {} if (!/^\d{4}$/.test(c)) { c = String(Math.floor(1000 + Math.random() * 9000)); try { localStorage.setItem("etu_tv_meu", c); } catch (e) {} } return c; }
+  function codigo() { const hm = /^#tv-(\d{4})$/.exec(location.hash || ""); if (hm) { try { localStorage.setItem("etu_tv_meu", hm[1]); } catch (e) {} return hm[1]; } let c = ""; try { c = localStorage.getItem("etu_tv_meu") || ""; } catch (e) {} if (!/^\d{4}$/.test(c)) { c = String(Math.floor(1000 + Math.random() * 9000)); try { localStorage.setItem("etu_tv_meu", c); } catch (e) {} } return c; }
   function tela() {
     let d = document.getElementById("etuTV");
     if (!d) { d = document.createElement("div"); d.id = "etuTV"; document.body.appendChild(d);
@@ -12405,7 +12406,7 @@ function etuLigaCursoHero(cid) {
   }
   function abre() {
     let modo = false; try { modo = localStorage.getItem("etu_tv_modo") === "1"; } catch (e) {}
-    if ((location.hash || "") !== "#tv") { const d = document.getElementById("etuTV"); if (d) d.remove(); if (modo) { document.body.classList.add("etu-tvm"); if (!parar) { try { parar = API.tvOuvir(codigo(), toca); } catch (e) {} } window.etuTvBadge && window.etuTvBadge(codigo()); } else if (parar) { try { parar(); } catch (e) {} parar = null; } return; }
+    if (!/^#tv(-\d{4})?$/.test(location.hash || "")) { const d = document.getElementById("etuTV"); if (d) d.remove(); if (modo) { document.body.classList.add("etu-tvm"); if (!parar) { try { parar = API.tvOuvir(codigo(), toca); } catch (e) {} } window.etuTvBadge && window.etuTvBadge(codigo()); } else if (parar) { try { parar(); } catch (e) {} parar = null; } return; }
     espera(); document.body.classList.add("etu-tvm");
     if (!parar) { try { parar = API.tvOuvir(codigo(), toca); } catch (e) {} }
   }
@@ -13176,6 +13177,7 @@ body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;o
     else if (k === "inicio") { const d = document.getElementById("etuTV"); if (d) d.remove(); location.hash = "inicio"; }
     else if (k === "pag") { const d = document.getElementById("etuTV"); if (d) d.remove(); if (p.sala) { try { SALA_ATUAL = p.sala; } catch (e) {} } location.hash = (p.h || "#inicio").replace(/^#/, ""); setTimeout(() => { try { if (p.sala) { SALA_ATUAL = p.sala; etuSalas(); } } catch (e) {} }, 400); }
     else if (k === "pdf" && p.u) { const d = document.getElementById("etuTV"); if (d) d.remove(); document.querySelectorAll(".leitor").forEach((x) => x.remove()); try { etuLeitorProtegido(p.u, p.t || "Apostila", true); } catch (e) {} }
+    else if (k === "video" && p.u && window.__etuTvToca) { window.__etuTvToca(p); }
     else if (k === "trad" && p.m) { const d = document.getElementById("etuTV"); if (d) d.remove(); try { window.etuTradAbre(p.m, p.c == null ? null : p.c); } catch (e) {} }
   };
   // setas do controle remoto da própria TV (funcionam em qualquer aparelho, mas só agem no modo TV)
@@ -13193,6 +13195,7 @@ body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;o
   const conecta = (c) => { if (R && Rcod === c) return R; if (R) R.close(); R = API.tvRemoto(c); Rcod = c; return R; };
   const atual = () => { const L = document.querySelector(".leitor"); if (L && L.dataset.u) return { k: "pdf", u: L.dataset.u, t: L.dataset.t }; const tr = document.getElementById("etuTr"); if (tr && window.__etuTrCur) return Object.assign({ k: "trad" }, window.__etuTrCur); let sala = null; try { sala = SALA_ATUAL; } catch (e) {} return { k: "pag", h: location.hash || "#inicio", sala }; };
   window.etuTvPainel = (envio) => {
+    window.__etuTvEnvio = envio || atual();
     let d = document.getElementById("etuTvP"); if (d) d.remove();
     d = document.createElement("div"); d.id = "etuTvP"; d.className = "modal"; d.setAttribute("role", "dialog");
     let cod = ""; try { cod = localStorage.getItem("etu_tv_cod") || ""; } catch (e) {}
@@ -13243,4 +13246,36 @@ body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;o
   new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 100); }).observe(document.body, { childList: true });
   const orig = window.etuTvCmd;
   window.etuTvCmd = (p) => { if ((p.k === "mais" || p.k === "menos") && zoomL(p.k === "mais" ? 0.15 : -0.15)) return; if ((p.k === "up" || p.k === "down") && document.querySelector(".leitor-prot .lp-corpo")) { const c = document.querySelector(".leitor-prot .lp-corpo"); c.scrollBy({ top: (p.k === "down" ? 1 : -1) * c.clientHeight * 0.85, behavior: "smooth" }); return; } return orig && orig(p); };
+})();
+/* ===== "Procurar TV" (Chromecast / Google TV) nos aparelhos da Direção ===== */
+(function () {
+  const ehDir = () => { try { return !!etuAdm(); } catch (e) { return false; } };
+  window.etuTvProcurar = async (envio, msg) => {
+    msg = msg || (() => {});
+    if (!window.PresentationRequest) { msg("Este aparelho não permite procurar a TV automaticamente. Use o código da TV ou espelhe a tela."); return false; }
+    let c = ""; try { c = localStorage.getItem("etu_tv_cod") || ""; } catch (e) {}
+    if (!/^\d{4}$/.test(c)) { c = String(Math.floor(1000 + Math.random() * 9000)); try { localStorage.setItem("etu_tv_cod", c); } catch (e) {} }
+    const url = location.origin + location.pathname.replace(/index\.html$/, "") + "#tv-" + c;
+    try {
+      msg("Procurando a TV…");
+      const req = new PresentationRequest([url]);
+      await req.start();
+      msg("✓ TV conectada. Abrindo na TV…");
+      if (envio) { const r = API.tvRemoto(c); let ok = false; r.onOk(() => { ok = true; msg("✓ Pronto! Já está na TV."); }); let n = 0; const tm = setInterval(() => { if (ok || ++n > 8) { clearInterval(tm); if (!ok) msg("A TV abriu a escola. Se o conteúdo não aparecer, toque em ▶ Mostrar na TV."); return; } r.send(envio); }, 2500); }
+      return true;
+    } catch (e) { msg(e && e.name === "NotAllowedError" ? "Procura cancelada." : "Nenhuma TV encontrada na mesma rede Wi-Fi. Use o código da TV."); return false; }
+  };
+  // coloca o botão "Procurar TV" no painel 📺 e no painel do vídeo
+  new MutationObserver(() => {
+    if (!ehDir()) return;
+    const p = document.querySelector("#etuTvP .box");
+    if (p && !p.querySelector(".tvp-proc")) { const d = document.createElement("div"); d.className = "tvp-proc"; d.innerHTML = '<button type="button" class="btn btn-gold" style="width:100%;font-size:17px">📺 Procurar TV (Chromecast / Google TV)</button><p style="font-size:13px;color:#555;margin:6px 0 12px">Só para a Direção: toque e escolha a TV na mesma rede Wi-Fi, sem código.</p>'; const h = p.querySelector("h3"); h.after(d); d.querySelector("button").onclick = () => { const m = document.getElementById("tvpMsg"); window.etuTvProcurar(window.__etuTvEnvio || null, (t) => { if (m) m.textContent = t; }); }; }
+    const c = document.querySelector("#etuPlC .cc-s");
+    if (c && !c.querySelector(".tvp-proc") && !c.querySelector('[data-tv="cast"]')) { const d = document.createElement("div"); d.className = "tv-box tvp-proc"; d.innerHTML = '<div class="tv-n">★</div><div><b>Procurar TV (aparelho da Direção)</b><p>Toque e escolha a TV na mesma rede Wi-Fi.</p><button type="button" class="tv-b">📺 Procurar TV</button></div>'; const h = c.querySelector(".cc-h"); h.after(d); d.querySelector("button").onclick = () => { const m = document.getElementById("tvMsg"); window.etuTvProcurar(window.__etuTvEnvio || null, (t) => { if (m) m.textContent = t; }); }; }
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+/* ===== Painel da Direção: TV direta ===== */
+(function () {
+  const poe = () => { const qa = document.getElementById("qaAdmin"); if (!qa || qa.querySelector(".qa-tv") || !etuAdm()) return; const ref = qa.querySelector(".qa-chaves") || qa.querySelector("[data-qa]"); const b = document.createElement("button"); b.type = "button"; b.className = (ref ? ref.className.replace("qa-chaves", "") + " " : "") + "qa-tv qa-chaves"; b.innerHTML = "<b>📺 TV da Direção</b><span>Procurar a TV na mesma rede Wi-Fi e entrar direto, sem código. Depois, usar o celular como controle remoto.</span>"; b.onclick = () => window.etuTvPainel(); if (ref) ref.after(b); else qa.prepend(b); };
+  new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 200); }).observe(document.body, { childList: true, subtree: true });
 })();
