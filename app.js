@@ -708,6 +708,15 @@ function SupaBackend() {
       if (q) x = x.or(`nome.ilike.%${q.replace(/[%,()]/g, " ")}%,email.ilike.%${q.replace(/[%,()]/g, " ")}%`);
       return err(await x);
     },
+    async privLista() {
+      return err(await sb2.from("assistente_privilegios").select("*").order("atualizado_em", { ascending: false }));
+    },
+    async privSalva(p) {
+      err(await sb2.from("assistente_privilegios").upsert(Object.assign({}, p, { atualizado_em: new Date().toISOString() })));
+    },
+    async privApaga(uid) {
+      err(await sb2.from("assistente_privilegios").delete().eq("user_id", uid));
+    },
     async bibNomes(ids) {
       if (!ids || !ids.length) return [];
       return err(await sb2.from("perfis").select("id,nome,email").in("id", ids));
@@ -6076,7 +6085,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 148 · 12/12/2026";
+  var VERSAO = "Versão 150 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -13506,16 +13515,21 @@ var ETU_LJ_INFO = {
   API.tvRemoto = (c) => { const r = oR(c); const s = r.send.bind(r); r.send = async (p) => { if (p && p.k === "pdf" && p.u) p = Object.assign({}, p, { u: await assina(p.u) }); if (p && p.k === "video" && p.p) p = Object.assign({}, p, { p: await assina(p.p) }); s(p); }; return r; };
   const ehTV = () => document.body.classList.contains("etu-tvm") || /^#tv/.test(location.hash) || !!document.getElementById("etuTV");
   let LIG = null;
-  const pill = () => { let p = document.getElementById("etuTvLig"); if (!LIG) { if (p) p.remove(); return; } if (!p) { p = document.createElement("div"); p.id = "etuTvLig"; document.body.appendChild(p); } p.innerHTML = `📺 TV ligada <button type="button" data-tl="rc">Controle</button><button type="button" class="x" data-tl="x" aria-label="Desligar da TV">✕</button>`; p.onclick = (e) => { const b = e.target.closest("[data-tl]"); if (!b) return; if (b.dataset.tl === "x") { window.etuTvDesliga(); } else window.etuTvPainel(); }; };
-  window.etuTvLiga = (c) => { if (ehTV()) return; if (LIG && LIG.c === c) return; if (LIG) try { LIG.r.close(); } catch (e) {} LIG = { c, r: API.tvRemoto(c) }; window.__etuTvLig = LIG; pill(); };
+  const pill = () => { let p = document.getElementById("etuTvLig"); if (!LIG) { if (p) p.remove(); return; } if (!p) { p = document.createElement("div"); p.id = "etuTvLig"; document.body.appendChild(p); } p.innerHTML = `📺 ${LIG.ok === false ? "⚠ TV sem resposta" : LIG.ok ? "TV ligada ✓" : "TV ligando…"} <button type="button" data-tl="rc">Controle</button><button type="button" class="x" data-tl="x" aria-label="Desligar da TV">✕</button>`; p.onclick = (e) => { const b = e.target.closest("[data-tl]"); if (!b) return; if (b.dataset.tl === "x") { window.etuTvDesliga(); } else window.etuTvPainel(); }; };
+  const aviso = (txt, bom) => { let a = document.getElementById("etuTvAv"); if (!a) { a = document.createElement("div"); a.id = "etuTvAv"; a.style.cssText = "position:fixed;left:10px;right:10px;bottom:calc(130px + env(safe-area-inset-bottom));z-index:100003;background:#14213D;color:#F3E6C4;border:2px solid #C9A24A;border-radius:14px;padding:10px 12px;font:14px/1.45 Georgia,serif;box-shadow:0 8px 22px rgba(0,0,0,.4)"; document.body.appendChild(a); } a.style.borderColor = bom ? "#1FA05A" : "#C9A24A"; a.innerHTML = txt + '<button type="button" style="float:right;margin-left:8px;border:0;background:none;color:#F3E6C4;font-size:18px">✕</button>'; a.querySelector("button").onclick = () => a.remove(); clearTimeout(aviso._t); aviso._t = setTimeout(() => a.remove(), bom ? 3500 : 15000); };
+  const confere = (c) => { if (!LIG) return; let ok = false; LIG.r.onOk(() => { ok = true; LIG && (LIG.ok = true); pill(); }); setTimeout(() => { if (!ok && LIG && LIG.c === c) { LIG.ok = false; pill(); const end = (location.origin + location.pathname.replace(/index\.html$/, "")).replace(/^https?:\/\//, "") + "#tv-" + c; aviso(`<b>A TV não respondeu.</b><br>Na TV, abra o navegador no endereço <b>${end}</b> (pode salvar nos favoritos da TV). Depois toque de novo.`); } }, 7000); };
+  window.etuTvLiga = (c) => { if (ehTV()) return; if (LIG && LIG.c === c) { LIG.r.send({ k: "ping" }); confere(c); return; } if (LIG) try { LIG.r.close(); } catch (e) {} LIG = { c, r: API.tvRemoto(c) }; window.__etuTvLig = LIG; pill(); LIG.r.send({ k: "ping" }); confere(c); };
   window.etuTvDesliga = () => { if (LIG) try { LIG.r.close(); } catch (e) {} LIG = null; window.__etuTvLig = null; pill(); };
   const manda = (p) => { if (LIG && !ehTV()) LIG.r.send(p); };
   window.etuTvManda = manda;
   // envio único: se já está ligada, vai direto; senão abre o painel (código ou, para a Direção, Procurar TV)
-  window.etuTvMandar = (envio) => { if (LIG) { manda(envio); const m = document.getElementById("etuTvLig"); if (m) { m.style.transform = "scale(1.08)"; setTimeout(() => m.style.transform = "", 300); } return; } window.etuTvPainel(envio); };
+  window.etuTvMandar = (envio) => { if (LIG) { manda(envio); confere(LIG.c); aviso("Enviando para a TV…", true); const m = document.getElementById("etuTvLig"); if (m) { m.style.transform = "scale(1.08)"; setTimeout(() => m.style.transform = "", 300); } return; } window.etuTvPainel(envio); };
   // quando o painel ou o Procurar conectam, a TV fica ligada
   const oP = window.etuTvProcurar;
-  window.etuTvProcurar = async (envio, msg) => { const ok = await oP(envio, msg); if (ok) { let c = ""; try { c = localStorage.getItem("etu_tv_cod") || ""; } catch (e) {} if (c) window.etuTvLiga(c); } return ok; };
+  window.etuTvProcurar = async (envio, msg) => { msg = msg || (() => {}); let c = ""; try { c = localStorage.getItem("etu_tv_cod") || ""; } catch (e) {} const ok = await oP(envio, msg); if (ok) { try { c = localStorage.getItem("etu_tv_cod") || c; } catch (e) {} if (c) window.etuTvLiga(c); return ok; }
+    // sem a busca automática: usa a TV da Direção memorizada (código guardado neste aparelho e na TV)
+    if (/^\d{4}$/.test(c)) { window.etuTvLiga(c); if (envio) manda(envio); msg("✓ Ligando à TV da Direção (memorizada · " + c + "). Se a TV estiver aberta na escola, já aparece."); return true; }
+    msg("Primeira vez nesta TV: abra na TV o navegador em escolateologicauniao.github.io/#tv e digite aqui o código que aparecer. Depois disso, a TV fica memorizada e este botão entra direto."); setTimeout(() => window.etuTvPainel(envio), 1800); return false; };
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest('#etuTvP [data-tvp="enviar"]'); if (!b) return; setTimeout(() => { const c = ((document.getElementById("tvpCod") || {}).value || "").replace(/\D/g, ""); if (c.length === 4) window.etuTvLiga(c); }, 50); }, true);
   // leitor: abrir no celular abre na TV; páginas, zoom e fechar acompanham
   const oL = etuLeitorProtegido;
@@ -13630,7 +13644,7 @@ var ETU_LJ_INFO = {
   window.etuBiblioteca = async () => {
     let d = document.getElementById("etuBib"); if (d) d.remove();
     d = document.createElement("div"); d.id = "etuBib";
-    d.innerHTML = `<div class="bk-bx"><div class="bk-hd"><img src="${BRASAO}" alt=""><div><small>DIREÇÃO · ESCOLA TEOLÓGICA UNIÃO</small><b>🎓 Biblioteca da Assistente ETU</b></div><button type="button" class="bk-x">Fechar</button></div><div class="bk-ct"><div class="bk-tabs"><button type="button" data-ab="estante">📚 Estantes</button><button type="button" data-ab="novo">➕ Colocar material</button><button type="button" data-ab="ajustes">⚙ Ajustes e voz</button><button type="button" data-ab="guia">❓ Como funciona</button></div><div id="bibC"></div></div></div>`;
+    d.innerHTML = `<div class="bk-bx"><div class="bk-hd"><img src="${BRASAO}" alt=""><div><small>DIREÇÃO · ESCOLA TEOLÓGICA UNIÃO</small><b>🎓 Biblioteca da Assistente ETU</b></div><button type="button" class="bk-x">Fechar</button></div><div class="bk-ct"><div class="bk-tabs"><button type="button" data-ab="estante">📚 Estantes</button><button type="button" data-ab="novo">➕ Colocar material</button><button type="button" data-ab="alunos">👤 Alunos com privilégio</button><button type="button" data-ab="ajustes">⚙ Ajustes e voz</button><button type="button" data-ab="guia">❓ Como funciona</button></div><div id="bibC"></div></div></div>`;
     document.body.appendChild(d);
     d.querySelector(".bk-x").onclick = () => d.remove();
     d.querySelectorAll("[data-ab]").forEach((b) => b.onclick = () => { aba = b.dataset.ab; desenha(); });
@@ -13652,6 +13666,25 @@ var ETU_LJ_INFO = {
       <li><b>Ver o que ela respondeu</b>: na aba "Assistente ETU", em "Últimas perguntas recebidas", toque em "Ver a resposta da assistente".</li>
       <li><b>Treino de debate</b>: na AJUDA, o aluno toca em "⚔️ Treino de debate", escolhe quem será o opositor (Testemunha de Jeová, adventista, ateu…) e treina a defesa da fé; depois de cada resposta, a assistente avalia como professor.</li></ol>
       <p style="margin:10px 0 0">Nenhuma mensagem de aluno consegue abrir um cadeado: só a Direção libera, aqui na plataforma.</p></div>`; return; }
+    if (aba === "alunos") {
+      c.innerHTML = `<div class="bk-guia">Dê a cada aluno um atendimento especial da assistente. Tudo é conferido no servidor: o aluno não consegue se dar privilégio sozinho.</div><label>Procurar aluno pelo nome ou e-mail</label><input id="pvQ" placeholder="Digite o nome do aluno"><div class="bk-res" id="pvR"></div><h4 style="color:#7A1E2C;margin:16px 0 8px">Alunos com privilégio</h4><div id="pvL"><p class="bk-vz">Abrindo…</p></div>`;
+      const nomes = {};
+      const card = (p) => `<div class="bk-mt" data-pv="${p.user_id}"><b class="t">👤 ${esc(nomes[p.user_id] || "Aluno")}</b>
+        <div class="bk-bts" style="margin-top:8px"><button type="button" data-pk="aprofundado" class="${p.aprofundado ? "bk-ok" : "bk-tr"}">${p.aprofundado ? "🔓" : "🔒"} Respostas aprofundadas</button><button type="button" data-pk="todos_materiais" class="${p.todos_materiais ? "bk-ok" : "bk-tr"}">${p.todos_materiais ? "🔓" : "🔒"} Todos os materiais</button></div>
+        <label>Mensagens extras por dia (além do limite geral)</label><input type="number" min="0" max="200" data-pe value="${+p.extra_diario || 0}">
+        <label>Observação da Direção para a assistente conhecer o aluno (sem dados pessoais sensíveis)</label><textarea rows="2" maxlength="600" data-po placeholder="Ex.: pastor, prepara pregações, gosta de grego e de perguntas difíceis">${esc(p.observacao || "")}</textarea>
+        <div class="bk-bts" style="margin-top:8px"><button type="button" data-ps class="bk-lib">💾 Salvar</button><button type="button" data-px>✕ Tirar todos os privilégios</button></div><div class="bk-msg"></div></div>`;
+      const lista = async () => { const L = c.querySelector("#pvL"); try { const P = await API.privLista(); (await API.bibNomes(P.map((x) => x.user_id))).forEach((x) => nomes[x.id] = x.nome || x.email); L.innerHTML = P.length ? P.map(card).join("") : '<p class="bk-vz">Nenhum aluno com privilégio. Procure um aluno acima e toque no nome.</p>'; L.querySelectorAll("[data-pv]").forEach(liga); } catch (x) { L.innerHTML = `<div class="bk-guia">${/relation|does not exist|schema cache/i.test(x.message) ? "A tabela de privilégios ainda não foi criada no banco. Execute o SQL 11 (Privilégios da Assistente) no Supabase." : esc(x.message)}</div>`; } };
+      const liga = (el) => { const uid = el.dataset.pv; const st = { user_id: uid }; const ok = (t, cor) => { const m = el.querySelector(".bk-msg"); m.textContent = t; m.style.color = cor || "#1F6B45"; };
+        el.querySelectorAll("[data-pk]").forEach((b) => b.onclick = () => { const on = !b.classList.contains("bk-ok"); b.classList.toggle("bk-ok", on); b.classList.toggle("bk-tr", !on); b.textContent = (on ? "🔓 " : "🔒 ") + b.textContent.replace(/^\S+\s/, ""); });
+        el.querySelector("[data-ps]").onclick = async () => { try { await API.privSalva({ user_id: uid, aprofundado: el.querySelector('[data-pk="aprofundado"]').classList.contains("bk-ok"), todos_materiais: el.querySelector('[data-pk="todos_materiais"]').classList.contains("bk-ok"), extra_diario: Math.max(0, Math.min(200, +el.querySelector("[data-pe]").value || 0)), observacao: el.querySelector("[data-po]").value.trim().slice(0, 600) }); ok("✓ Salvo."); } catch (x) { ok("Não foi possível salvar: " + x.message, "#7A1E2C"); } };
+        el.querySelector("[data-px]").onclick = () => confirmBox("Tirar todos os privilégios deste aluno?", async () => { try { await API.privApaga(uid); lista(); } catch (x) { ok(x.message, "#7A1E2C"); } }); };
+      const q = c.querySelector("#pvQ"), r = c.querySelector("#pvR"); let tm;
+      const busca = async () => { try { const A = await API.bibAlunos(q.value.trim()); r.innerHTML = A.map((p) => `<button type="button" data-pa="${p.id}" data-pn="${esc(p.nome || p.email || "")}">👤 ${esc(p.nome || "(sem nome)")} <small style="color:#6B6150">${esc(p.email || "")}</small></button>`).join("") || '<p class="bk-vz">Nenhum aluno encontrado.</p>'; } catch (x) { r.textContent = x.message; } };
+      q.oninput = () => { clearTimeout(tm); tm = setTimeout(busca, 300); };
+      r.onclick = async (e) => { const b = e.target.closest("[data-pa]"); if (!b) return; nomes[b.dataset.pa] = b.dataset.pn; try { await API.privSalva({ user_id: b.dataset.pa }); } catch (x) {} r.innerHTML = ""; q.value = ""; lista(); };
+      lista(); busca(); return;
+    }
     if (aba === "ajustes") { c.innerHTML = `<div class="bk-guia"><p style="margin:0">O nome, a foto, o perfil doutoral, os limites, o modelo, as mensagens por dia e o interruptor <b>"Assistente ligado"</b> ficam na aba <b>"Assistente ETU"</b> do Painel da Direção.</p><p>Depois de uma atualização do perfil, toque lá em <b>"Restaurar o texto padrão"</b> e em <b>"Salvar o assistente"</b>.</p><button type="button" class="btn btn-gold" id="bibAj" style="width:100%">Abrir os ajustes da assistente</button></div>`; c.querySelector("#bibAj").onclick = () => { document.getElementById("etuBib").remove(); location.hash = "admin"; setTimeout(() => { const t = document.querySelector('.tabs button[data-tab="assistente"]'); if (t) { t.click(); t.scrollIntoView({ block: "center" }); } }, 600); }; return; }
     if (aba === "novo") {
       c.innerHTML = `<div class="bk-guia">Coloque aqui apostilas, comandos e estudos da escola. O texto é dividido em partes e guardado na estante escolhida. Arquivos em PDF precisam ter texto (não servem PDFs que sejam só imagem).</div>
