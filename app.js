@@ -6085,7 +6085,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 152 · 12/12/2026";
+  var VERSAO = "Versão 153 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -13710,11 +13710,42 @@ var ETU_LJ_INFO = {
     if (!L.length) { c.innerHTML = `<div class="bk-guia">As estantes estão vazias. Toque em <b>➕ Colocar material</b> para guardar a primeira apostila.</div>`; return; }
     const ids = [...new Set(L.flatMap((x) => x.liberados || []))]; let nomes = {}; try { (await API.bibNomes(ids)).forEach((p) => nomes[p.id] = p.nome || p.email); } catch (x) {}
     const grupos = {}; L.forEach((x) => (grupos[x.area] = grupos[x.area] || []).push(x));
-    c.innerHTML = `<div class="bk-guia" style="margin-bottom:4px">${L.length} materiais em ${Object.keys(grupos).length} estantes. Toque nos botões para abrir e trancar.</div>` + Object.keys(grupos).sort((a, b) => AREAS.indexOf(a) - AREAS.indexOf(b)).map((a) => `<div class="bk-est"><h4>📚 ${esc(a)} <span>${grupos[a].length} material(is)</span></h4>${grupos[a].map((x) => `<div class="bk-mt" data-id="${x.id}"><b class="t">${esc(x.titulo)}</b><div class="bk-meta">${x.trechos} partes · ${x.escopo === "direcao" ? "somente a Direção" : "alunos e Direção"}</div>
-      <div class="bk-bts"><button type="button" data-ac="apr" class="${x.aprovado ? "bk-ok" : ""}">${x.aprovado ? "✅ Aprovado" : "⏸ Fora de uso"}</button><button type="button" data-ac="modo" class="${x.modo === "entrega" ? "bk-ok" : "bk-tr"}">${x.modo === "entrega" ? "🔓 Pode entregar" : "🔒 Só consulta"}</button><button type="button" data-ac="lib" class="bk-lib">👤 Liberar para aluno</button><button type="button" data-ac="del">🗑 Excluir</button></div>
-      ${(x.liberados || []).length ? `<div class="bk-lbs">${x.liberados.map((u) => `<span>🔓 ${esc(nomes[u] || "aluno")}<button type="button" data-rm="${u}" aria-label="Trancar para este aluno">✕</button></span>`).join("")}</div>` : ""}<div class="bk-busca"></div></div>`).join("")}</div>`).join("");
+    if (!document.getElementById("bkCss2")) { const s2 = document.createElement("style"); s2.id = "bkCss2"; s2.textContent = `
+.bk-chave{background:linear-gradient(135deg,#14213D,#1d2f57);color:#F7F1E3;border-radius:16px;padding:14px 14px 12px;margin:2px 0 14px;border:1px solid #C9A24A;box-shadow:0 6px 18px rgba(20,33,61,.18)}
+.bk-chave h5{margin:0 0 4px;font-family:Cinzel,serif;color:#E8C873;letter-spacing:.06em;font-size:15px}
+.bk-chave p{margin:0 0 10px;font-size:13.5px;opacity:.92}
+.bk-cont{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.bk-cont span{background:rgba(255,255,255,.1);border:1px solid rgba(232,200,115,.45);border-radius:999px;padding:4px 10px;font-size:13px}
+.bk-gbt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bk-gbt button{border-radius:12px;padding:11px 8px;font-size:14.5px;font-weight:700;border:1px solid #C9A24A;cursor:pointer}
+.bk-gbt .ktr{background:#7A1E2C;color:#fff}.bk-gbt .kab{background:#1F6B45;color:#fff}.bk-gbt .klg{background:#F7F1E3;color:#14213D;grid-column:1/-1}
+.bk-est h4{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bk-eb{display:flex;gap:6px}.bk-eb button{font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid #C9A24A;background:#fff;color:#14213D;cursor:pointer}
+.bk-card{display:grid;grid-template-columns:74px 1fr;gap:12px;align-items:start}
+.bk-cad{border:none;border-radius:14px;width:74px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-size:30px;line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.bk-cad small{font-size:10.5px;margin-top:6px;letter-spacing:.05em;font-weight:700;text-transform:uppercase}
+.bk-cad.ktr{background:linear-gradient(160deg,#9B2B3B,#6B1724)}.bk-cad.kab{background:linear-gradient(160deg,#2E8A5C,#1A5A3A)}.bk-cad.koff{filter:grayscale(.85);opacity:.75}
+.bk-st{font-size:13.5px;margin:4px 0 8px;padding:6px 9px;border-radius:9px}.bk-st.ktr{background:#FBEDEF;color:#7A1E2C}.bk-st.kab{background:#EAF5EE;color:#1F6B45}.bk-st.koff{background:#F1EFEA;color:#6B6150}
+.bk-sw{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:0 0 8px;cursor:pointer;user-select:none}
+.bk-sw i{width:42px;height:24px;border-radius:999px;background:#C9C2B2;position:relative;flex:none;transition:.2s}.bk-sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.bk-sw.on i{background:#1F6B45}.bk-sw.on i::after{left:21px}
+.bk-mv{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px}.bk-mv select{flex:1;min-width:0;padding:6px;border-radius:8px;border:1px solid #D9C89B;background:#fff;font-size:13.5px}
+`; document.head.appendChild(s2); }
+    const nTr = L.filter((x) => x.modo !== "entrega").length, nAb = L.length - nTr, nOff = L.filter((x) => !x.aprovado).length;
+    const lote = async (lista, dados, txt) => { const bt = c.querySelector(".bk-chave"); if (bt) bt.style.opacity = ".6"; try { for (const x of lista) await API.bibAtualiza(x.id, dados); } catch (z) { alert("Não foi possível: " + z.message); } desenha(); };
+    c.innerHTML = `<div class="bk-chave"><h5>🔑 CHAVE GERAL DA BIBLIOTECA</h5><p>${L.length} material(is) em ${Object.keys(grupos).length} estante(s). O cadeado de cada material abre e tranca só ele; aqui o senhor tranca ou abre todos de uma vez.</p>
+      <div class="bk-cont"><span>🔒 Trancados: <b>${nTr}</b></span><span>🔓 Abertos: <b>${nAb}</b></span><span>⏸ Fora de uso: <b>${nOff}</b></span></div>
+      <div class="bk-gbt"><button type="button" class="ktr" data-g="tr">🔒 Trancar todos</button><button type="button" class="kab" data-g="ab">🔓 Abrir todos</button>${nOff ? `<button type="button" class="klg" data-g="on">✅ Colocar todos em uso</button>` : ""}</div></div>` +
+      Object.keys(grupos).sort((a, b) => AREAS.indexOf(a) - AREAS.indexOf(b)).map((a) => `<div class="bk-est" data-area="${esc(a)}"><h4><span>📚 ${esc(a)} <small style="font-size:12px;color:#6B6150">· ${grupos[a].length}</small></span><span class="bk-eb"><button type="button" data-ea="tr">🔒 Trancar estante</button><button type="button" data-ea="ab">🔓 Abrir estante</button></span></h4>${grupos[a].map((x) => { const ab = x.modo === "entrega", k = !x.aprovado ? "koff" : ab ? "kab" : "ktr"; return `<div class="bk-mt" data-id="${x.id}"><div class="bk-card"><button type="button" class="bk-cad ${ab ? "kab" : "ktr"} ${x.aprovado ? "" : "koff"}" data-ac="modo" aria-label="${ab ? "Trancar" : "Abrir"} este material">${ab ? "🔓" : "🔒"}<small>${ab ? "Aberto" : "Trancado"}</small></button><div>
+      <b class="t">${esc(x.titulo)}</b><div class="bk-meta">${x.trechos} partes · ${x.escopo === "direcao" ? "somente a Direção" : "alunos e Direção"}</div>
+      <div class="bk-st ${k}">${!x.aprovado ? "⏸ Fora de uso: a assistente não usa este material." : ab ? "🔓 Aberto: a assistente pode mostrar e explicar o conteúdo aos matriculados." : "🔒 Trancado: a assistente só consulta e responde com as próprias palavras; nunca entrega o material."}</div>
+      <div class="bk-sw ${x.aprovado ? "on" : ""}" data-ac="apr" role="switch" aria-checked="${x.aprovado}"><i></i>${x.aprovado ? "Em uso pela assistente" : "Fora de uso"}</div>
+      <div class="bk-mv">📚 Estante: <select data-mv>${AREAS.map((ar) => `<option${ar === x.area ? " selected" : ""}>${esc(ar)}</option>`).join("")}${AREAS.includes(x.area) ? "" : `<option selected>${esc(x.area)}</option>`}</select></div>
+      <div class="bk-bts"><button type="button" data-ac="lib" class="bk-lib">👤 Liberar para um aluno</button><button type="button" data-ac="del">🗑 Excluir</button></div>
+      ${(x.liberados || []).length ? `<div class="bk-lbs">${x.liberados.map((u) => `<span>🔓 ${esc(nomes[u] || "aluno")}<button type="button" data-rm="${u}" aria-label="Trancar para este aluno">✕</button></span>`).join("")}</div>` : ""}<div class="bk-busca"></div></div></div></div>`; }).join("")}</div>`).join("");
+    c.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { const g = b.dataset.g; if (g === "tr") lote(L.filter((x) => x.modo === "entrega"), { modo: "consulta" }); else if (g === "ab") confirmBox("Abrir TODOS os materiais? A assistente poderá mostrar e explicar o conteúdo de todos eles aos matriculados.", () => lote(L.filter((x) => x.modo !== "entrega"), { modo: "entrega" })); else lote(L.filter((x) => !x.aprovado), { aprovado: true }); });
+    c.querySelectorAll(".bk-est").forEach((est) => est.querySelectorAll("[data-ea]").forEach((b) => b.onclick = () => { const lista = L.filter((x) => x.area === est.dataset.area); if (b.dataset.ea === "tr") lote(lista.filter((x) => x.modo === "entrega"), { modo: "consulta" }); else lote(lista.filter((x) => x.modo !== "entrega"), { modo: "entrega" }); }));
     c.querySelectorAll(".bk-mt").forEach((el) => {
       const x = L.find((y) => String(y.id) === el.dataset.id);
+      const mv = el.querySelector("[data-mv]"); if (mv) mv.onchange = async () => { try { await API.bibAtualiza(x.id, { area: mv.value }); desenha(); } catch (z) { alert("Não foi possível: " + z.message); } };
       el.onclick = async (e) => {
         const b = e.target.closest("[data-ac],[data-rm],[data-al]"); if (!b) return;
         try {
