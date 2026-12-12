@@ -557,7 +557,7 @@ function SupaBackend() {
     },
     async perguntarDirecao(msgs) {
       const { data, error } = await sb2.functions.invoke("assistente", { body: { mensagens: msgs, modo: "direcao" } });
-      if (error) throw new Error("O assistente não respondeu agora. Tente novamente em instantes.");
+      if (error) { let m = "O assistente não respondeu agora. Tente novamente em instantes."; try { const j = await error.context.json(); if (j && j.erro) m = j.erro; } catch (e) {} throw new Error(m); }
       if (data == null ? void 0 : data.erro) throw new Error(data.erro);
       return data;
     },
@@ -606,7 +606,7 @@ function SupaBackend() {
     },
     async perguntarContador(msgs, modo = "contabil") {
       const { data, error } = await sb2.functions.invoke("assistente", { body: { mensagens: msgs, modo } });
-      if (error) throw new Error("O assistente não respondeu agora. Tente novamente em instantes.");
+      if (error) { let m = "O assistente não respondeu agora. Tente novamente em instantes."; try { const j = await error.context.json(); if (j && j.erro) m = j.erro; } catch (e) {} throw new Error(m); }
       if (data == null ? void 0 : data.erro) throw new Error(data.erro);
       return data;
     },
@@ -726,7 +726,7 @@ function SupaBackend() {
     },
     async perguntar(msgs) {
       const { data, error } = await sb2.functions.invoke("assistente", { body: { mensagens: msgs, debate: window.__etuDebate || undefined } });
-      if (error) throw new Error("O assistente não respondeu agora. Tente novamente em instantes ou toque em “Falar com a direção”.");
+      if (error) { let m = "O assistente não respondeu agora. Tente novamente em instantes ou toque em “Falar com a direção”."; try { const j = await error.context.json(); if (j && j.erro) m = j.erro; } catch (e) {} throw new Error(m); }
       if (data == null ? void 0 : data.erro) throw new Error(data.erro);
       return data;
     },
@@ -6085,7 +6085,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 150 · 12/12/2026";
+  var VERSAO = "Versão 151 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
