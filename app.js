@@ -4630,7 +4630,9 @@ Assistente doutoral da ETU (para os alunos matriculados):
 - Linha da escola: pentecostal clássica, arminiana, trinitária, dispensacionalista, pré-tribulacionista e pré-milenista; criação em seis dias literais. Distinga sempre o que o texto afirma, o que é interpretação e o que é aplicação.
 - As respostas podem ser ouvidas em voz alta: escreva frases completas, sem tabelas, sem asteriscos e sem símbolos.
 - Se o aluno pedir, explique a resposta com palavras mais simples, ajude quem tem dificuldade de leitura e traduza a resposta para outro idioma (espanhol, inglês, francês e outros).
-- Nunca fale de dados pessoais de ninguém, nem da vida pessoal do diretor; sobre a escola, informe apenas o que está nestas instruções.`;
+- Nunca fale de dados pessoais de ninguém, nem da vida pessoal do diretor; sobre a escola, informe apenas o que está nestas instruções.
+- Quando se apresentar ou quando perguntarem quem a orienta, diga com naturalidade: "Sou a Assistente ETU, assistente de inteligência artificial da Escola Teológica União. Respondo somente aquilo que a Direção da escola, o Pr. Charlei de Jesus Lima Dias, orientou e preparou, e de acordo com os materiais elaborados por ele." Defenda a escola, a Direção e a sua linha doutrinária com respeito e firmeza.
+- Atenda bem quem gosta de pregar (esboços curtos, ideias de sermão), quem gosta de curiosidades e detalhes bíblicos, e quem traz perguntas difíceis: responda com segurança e mostre onde a escola aprofunda o assunto.`;
 const AI_LIMITES_PADRAO = `- Nunca peça nem informe senhas; para trocar a senha, oriente o aluno a usar “Esqueci a senha”.
 - Não confirme pagamentos, não libere cursos, não emita certificados e não prometa prazos: isso é decidido pela direção. Encaminhe ao WhatsApp da escola.
 - Não fale em nome do diretor nem invente regras, preços, datas ou documentos que não estejam nestas instruções.
@@ -6074,7 +6076,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 147 · 12/12/2026";
+  var VERSAO = "Versão 148 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -13803,4 +13805,70 @@ var ETU_LJ_INFO = {
       vs.querySelectorAll("[data-nv]").forEach((b) => b.onclick = () => { const n = sc.options.length; ST.c += +b.dataset.nv; if (ST.c < 1) { if (ST.b > 0) { ST.b--; ST.c = 999; } else ST.c = 1; } else if (ST.c > n) { if (ST.b < 65) { ST.b++; ST.c = 1; } else ST.c = n; } guarda(); pinta(); bc.scrollTop = 0; });
     } catch (e) { vs.innerHTML = `<p class="nt">${esc(e.message)}</p>`; }
   }
+})();
+
+/* ===== Assistente ETU: luz de status (🟢/🔴) e Estúdio da Direção ===== */
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `#aiOpen .ai-luz{position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.15)}.ai-luz.on{background:#1FA05A;animation:aiLuz 2s infinite}.ai-luz.off{background:#C62828}@keyframes aiLuz{50%{box-shadow:0 0 0 6px rgba(31,160,90,.25)}}
+.qa-luz .lz{display:inline-flex;align-items:center;gap:6px;font-weight:700}.qa-luz .lz i{width:14px;height:14px;border-radius:50%;display:inline-block}.qa-luz .lz i.on{background:#1FA05A;box-shadow:0 0 8px #1FA05A}.qa-luz .lz i.off{background:#C62828}
+.std-ch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.std-ch button{border:1.5px solid #C9A24A;background:#fff;color:#14213D;border-radius:99px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}.std-ch button:hover{background:#14213D;color:#F3E6C4}
+.std-acs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.std-acs button{border:1px solid #C9A24A;background:#FFF9EC;color:#14213D;border-radius:99px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+#stdPrev{position:fixed;inset:0;z-index:100005;background:rgba(8,16,36,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}#stdPrev canvas{max-width:100%;max-height:72vh;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5)}#stdPrev .b{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#stdPrev .b button,#stdPrev .b a{border:2px solid #C9A24A;background:#14213D;color:#F3E6C4;border-radius:99px;padding:9px 14px;font:700 14px Georgia,serif;cursor:pointer;text-decoration:none}`;
+  document.head.appendChild(st);
+  // ---------- luz de status ----------
+  let ATIVO = null;
+  const luz = () => { const b = document.getElementById("aiOpen"); if (!b || ATIVO === null) return; let l = b.querySelector(".ai-luz"); if (!l) { l = document.createElement("i"); l.className = "ai-luz"; b.appendChild(l); } l.className = "ai-luz " + (ATIVO ? "on" : "off"); l.title = ATIVO ? "Assistente ativa" : "Assistente desligada"; const c = document.querySelector(".qa-luz"); if (c) c.querySelector(".lz").innerHTML = `<i class="${ATIVO ? "on" : "off"}"></i>${ATIVO ? "Assistente ATIVA" : "Assistente DESLIGADA"}`; };
+  const le = async () => { try { const p = await API.aiPublico(); if (p && typeof p.ativo === "boolean") ATIVO = p.ativo; else if (typeof etuAdm === "function" && etuAdm()) { const c = await API.aiConfig(); ATIVO = !!(c && c.ativo); } } catch (e) {} luz(); };
+  setTimeout(le, 2500); setInterval(le, 120000);
+  const card = () => { const qa = document.getElementById("qaAdmin"); if (!qa || qa.querySelector(".qa-luz") || !etuAdm()) return; const ref = qa.querySelector(".qa-chaves"); const b = document.createElement("button"); b.type = "button"; b.className = (ref ? ref.className.replace(/qa-(tv|bib)/g, "") : "") + " qa-luz"; b.innerHTML = `<b><span class="lz"><i class="off"></i>Assistente…</span></b><span>Toque para ligar ou desligar a Assistente ETU na hora, para todos os alunos.</span>`; b.onclick = async () => { try { const c = await API.aiConfig(); const novo = !(c && c.ativo); await API.saveAiConfig({ ativo: novo }); ATIVO = novo; luz(); } catch (e) { alert("Não foi possível mudar agora: " + e.message); } }; if (ref) ref.before(b); else qa.prepend(b); luz(); if (ATIVO === null) le(); };
+  new MutationObserver(() => { clearTimeout(card._t); card._t = setTimeout(() => { card(); luz(); estudio(); }, 250); }).observe(document.body, { childList: true, subtree: true });
+  // ---------- Estúdio da Direção (dentro do "Assistente da Direção") ----------
+  const PEDIDOS = [
+    ["🖼 Cartaz", "Prepare um CARTAZ da Escola Teológica União sobre o tema abaixo. Responda somente neste formato, uma linha cada:\nTÍTULO: (até 7 palavras)\nSUBTÍTULO: (uma frase)\nVERSÍCULO: (texto curto da ARC com a referência)\nTEXTO: (2 ou 3 frases)\nCHAMADA: (convite final curto)\nTema: "],
+    ["✉ E-mail", "Escreva um E-MAIL elegante da Direção da Escola Teológica União. Comece com a linha ASSUNTO: e depois o texto do e-mail, com saudação, corpo e assinatura do Pr. Charlei de Jesus Lima Dias, Diretor Geral. Tema: "],
+    ["📣 Mensagem aos alunos", "Escreva uma MENSAGEM curta e pastoral da Direção para os alunos da Escola Teológica União (no máximo 120 palavras), com um versículo da ARC. Comece com a linha TÍTULO:. Tema: "],
+    ["🎤 Esboço de pregação", "Prepare um ESBOÇO DE PREGAÇÃO no padrão da ETU (tema, texto-base na ARC, introdução, 3 pontos tirados do texto com aplicação confrontativa, conclusão e apelo). Texto ou tema: "],
+    ["❓ Pergunta difícil", "Responda como doutor em teologia, com as camadas separadas (texto bíblico, teologia, história, filosofia, ciência e aplicação), esta PERGUNTA DIFÍCIL: "],
+    ["✨ Curiosidades bíblicas", "Liste 7 CURIOSIDADES BÍBLICAS verdadeiras e verificáveis, cada uma com a referência e uma frase de explicação, sobre: "],
+    ["🧠 Conselho para a Direção", "Como assessora da Direção, dê uma análise honesta com prós, contras, riscos e recomendação sobre: "],
+    ["🌐 Página elegante", "Escreva o conteúdo de uma PÁGINA da Escola Teológica União, com TÍTULO: na primeira linha, SUBTÍTULO: na segunda e depois o texto em seções curtas com subtítulos. Tema: "]
+  ];
+  const campos = (t) => { const g = (k) => { const m = t.match(new RegExp("^\\s*\\**" + k + "\\**\\s*:\\s*(.+)$", "im")); return m ? m[1].replace(/\*+/g, "").trim() : ""; }; return { titulo: g("T[ÍI]TULO") || g("ASSUNTO"), sub: g("SUBT[ÍI]TULO"), vers: g("VERS[ÍI]CULO"), texto: g("TEXTO"), chamada: g("CHAMADA") }; };
+  const corpo = (t) => t.split("\n").filter((l) => !/^\s*\**(T[ÍI]TULO|SUBT[ÍI]TULO|ASSUNTO)\**\s*:/i.test(l)).join("\n").replace(/\*\*/g, "").trim();
+  const quebra = (ctx, txt, max) => { const ps = String(txt || "").split(/\s+/); const ls = []; let l = ""; ps.forEach((p) => { const t = l ? l + " " + p : p; if (ctx.measureText(t).width > max && l) { ls.push(l); l = p; } else l = t; }); if (l) ls.push(l); return ls; };
+  const cartaz = async (t, fmt) => {
+    const f = campos(t); if (!f.titulo) { const ls = corpo(t).split("\n").filter(Boolean); f.titulo = (ls[0] || "Escola Teológica União").slice(0, 70); f.texto = ls.slice(1).join(" ").slice(0, 420); }
+    const W = 1080, H = fmt === "status" ? 1920 : 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#1B2F5E"); g.addColorStop(1, "#0B1530"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "#C9A24A"; x.lineWidth = 6; x.strokeRect(36, 36, W - 72, H - 72); x.lineWidth = 2; x.strokeRect(54, 54, W - 108, H - 108);
+    const img = new Image(); img.src = BRASAO; await new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 1500); });
+    let y = 110; try { x.drawImage(img, W / 2 - 110, y, 220, 220); } catch (e) {} y += 270;
+    x.textAlign = "center"; x.fillStyle = "#E2C47A"; x.font = "600 30px Georgia, serif"; x.fillText("E S C O L A   T E O L Ó G I C A   U N I Ã O", W / 2, y); y += 100;
+    x.fillStyle = "#FFFFFF"; x.font = "700 76px Georgia, serif"; quebra(x, f.titulo, W - 200).slice(0, 3).forEach((l) => { x.fillText(l, W / 2, y); y += 88; });
+    x.fillStyle = "#C9A24A"; x.fillRect(W / 2 - 120, y - 30, 240, 4); y += 40;
+    if (f.sub) { x.fillStyle = "#F3E6C4"; x.font = "italic 40px Georgia, serif"; quebra(x, f.sub, W - 220).slice(0, 3).forEach((l) => { x.fillText(l, W / 2, y); y += 52; }); y += 20; }
+    if (f.texto) { x.fillStyle = "#E8DDBF"; x.font = "36px Georgia, serif"; quebra(x, f.texto, W - 240).slice(0, fmt === "status" ? 12 : 7).forEach((l) => { x.fillText(l, W / 2, y); y += 50; }); y += 20; }
+    if (f.vers) { x.fillStyle = "#E2C47A"; x.font = "italic 34px Georgia, serif"; quebra(x, f.vers, W - 260).slice(0, 5).forEach((l) => { x.fillText(l, W / 2, y); y += 46; }); }
+    if (f.chamada) { x.font = "700 38px Georgia, serif"; const w = Math.min(W - 200, x.measureText(f.chamada).width + 80), yy = H - 250; x.fillStyle = "#C9A24A"; x.beginPath(); x.roundRect ? x.roundRect(W / 2 - w / 2, yy - 52, w, 76, 38) : x.rect(W / 2 - w / 2, yy - 52, w, 76); x.fill(); x.fillStyle = "#0F1E3D"; x.fillText(f.chamada.slice(0, 48), W / 2, yy); }
+    x.fillStyle = "#E2C47A"; x.font = "26px Georgia, serif"; x.fillText("Curso Livre de Teologia · escolateologicauniao.github.io", W / 2, H - 120); x.fillStyle = "#B9AE90"; x.font = "22px Georgia, serif"; x.fillText("Idealizador e Diretor Geral: Pr. Charlei de Jesus Lima Dias", W / 2, H - 84);
+    let d = document.getElementById("stdPrev"); if (d) d.remove(); d = document.createElement("div"); d.id = "stdPrev";
+    d.innerHTML = `<div class="b"><button type="button" data-f="feed">Formato post</button><button type="button" data-f="status">Formato status</button></div>`; d.appendChild(c);
+    const bx = document.createElement("div"); bx.className = "b"; bx.innerHTML = `<button type="button" data-a="baixar">⬇ Baixar imagem</button><button type="button" data-a="comp">📤 Compartilhar</button><button type="button" data-a="x">Fechar</button>`; d.appendChild(bx); document.body.appendChild(d);
+    d.onclick = async (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.f) { cartaz(t, b.dataset.f); return; } if (b.dataset.a === "x") { d.remove(); return; } const blob = await new Promise((r) => c.toBlob(r, "image/png")); const nome = "cartaz-etu.png"; if (b.dataset.a === "comp" && navigator.canShare) { try { const fl = new File([blob], nome, { type: "image/png" }); if (navigator.canShare({ files: [fl] })) { await navigator.share({ files: [fl], title: f.titulo }); return; } } catch (z) {} } const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); };
+  };
+  const pagina = (t) => { const f = campos(t); const tit = f.titulo || "Escola Teológica União"; const linhas = corpo(t).split("\n"); const html = linhas.map((l) => { l = l.trim(); if (!l) return ""; if (/^#+\s/.test(l)) return `<h2>${esc(l.replace(/^#+\s/, ""))}</h2>`; if (/^[-•]\s/.test(l)) return `<li>${esc(l.slice(2))}</li>`; return `<p>${esc(l)}</p>`; }).join("").replace(/(<li>.*?<\/li>)+/g, (m) => `<ul>${m}</ul>`);
+    const w = window.open("", "_blank"); if (!w) { alert("Permita abrir janelas para ver a página."); return; }
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(tit)} · Escola Teológica União</title><style>body{margin:0;background:#FBF7EC;font-family:Georgia,serif;color:#14213D}header{background:linear-gradient(160deg,#1B2F5E,#0B1530);color:#F3E6C4;text-align:center;padding:40px 20px 34px;border-bottom:5px solid #C9A24A}header img{width:120px}header small{display:block;letter-spacing:.3em;color:#E2C47A;font-size:12px;margin-top:10px}header h1{font-size:34px;margin:10px 0 6px;color:#fff}header p{font-style:italic;margin:0;color:#E8DDBF}main{max-width:760px;margin:0 auto;padding:26px 20px 40px;font-size:18px;line-height:1.7}h2{color:#7A1E2C;border-bottom:1px solid #E6D9B5;padding-bottom:4px}footer{text-align:center;padding:24px;background:#14213D;color:#E2C47A;font-size:14px}footer b{color:#fff}@media print{header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><header><img src="${location.origin + location.pathname.replace(/index\.html$/, "")}brasao-redondo.webp" alt=""><small>ESCOLA TEOLÓGICA UNIÃO</small><h1>${esc(tit)}</h1>${f.sub ? `<p>${esc(f.sub)}</p>` : ""}</header><main>${html}</main><footer><b>Escola Teológica União</b> · Curso Livre de Teologia · Cristalina, Goiás<br>Idealizador e Diretor Geral: Pr. Charlei de Jesus Lima Dias<br>“Procura apresentar-te a Deus aprovado…” (2 Timóteo 2.15)</footer></body></html>`); w.document.close(); };
+  const estudio = () => {
+    const P = document.getElementById("secPanel"); if (!P || !P.querySelector("#secIn")) return;
+    if (!P.querySelector(".std-ch")) { const ch = document.createElement("div"); ch.className = "std-ch"; ch.innerHTML = `<b style="width:100%;color:#7A1E2C">🎨 Estúdio da Direção · escolha o que preparar e escreva o tema:</b>` + PEDIDOS.map((p, i) => `<button type="button" data-pd="${i}">${p[0]}</button>`).join(""); P.querySelector("#secIn").before(ch); ch.onclick = (e) => { const b = e.target.closest("[data-pd]"); if (!b) return; const tx = P.querySelector("#secIn"); const tema = tx.value.replace(/^[\s\S]*Tema: |^[\s\S]*Texto ou tema: |^[\s\S]*sobre: |^[\s\S]*PERGUNTA DIFÍCIL: /, ""); tx.value = PEDIDOS[+b.dataset.pd][1] + tema; tx.focus(); }; }
+    const as = [...P.querySelectorAll("#secChat .a")]; as.forEach((a, i) => { if (a.dataset.std || a.id === "secEsp") return; a.dataset.std = "1"; const t = a.textContent; const bar = document.createElement("div"); bar.className = "std-acs"; bar.innerHTML = `<button type="button" data-s="cartaz">🖼 Cartaz</button><button type="button" data-s="pagina">🌐 Página elegante</button><button type="button" data-s="mail">✉ E-mail</button><button type="button" data-s="wa">📱 WhatsApp</button><button type="button" data-s="mural">📣 Publicar no mural</button><button type="button" data-s="copiar">📋 Copiar</button>`; a.after(bar);
+      bar.onclick = async (e) => { const b = e.target.closest("[data-s]"); if (!b) return; const k = b.dataset.s; const f = campos(t);
+        if (k === "cartaz") cartaz(t, "feed"); else if (k === "pagina") pagina(t);
+        else if (k === "mail") location.href = "mailto:?subject=" + encodeURIComponent(f.titulo || "Escola Teológica União") + "&body=" + encodeURIComponent(corpo(t));
+        else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent((f.titulo ? "*" + f.titulo + "*\n\n" : "") + corpo(t)), "_blank");
+        else if (k === "copiar") { try { await navigator.clipboard.writeText(t); b.textContent = "Copiado ✓"; } catch (z) {} }
+        else if (k === "mural") confirmBox("Publicar este texto no mural, para todos os alunos verem?", async () => { try { await API.saveMural({ tipo: "Aviso", titulo: (f.titulo || "Palavra da Direção").slice(0, 140), texto: corpo(t).slice(0, 4000), video_url: "" }); b.textContent = "Publicado ✓"; } catch (z) { alert("Não foi possível publicar: " + z.message); } }); }; });
+  };
 })();
