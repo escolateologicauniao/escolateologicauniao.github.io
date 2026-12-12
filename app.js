@@ -6022,7 +6022,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 134 · 11/12/2026";
+  var VERSAO = "Versão 135 · 11/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11146,7 +11146,7 @@ function etuTrailerRow(cls) {
 function etuSalasGrupos(vis) {
   const adm = etuAdm(), usados = new Set();
   const card = (x) => { const q = x.href ? "" : etuDaSala(x).length, lk = etuSalaLock(x), kst = lk ? "trancada" : "aberta";
-    return `${adm ? '<div class="sl-wrap">' : ""}<button type="button" class="sl-card${lk ? " fechada" : ""}" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span>${lk ? '<span class="sl-lk" aria-label="Trancada">🔒</span>' : '<span class="sl-lk sl-ab" aria-label="Aberta">🔓</span>'}<b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${lk ? '<em class="dtr">🔒 Trancada · toque para conhecer</em>' : x.href ? "<em>Abrir</em>" : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>${adm ? `<div class="sk-row">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"]].map(([v, i, t]) => `<button type="button" class="sk-b${kst === v ? " on sk-" + v : ""}" data-skey="${x.id}|${v}" title="${t}" aria-label="${t}">${i}</button>`).join("")}</div></div>` : ""}`; };
+    return `${adm ? '<div class="sl-wrap">' : ""}<button type="button" class="sl-card${lk ? " fechada" : ""}" data-sala="${x.id}" style="--c:${x.cor}"><span class="num">${x.n}</span>${lk ? '<span class="sl-lk" aria-label="Trancada">🔒</span>' : '<span class="sl-lk sl-ab" aria-label="Aberta">🔓</span>'}<b>${esc(x.nome)}</b><small>${esc(x.sub)}</small>${lk ? '<em class="dtr">🔒 Trancada · toque para conhecer</em>' : x.href ? "<em>Abrir</em>" : x.id === "traducoes" ? "<em>6 módulos · 2 prontos</em>" : `<em>${q} ${q === 1 ? "material" : "materiais"}</em>`}</button>${adm ? `<div class="sk-row">${[["aberta", "🔓", "Aberta"], ["trancada", "🔒", "Trancada"]].map(([v, i, t]) => `<button type="button" class="sk-b${kst === v ? " on sk-" + v : ""}" data-skey="${x.id}|${v}" title="${t}" aria-label="${t}">${i}</button>`).join("")}</div></div>` : ""}`; };
   let h = "";
   const sec = (k, t, d, v, xs) => `<section class="sg"><div class="sg-h"><span class="sg-k">${k}</span><h3>${t}</h3>${d ? `<p>${d}</p>` : ""}${v ? `<p class="sg-v">“${v[0]}” <span>${v[1]}</span></p>` : ""}</div><div class="sl-grid">${xs.map(card).join("")}</div></section>`;
   ETU_GRUPOS.forEach((g) => { const xs = g.ids.map((id) => vis.find((x) => x.id === id)).filter(Boolean); if (!xs.length) return; xs.forEach((x) => usados.add(x.id)); h += sec(g.k, g.t, g.d, g.v, xs); });
@@ -12895,17 +12895,18 @@ function etuLoja() {
 (function () {
   const MODS = [
     { id: "m1", n: 1, t: "Não Acrescentareis à Palavra", s: "A Bíblia Católica e os sete livros", d: "Tobias, Judite, Sabedoria, Eclesiástico, Baruque, 1 e 2 Macabeus e os acréscimos a Ester e Daniel: nomes, história, o que aproveitamos, o que não aderimos e por que não são canônicos.", src: "trad-m1.html", pdf: "trad-m1.pdf", cel: "trad-m1-celular.pdf", rev: "trad-m1-revisao.pdf", av: "trad-m1-avaliacao.pdf" },
-    { id: "m2", n: 2, t: "Torcem as Escrituras", s: "A Tradução do Novo Mundo (Testemunhas de Jeová)", d: "Origem, método e os versículos alterados: João 1.1, João 8.58, Colossenses 1.16, Tito 2.13 e o nome Jeová no Novo Testamento." },
+    { id: "m2", n: 2, t: "Torcem as Escrituras", s: "A Tradução do Novo Mundo (Testemunhas de Jeová)", d: "Quem traduziu, com que doutrina, e os versículos alterados lado a lado com o original: João 1.1, João 8.58, Colossenses 1.16, Tito 2.13, Hebreus 1, o nome Jeová no Novo Testamento e o Espírito como “força ativa”.", src: "trad-m2.html", pdf: "trad-m2.pdf", cel: "trad-m2-celular.pdf", rev: "trad-m2-revisao.pdf", av: "trad-m2-avaliacao.pdf" },
     { id: "m3", n: 3, t: "Ainda que um anjo do céu", s: "Os mórmons e a Bíblia", d: "A Bíblia “desde que traduzida corretamente”, a Tradução de Joseph Smith, o Livro de Mórmon e o que muda na doutrina de Deus e de Cristo." },
-    { id: "m4", n: 4, t: "Declarando e explicando o sentido", s: "As traduções em português", d: "ARC, ACF, ARA, NAA, NVI, NVT, King James e paráfrases: quem fez, de qual texto, como traduz e onde exige cuidado." },
+    { id: "m4", n: 4, t: "Declarando e explicando o sentido", s: "Todas as traduções da Bíblia em português", d: "Almeida (ARC, ACF, ARA, NAA), Tradução Brasileira, NVI, NVT, NTLH, King James, Bíblia de Jerusalém, Ave-Maria, CNBB, Pastoral, A Mensagem e outras: quem traduziu, de qual texto original, o método (palavra por palavra ou pela ideia), a mais próxima do original e a de referência no meio acadêmico." },
     { id: "m5", n: 5, t: "Erros de tradução e heresias", s: "Quando a tradução muda a doutrina", d: "Os erros mais comuns, como o original esclarece cada um e as heresias que nascem de uma tradução torcida." },
     { id: "m6", n: 6, t: "O mesmo versículo em todas as Bíblias", s: "Paralelismo das traduções", d: "Os versículos-chave lado a lado em todas as traduções, com o comentário e o destaque em vermelho do que foi alterado." }
   ];
-  const LIG = { 0: [7, 1], 1: [4, 8], 2: [5, 7], 3: [4, 8], 4: [1, 3], 5: [7, 0], 6: [5, 8, 0], 7: [5, 6], 8: [0, 1, 6] };
+  const LIGS = { m1: { 0: [7, 1], 1: [4, 8], 2: [5, 7], 3: [4, 8], 4: [1, 3], 5: [7, 0], 6: [5, 8, 0], 7: [5, 6], 8: [0, 1, 6] }, m2: { 0: [1, 6], 1: [2, 4, 7], 2: [1, 5], 3: [1, 4], 4: [1, 3, 5], 5: [2, 4], 6: [0, 7], 7: [1, 2, 3, 4, 5, 6] } };
   const tr = (m) => etuChv("trad:" + m.id) && !etuAdm();
   const st = document.createElement("style");
   st.textContent = `.trm{display:grid;gap:12px;margin:14px 0}.trm-c{border:1.5px solid #C9A24A;border-radius:14px;background:#FFFDF6;padding:14px;position:relative}.trm-c .k{font-size:12px;letter-spacing:.16em;color:#8A6A1F;font-weight:800}.trm-c h4{font-family:'Cinzel',Georgia,serif;color:#7A1F2B;margin:4px 0 2px;font-size:19px}.trm-c .s{color:#0E1A33;font-weight:700;font-size:15px}.trm-c p{margin:6px 0 10px;font-size:15px;color:#3b3b3b}.trm-c .acts{display:flex;gap:8px;flex-wrap:wrap}.trm-c.off{opacity:.75;background:#F5F2EA}.trm-c .pill{font-size:12px}
 .trm-k{display:flex;gap:6px;margin-top:8px;font-size:13px}.trm-k button{border:1px solid #C9A24A;background:#fff;border-radius:8px;padding:4px 8px;font-family:inherit}.trm-k button.on{background:#14213D;color:#F2D27A}
+.trm-ref{border:2px solid #C9A24A;border-radius:14px;background:linear-gradient(135deg,#14213D,#1E3463);color:#F3EBD6;padding:14px;margin:12px 0}.trm-ref .k{font-size:12px;letter-spacing:.16em;color:#F2D27A;font-weight:800}.trm-ref b{color:#fff}.trm-ref>b{display:block;font-family:'Cinzel',Georgia,serif;font-size:18px;margin:4px 0}.trm-ref p{margin:6px 0 0;font-size:15px;line-height:1.55}
 .trm-leg{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;margin:8px 0}.trm-leg span{padding:3px 8px;border-radius:6px}
 #etuTr{position:fixed;inset:0;z-index:140;background:#FBF7EE;display:flex;flex-direction:column}
 #etuTr .trt{background:#14213D;color:#fff;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;border-bottom:2px solid #C9A24A}
@@ -12950,7 +12951,7 @@ function etuLoja() {
     } else {
       const i = cur.c, c = D.caps[i];
       if (lk && i > 0) { B.innerHTML = `<div class="trlock"><b>🔒 Capítulo trancado</b><p>Para estudar este capítulo, faça a sua matrícula.</p><a class="btn sp-red" href="${etuDesbHref()}">🔓 Desbloquear</a></div>`; return; }
-      const rel = (LIG[i] || []).filter((x) => D.caps[x] && x !== i);
+      const rel = ((LIGS[m.id] || {})[i] || []).filter((x) => D.caps[x] && x !== i);
       B.innerHTML = D.css + `<div class="trc">${c.html}</div><div class="trn"><div class="k">CONTINUE O ESTUDO</div><div class="row">${i > 0 ? `<button type="button" data-trcap="${i - 1}">‹ ${esc(D.caps[i - 1].q)}</button>` : ""}${i < D.caps.length - 1 ? `<button type="button" class="pr" data-trcap="${i + 1}">${esc(D.caps[i + 1].q)} ›</button>` : ""}</div>${rel.length ? `<div class="k">LIGADO A ESTE ASSUNTO</div><div class="row">${rel.map((x) => `<button type="button" data-trcap="${x}">${esc(D.caps[x].q)}</button>`).join("")}</div>` : ""}<div class="k">OUTROS MÓDULOS DA SALA</div><div class="row">${MODS.filter((x) => x.id !== m.id).map((x) => `<button type="button" data-trmod="${x.id}">${x.n}. ${esc(x.s)}${x.src ? "" : " · em preparação"}</button>`).join("")}</div><div class="row"><button type="button" data-trcap="-1">☰ Índice do módulo</button></div></div>`;
       try { linka(B.querySelector(".trc")); } catch (e) {}
     }
@@ -12981,6 +12982,7 @@ function etuLoja() {
     <p class="ez-v">“Não acrescentareis à palavra que vos mando, nem diminuireis dela.”<span>Deuteronômio 4.2</span></p>
     <p class="ez-p">Nesta sala você estuda as Bíblias que circulam no Brasil e no mundo: quais livros contêm, como foram traduzidas, o que foi acrescentado, tirado ou torcido, e a resposta da Escritura. Toque em um módulo para abrir o estudo; dentro dele, cada capítulo se liga aos outros, e cada referência bíblica abre a Bíblia no capítulo.</p>
     <div class="trm-leg"><span style="background:#FDECEC;color:#9B1C1C">🔴 Não aderimos</span><span style="background:#FBF6EA;color:#8A6A1F">🟡 Valor histórico</span><span style="background:#EEF7F1;color:#1F6B45">🟢 Aproveitável</span></div>
+    <div class="trm-ref"><div class="k">📌 A TRADUÇÃO DE REFERÊNCIA</div><b>Almeida Revista e Atualizada (ARA)</b><p>Tradução de equivalência formal, isto é, próxima do original palavra por palavra. É a referência tradicional nos seminários e na literatura teológica em português. Ao lado dela, a <b>Almeida Revista e Corrigida (ARC)</b>, também palavra por palavra, é a mais usada nas igrejas pentecostais e é a tradução adotada nos materiais da ETU. Para a exegese acadêmica, a base são os textos originais em hebraico e grego.</p></div>
     <div class="trm">${MODS.map((m) => { const k = etuChv("trad:" + m.id); return `<div class="trm-c${m.src ? "" : " off"}"><div class="k">MÓDULO ${m.n}${k ? " · 🔒" : ""}</div><h4>${esc(m.t)}</h4><div class="s">${esc(m.s)}</div><p>${esc(m.d)}</p><div class="acts">${m.src ? `<button type="button" class="btn btn-gold btn-sm" data-trmod="${m.id}">📖 Abrir o estudo</button>` : '<span class="pill lock">EM PREPARAÇÃO</span>'}</div>${etuAdm() && m.src ? `<div class="trm-k"><span>Chave:</span><button type="button" class="${k ? "" : "on"}" data-trkey="${m.id}|aberta">🔓 Aberto</button><button type="button" class="${k ? "on" : ""}" data-trkey="${m.id}|trancada">🔒 Trancado</button></div><div class="trm-k"><span>Apostilas:</span><button type="button" class="${etuChv("tradl:" + m.id) ? "on" : ""}" data-trdl="${m.id}|1">🔓 Ler e baixar</button><button type="button" class="${etuChv("tradl:" + m.id) ? "" : "on"}" data-trdl="${m.id}|0">🔒 Só ler</button></div>` : ""}</div>`; }).join("")}</div></div>`;
 })();
 /* ===== Ir direto para uma sala (menu e especializações) ===== */
