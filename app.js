@@ -6085,7 +6085,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 151 · 12/12/2026";
+  var VERSAO = "Versão 152 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -13625,7 +13625,7 @@ var ETU_LJ_INFO = {
 
 /* ===== Biblioteca da Assistente ETU (Direção) + Treino de debate (alunos) ===== */
 (function () {
-  const AREAS = ["Comando Mestre e normas da escola", "Introdução à Teologia", "Bibliologia", "Teologia Propriamente Dita", "Cristologia", "Pneumatologia", "Angelologia", "Antropologia", "Hamartiologia", "Soteriologia", "Eclesiologia", "Escatologia", "Hermenêutica e Exegese", "Línguas Bíblicas", "Apologética e Seitas", "Ciência e Fé", "Patrística e História da Igreja", "Homilética e Pregações", "Escola Bíblica Dominical", "Traduções da Bíblia", "Geral"];
+  const AREAS = ["Comando Mestre e normas da escola", "Introdução à Teologia", "Bibliologia", "Teologia Propriamente Dita", "Cristologia", "Pneumatologia", "Angelologia", "Antropologia", "Hamartiologia", "Soteriologia", "Eclesiologia", "Escatologia", "Hermenêutica e Exegese", "Línguas Bíblicas", "Apologética e Seitas", "Ciência e Fé", "Patrística e História da Igreja", "Homilética e Pregações", "Esboços de Pregação", "Estudos Bíblicos", "Revistas", "Escola Bíblica Dominical", "Livros e Manuais", "Especialização em Escatologia", "Apocalipse e Profecia", "Especializações", "Teologia Bíblica (livro por livro)", "Personagens Bíblicos", "Família e Ética Cristã", "Liderança e Ministério", "Missões e Evangelismo", "Mensagens e Devocionais", "Traduções da Bíblia", "Geral"];
   const st = document.createElement("style");
   st.textContent = `#etuBib{position:fixed;inset:0;z-index:100003;background:rgba(8,16,36,.78);display:flex;align-items:flex-end;justify-content:center}#etuBib .bk-bx{background:#FBF7EC;width:100%;max-width:860px;height:94vh;overflow:auto;border-radius:20px 20px 0 0;border-top:4px solid #C9A24A;font-family:Georgia,serif;color:#14213D}@media(min-width:760px){#etuBib{align-items:center}#etuBib .bk-bx{border-radius:20px;border:2px solid #C9A24A}}
 #etuBib .bk-hd{position:sticky;top:0;z-index:2;display:flex;gap:12px;align-items:center;padding:14px 16px;background:linear-gradient(160deg,#14213D,#0B1530);color:#F3E6C4;border-bottom:2px solid #C9A24A}#etuBib .bk-hd img{width:46px;height:46px}#etuBib .bk-hd small{display:block;font-size:10.5px;letter-spacing:.18em;color:#E2C47A;font-weight:700}#etuBib .bk-hd b{font-size:19px;color:#fff}#etuBib .bk-hd .bk-x{margin-left:auto;background:none;border:1px solid #C9A24A;color:#F3E6C4;border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
