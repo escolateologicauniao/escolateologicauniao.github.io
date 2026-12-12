@@ -647,8 +647,19 @@ function SupaBackend() {
     },
     tvOuvir(cod, cb) {
       const ch = sb2.channel("etu-tv-" + cod, { config: { broadcast: { self: false } } });
-      ch.on("broadcast", { event: "tocar" }, (m) => { try { cb(m.payload || {}); ch.send({ type: "broadcast", event: "ok", payload: { t: Date.now() } }); } catch (e) {} }).subscribe();
+      ch.on("broadcast", { event: "tocar" }, (m) => { try { cb(m.payload || {}); ch.send({ type: "broadcast", event: "ok", payload: { t: Date.now() } }); } catch (e) {} });
+      ch.on("broadcast", { event: "cmd" }, (m) => { try { if (window.etuTvCmd) window.etuTvCmd(m.payload || {}); ch.send({ type: "broadcast", event: "ok", payload: { t: Date.now() } }); } catch (e) {} }).subscribe();
       return () => sb2.removeChannel(ch);
+    },
+    tvRemoto(cod) {
+      const ch = sb2.channel("etu-tv-" + cod, { config: { broadcast: { self: false } } });
+      let pronto = false, fila = [], ok = null;
+      ch.on("broadcast", { event: "ok" }, () => { if (ok) ok(); }).subscribe((st) => { if (st === "SUBSCRIBED") { pronto = true; fila.forEach((p) => ch.send({ type: "broadcast", event: "cmd", payload: p })); fila = []; } });
+      return { send(p) { if (pronto) ch.send({ type: "broadcast", event: "cmd", payload: p }); else fila.push(p); }, onOk(f) { ok = f; }, close() { try { sb2.removeChannel(ch); } catch (e) {} } };
+    },
+    tvOuvirCmd(cod, cb) {
+      const ch = sb2.channel("etu-tvc-" + cod, { config: { broadcast: { self: false } } });
+      return ch;
     },
     tvEnviar(cod, dados) {
       return new Promise((ok, no) => {
@@ -5257,6 +5268,7 @@ function abrirLeitor(url, titulo) {
   }
   const L = document.createElement("div");
   L.className = "leitor";
+  L.dataset.u = url; L.dataset.t = titulo || "";
   L.setAttribute("role", "dialog");
   L.setAttribute("aria-label", "Leitura: " + titulo);
   L.innerHTML = `<div class="leitor-top"><img src="${BRASAO}" alt=""><b>${esc(titulo || "Leitura")}</b><button type="button" class="btn btn-gold btn-sm" data-fechar>Fechar</button></div>
@@ -6022,7 +6034,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 135 · 11/12/2026";
+  var VERSAO = "Versão 136 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10824,6 +10836,7 @@ function etuLeitorProtegido(url, titulo, todas) {
   }
   const L = document.createElement("div");
   L.className = "leitor leitor-prot";
+  L.dataset.u = url; L.dataset.t = titulo || "";
   L.setAttribute("role", "dialog");
   L.setAttribute("aria-label", "Leitura: " + (titulo || ""));
   L.innerHTML = `<style>.leitor-prot .lp-corpo{flex:1;overflow:auto;background:#5b5f6b;padding:12px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -12357,7 +12370,9 @@ function etuLigaCursoHero(cid) {
   }
   function espera() {
     const c = codigo(), d = tela();
-    d.innerHTML = `<div class="tv-esp"><img src="${BRASAO}" alt=""><small>ESCOLA TEOLÓGICA UNIÃO</small><h1>Assistir na TV</h1><div class="tv-cod">${c}</div><p>No celular, abra o vídeo, toque em <b>📺</b> e digite este código.<br>O vídeo vai aparecer aqui na TV.</p></div>`;
+    d.innerHTML = `<div class="tv-esp"><img src="${BRASAO}" alt=""><small>ESCOLA TEOLÓGICA UNIÃO</small><h1>Assistir na TV</h1><div class="tv-cod">${c}</div><p>No celular, toque em <b>📺 TV</b> (no alto da plataforma ou em qualquer vídeo e apostila) e digite este código.<br>Depois, use o celular como controle remoto, ou as setas e o OK do controle da TV.</p><button type="button" class="tv-usar" data-tvusar="1">📖 Usar a plataforma nesta TV</button></div>`;
+    try { localStorage.setItem("etu_tv_modo", "1"); } catch (e) {}
+    const bu = d.querySelector("[data-tvusar]"); if (bu) { bu.onclick = () => { location.hash = "inicio"; }; setTimeout(() => { try { bu.focus(); } catch (e) {} }, 200); }
   }
   function toca(p) {
     const d = tela(), id = yid(p.u), vm = String(p.u || "").match(/vimeo\.com\/(\d+)/), dr = String(p.u || "").match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
@@ -12368,7 +12383,8 @@ function etuLigaCursoHero(cid) {
     d.querySelector("[data-tvsair]").onclick = espera;
   }
   function abre() {
-    if ((location.hash || "") !== "#tv") { const d = document.getElementById("etuTV"); if (d) d.remove(); if (parar) { try { parar(); } catch (e) {} parar = null; } return; }
+    let modo = false; try { modo = localStorage.getItem("etu_tv_modo") === "1"; } catch (e) {}
+    if ((location.hash || "") !== "#tv") { const d = document.getElementById("etuTV"); if (d) d.remove(); if (modo) { document.body.classList.add("etu-tvm"); if (!parar) { try { parar = API.tvOuvir(codigo(), toca); } catch (e) {} } window.etuTvBadge && window.etuTvBadge(codigo()); } else if (parar) { try { parar(); } catch (e) {} parar = null; } return; }
     espera();
     if (!parar) { try { parar = API.tvOuvir(codigo(), toca); } catch (e) {} }
   }
@@ -12934,9 +12950,10 @@ function etuLoja() {
       L.querySelector("[data-trback]").onclick = () => { if (cur && cur.c != null) { cur.c = null; render(); } else fecha(); }; }
     return L;
   };
-  const fecha = (pop) => { const L = document.getElementById("etuTr"); if (L) L.remove(); document.documentElement.style.overflow = ""; aberto = false; cur = null; if (!pop && history.state && history.state.etuTr) try { history.back(); } catch (e) {} };
+  const fecha = (pop) => { window.__etuTrCur = null; const L = document.getElementById("etuTr"); if (L) L.remove(); document.documentElement.style.overflow = ""; aberto = false; cur = null; if (!pop && history.state && history.state.etuTr) try { history.back(); } catch (e) {} };
   const render = async () => {
     const L = ui(), B = L.querySelector(".trb"), m = MODS.find((x) => x.id === cur.m);
+    window.__etuTrCur = { m: cur.m, c: cur.c };
     L.querySelector(".trt b").textContent = "Módulo " + m.n + " · " + m.t;
     if (!CACHE[m.id]) { B.innerHTML = '<p style="text-align:center;margin-top:40px">Abrindo o estudo…</p>'; try { const r = await fetch(m.src + "?v=" + (typeof VERSAO === "string" ? encodeURIComponent(VERSAO) : "1")); CACHE[m.id] = caps(await r.text()); } catch (e) { B.innerHTML = '<p style="text-align:center;margin-top:40px">Não foi possível abrir o estudo agora. Verifique a internet e tente de novo.</p>'; return; } }
     const D = CACHE[m.id], lk = tr(m);
@@ -13088,4 +13105,106 @@ window.etuIrSala = function (id) {
       try { etuSalas(); } catch (_) {}
     } catch (e) { try { etuCkAviso("Não foi possível salvar: " + (e && e.message || e), 1); } catch (_) {} }
   }, true);
+})();
+/* ===== TV: controle remoto pelo celular, setas do controle da TV, apostilas e páginas na TV ===== */
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `#etuTV .tv-usar{margin-top:3vh;font-size:2.4vh;padding:1.4vh 3vh;border-radius:999px;border:2px solid #C9A24A;background:#C9A24A;color:#0B1430;font-family:Cinzel,serif;font-weight:700;cursor:pointer}
+body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;outline-offset:3px;box-shadow:0 0 0 8px rgba(242,210,122,.35)!important;border-radius:10px}
+.tvb-badge{position:fixed;left:10px;bottom:10px;z-index:2147482000;background:#0B1430;color:#F2D27A;border:1.5px solid #C9A24A;border-radius:999px;padding:6px 12px;font:600 13px Georgia,serif;display:flex;gap:8px;align-items:center}.tvb-badge button{background:transparent;border:1px solid #C9A24A;color:#F3EBD6;border-radius:999px;padding:2px 8px;font-family:inherit;cursor:pointer}
+.tv-hdr{background:transparent;border:1.5px solid #C9A24A;color:#F2D27A;border-radius:10px;height:44px;min-width:44px;padding:0 8px;font-size:18px;margin-right:6px;cursor:pointer}
+.tv-rc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:12px auto}.tv-rc button{height:62px;border-radius:16px;border:1.5px solid #C9A24A;background:#14213D;color:#F2D27A;font-size:24px;font-weight:700;font-family:inherit;cursor:pointer}.tv-rc button.ok{background:#C9A24A;color:#0B1430;border-radius:50%}.tv-rc .vz{visibility:hidden}
+.tv-rc2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 12px}.tv-rc2 button{border:1.5px solid #C9A24A;background:#fff;color:#14213D;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.leitor-top .tv-lt{margin-left:auto;margin-right:6px}`;
+  document.head.appendChild(st);
+  // ---------- navegação por setas (TV) ----------
+  const foco = () => [...document.querySelectorAll('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"]),.sl-card')].filter((e) => { const r = e.getBoundingClientRect(); return !e.closest(".tvb-badge,#etuTvP") && r.width > 4 && r.height > 4 && r.bottom > -2 && r.top < innerHeight + 2 && getComputedStyle(e).visibility !== "hidden"; });
+  const rolavel = () => document.querySelector(".leitor-prot .lp-corpo") || document.querySelector("#etuTr .trb") || document.querySelector("#etuBb .bb-sc") || document.querySelector("#etuPl") || null;
+  function mover(dir) {
+    const sc = rolavel();
+    if (sc && (sc.classList.contains("lp-corpo"))) { if (dir === "up" || dir === "down") { sc.scrollBy({ top: (dir === "down" ? 1 : -1) * innerHeight * 0.7, behavior: "smooth" }); return; } }
+    const at = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    const lista = foco();
+    if (!at || !lista.includes(at)) { const p = lista[0]; if (p) { p.focus(); p.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
+    const a = at.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bd = 1e9;
+    lista.forEach((e) => { if (e === at) return; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = x - ax, dy = y - ay;
+      const ok = dir === "down" ? dy > 8 : dir === "up" ? dy < -8 : dir === "right" ? dx > 8 : dx < -8; if (!ok) return;
+      const prim = dir === "down" || dir === "up" ? Math.abs(dy) : Math.abs(dx), sec = dir === "down" || dir === "up" ? Math.abs(dx) : Math.abs(dy);
+      const d = prim + sec * 2.2; if (d < bd) { bd = d; best = e; } });
+    if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    else { const alvo = sc || document.scrollingElement; alvo.scrollBy({ top: (dir === "down" ? 1 : dir === "up" ? -1 : 0) * innerHeight * 0.6, behavior: "smooth" }); }
+  }
+  function voltar() {
+    const f = document.querySelector(".leitor [data-fechar]"); if (f) { f.click(); return; }
+    const t = document.querySelector("#etuTr [data-trback]"); if (t) { t.click(); return; }
+    const b = document.querySelector('#etuBb button[aria-label="Fechar"], #etuBb .bb-top button'); if (document.getElementById("etuBb") && b) { b.click(); return; }
+    const p = document.querySelector('#etuPl [data-pl="sair"]'); if (p) { p.click(); return; }
+    const tv = document.querySelector("#etuTV [data-tvsair]"); if (tv) { tv.click(); return; }
+    history.back();
+  }
+  function tocarPausar() { const v = document.querySelector("#etuTV video, #etuPl video, video"); if (v) { v.paused ? v.play() : v.pause(); return; } const f = document.querySelector("#etuTV iframe, #etuPl iframe"); if (f) { try { f.contentWindow.postMessage('{"event":"command","func":"' + (f.dataset.p === "1" ? "playVideo" : "pauseVideo") + '","args":""}', "*"); f.dataset.p = f.dataset.p === "1" ? "0" : "1"; } catch (e) {} } }
+  let zoom = 1.15;
+  window.etuTvCmd = (p) => {
+    const k = p.k;
+    if (k === "up" || k === "down" || k === "left" || k === "right") mover(k);
+    else if (k === "ok") { const a = document.activeElement; if (a && a !== document.body) a.click(); else mover("down"); }
+    else if (k === "back") voltar();
+    else if (k === "play") tocarPausar();
+    else if (k === "mais" || k === "menos") { zoom = Math.max(0.8, Math.min(2, zoom + (k === "mais" ? 0.1 : -0.1))); document.body.style.zoom = zoom; }
+    else if (k === "inicio") { const d = document.getElementById("etuTV"); if (d) d.remove(); location.hash = "inicio"; }
+    else if (k === "pag") { const d = document.getElementById("etuTV"); if (d) d.remove(); if (p.sala) { try { SALA_ATUAL = p.sala; } catch (e) {} } location.hash = (p.h || "#inicio").replace(/^#/, ""); setTimeout(() => { try { if (p.sala) { SALA_ATUAL = p.sala; etuSalas(); } } catch (e) {} }, 400); }
+    else if (k === "pdf" && p.u) { const d = document.getElementById("etuTV"); if (d) d.remove(); document.querySelectorAll(".leitor").forEach((x) => x.remove()); try { etuLeitorProtegido(p.u, p.t || "Apostila", true); } catch (e) {} }
+    else if (k === "trad" && p.m) { const d = document.getElementById("etuTV"); if (d) d.remove(); try { window.etuTradAbre(p.m, p.c == null ? null : p.c); } catch (e) {} }
+  };
+  // setas do controle remoto da própria TV (funcionam em qualquer aparelho, mas só agem no modo TV)
+  addEventListener("keydown", (e) => {
+    if (!document.body.classList.contains("etu-tvm")) return;
+    const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+    const m = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }[e.key];
+    if (m) { e.preventDefault(); mover(m); return; }
+    if (e.key === "Backspace" || e.key === "Escape" || e.key === "BrowserBack" || e.keyCode === 10009 || e.keyCode === 461) { e.preventDefault(); voltar(); return; }
+    if (e.key === "MediaPlayPause" || e.keyCode === 415 || e.keyCode === 19) { e.preventDefault(); tocarPausar(); }
+  }, true);
+  window.etuTvBadge = (c) => { if (document.querySelector(".tvb-badge")) return; const b = document.createElement("div"); b.className = "tvb-badge"; b.innerHTML = `📺 Modo TV · código <b>${c}</b><button type="button">Sair</button>`; b.querySelector("button").onclick = () => { try { localStorage.removeItem("etu_tv_modo"); } catch (e) {} document.body.classList.remove("etu-tvm"); document.body.style.zoom = ""; b.remove(); }; document.body.appendChild(b); };
+  // ---------- celular: painel "📺 TV" com controle remoto ----------
+  let R = null, Rcod = "";
+  const conecta = (c) => { if (R && Rcod === c) return R; if (R) R.close(); R = API.tvRemoto(c); Rcod = c; return R; };
+  const atual = () => { const L = document.querySelector(".leitor"); if (L && L.dataset.u) return { k: "pdf", u: L.dataset.u, t: L.dataset.t }; const tr = document.getElementById("etuTr"); if (tr && window.__etuTrCur) return Object.assign({ k: "trad" }, window.__etuTrCur); let sala = null; try { sala = SALA_ATUAL; } catch (e) {} return { k: "pag", h: location.hash || "#inicio", sala }; };
+  window.etuTvPainel = (envio) => {
+    let d = document.getElementById("etuTvP"); if (d) d.remove();
+    d = document.createElement("div"); d.id = "etuTvP"; d.className = "modal"; d.setAttribute("role", "dialog");
+    let cod = ""; try { cod = localStorage.getItem("etu_tv_cod") || ""; } catch (e) {}
+    const end = (location.origin + location.pathname.replace(/index\.html$/, "") + "#tv").replace(/^https?:\/\//, "");
+    d.innerHTML = `<div class="box" style="max-width:520px"><button type="button" class="x" data-tvp="x" aria-label="Fechar">✕</button><h3>📺 Assistir e ler na TV</h3>
+      <p><b>1.</b> Na TV, abra o navegador de internet e entre em <b>${esc(end)}</b>. Vai aparecer um código de 4 números.</p>
+      <p><b>2.</b> Digite o código aqui:</p>
+      <div class="tv-f" style="display:flex;gap:8px"><input id="tvpCod" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(cod)}" style="flex:1;font-size:22px;text-align:center;letter-spacing:.3em;padding:8px;border:1.5px solid #C9A24A;border-radius:10px"><button type="button" class="btn btn-gold" data-tvp="enviar">▶ Mostrar na TV</button></div>
+      <p id="tvpMsg" style="min-height:22px;color:#7A1F2B;font-weight:700"></p>
+      <h4 style="margin:8px 0 0;text-align:center">Controle remoto</h4>
+      <div class="tv-rc"><span class="vz"></span><button type="button" data-rc="up" aria-label="Para cima">▲</button><span class="vz"></span><button type="button" data-rc="left" aria-label="Esquerda">◀</button><button type="button" class="ok" data-rc="ok">OK</button><button type="button" data-rc="right" aria-label="Direita">▶</button><span class="vz"></span><button type="button" data-rc="down" aria-label="Para baixo">▼</button><span class="vz"></span></div>
+      <div class="tv-rc2"><button type="button" data-rc="back">↩ Voltar</button><button type="button" data-rc="play">⏯ Tocar/Pausar</button><button type="button" data-rc="menos">A−</button><button type="button" data-rc="mais">A+</button><button type="button" data-rc="inicio">🏠 Início</button></div>
+      <p style="font-size:13.5px;color:#555"><b>Outras formas:</b> espelhe a tela do celular pela barra de cima (<b>Transmitir tela</b>, <b>Smart View</b> ou <b>Espelhamento</b>), ou, na TV com Chromecast, use o botão 📺 dentro do vídeo. No navegador da TV, as setas e o OK do próprio controle também funcionam.</p></div>`;
+    document.body.appendChild(d);
+    const msg = (t) => { const m = document.getElementById("tvpMsg"); if (m) m.textContent = t; };
+    const pega = () => { const c = (document.getElementById("tvpCod").value || "").replace(/\D/g, ""); if (c.length !== 4) { msg("Digite os 4 números que aparecem na TV."); return null; } try { localStorage.setItem("etu_tv_cod", c); } catch (e) {} return c; };
+    d.onclick = (ev) => {
+      if (ev.target === d) { d.remove(); return; }
+      const b = ev.target.closest("[data-tvp],[data-rc]"); if (!b) return;
+      if (b.dataset.tvp === "x") { d.remove(); return; }
+      const c = pega(); if (!c) return;
+      const r = conecta(c); let respondeu = false; r.onOk(() => { respondeu = true; msg("✓ TV conectada"); });
+      if (b.dataset.tvp === "enviar") { r.send(envio || atual()); msg("Enviando para a TV…"); setTimeout(() => { if (!respondeu) msg("A TV não respondeu. Confira se a TV está aberta na página da escola com este código."); }, 7000); }
+      else { r.send({ k: b.dataset.rc }); try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} }
+    };
+  };
+  // botão 📺 no cabeçalho e nos leitores de apostila
+  const poe = () => {
+    const sino = document.getElementById("sinoBt");
+    if (sino && !document.getElementById("tvHdr") && !document.body.classList.contains("etu-tvm")) { const b = document.createElement("button"); b.id = "tvHdr"; b.type = "button"; b.className = "tv-hdr"; b.title = "Ver na TV"; b.setAttribute("aria-label", "Ver na TV"); b.textContent = "📺"; b.onclick = () => window.etuTvPainel(); sino.before(b); }
+    document.querySelectorAll(".leitor .leitor-top").forEach((t) => { if (t.querySelector(".tv-lt") || document.body.classList.contains("etu-tvm")) return; const L = t.closest(".leitor"); const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-line btn-sm tv-lt"; b.textContent = "📺 TV"; b.onclick = () => window.etuTvPainel({ k: "pdf", u: L.dataset.u, t: L.dataset.t }); const f = t.querySelector("[data-fechar]"); f ? f.before(b) : t.appendChild(b); });
+    const trt = document.querySelector("#etuTr .trt"); if (trt && !trt.querySelector(".tv-lt")) { const b = document.createElement("button"); b.type = "button"; b.className = "tv-lt"; b.textContent = "📺"; b.onclick = () => window.etuTvPainel(); const x = trt.querySelector("[data-trx]"); x ? x.before(b) : trt.appendChild(b); }
+  };
+  new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 120); }).observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(poe, 800);
 })();
