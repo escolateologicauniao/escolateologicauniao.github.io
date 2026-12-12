@@ -6034,7 +6034,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 140 · 12/12/2026";
+  var VERSAO = "Versão 143 · 12/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10779,6 +10779,7 @@ ${P.length ? "" : '<div class="panel"><p style="margin:0">As apostilas da loja a
         const v = document.createElement("div");
         v.setAttribute("data-view", "loja");
         v.className = "hidden nao-loja";
+        try { if (window.ETU_LOJA) { const fx = () => { if (etuAdm()) v.classList.add("dir-ok"); else v.classList.remove("dir-ok"); }; fx(); setInterval(fx, 2000); } } catch (e) {}
         v.innerHTML = '<div class="dash-head"><div class="wrap"><h2>Loja ETU</h2><p>Apostilas, livros e estudos da Escola Teológica União para adquirir individualmente.</p></div></div><div class="wrap" style="padding:22px 0 60px"><div id="lojaBox"></div></div>';
         ref.parentNode.insertBefore(v, ref.nextSibling);
       }
@@ -12692,7 +12693,7 @@ function etuLoja() {
   const r = document.getElementById("lojaBox");
   if (!r) return;
   if (window.ETU_LOJA) {
-    r.innerHTML = '<div class="loja-aviso"><b>A Loja ETU está no site da escola.</b><p>Neste aplicativo você estuda. Para adquirir os livros, acesse o site da Escola Teológica União pelo navegador.</p></div>';
+    r.innerHTML = '<div class="loja-aviso"><b>A Loja ETU está no site da escola.</b><p>Neste aplicativo você estuda. Para adquirir os livros, acesse o site da Escola Teológica União pelo navegador.</p>' + (etuAdm() ? '<p style="margin-top:12px"><b>Direção:</b> no aplicativo da Google Play a loja fica escondida (regra da Google). Para ver a vitrine completa, com livros, preços e pagamento:</p><a class="btn btn-gold" style="width:100%" target="_blank" rel="noopener" href="https://escolateologicauniao.github.io/?loja=0#loja">🛒 Abrir a loja no navegador</a>' : '') + '</div>';
     return;
   }
   const P = etuCatalogo(), car = etuCarrinho().filter((x) => P.some((p) => p.id === x.id && p.pronta)), noCar = (id) => car.some((x) => x.id === id);
@@ -13226,7 +13227,7 @@ body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;o
   const poe = () => {
     const sino = document.getElementById("sinoBt");
     if (sino && !document.getElementById("tvHdr") && !document.body.classList.contains("etu-tvm")) { const b = document.createElement("button"); b.id = "tvHdr"; b.type = "button"; b.className = "tv-hdr"; b.title = "Ver na TV"; b.setAttribute("aria-label", "Ver na TV"); b.textContent = "📺"; b.onclick = () => window.etuTvPainel(); sino.before(b); }
-    document.querySelectorAll(".leitor .leitor-top").forEach((t) => { if (t.querySelector(".tv-lt") || document.body.classList.contains("etu-tvm")) return; const L = t.closest(".leitor"); const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-line btn-sm tv-lt"; b.textContent = "📺 TV"; b.onclick = () => window.etuTvPainel({ k: "pdf", u: L.dataset.u, t: L.dataset.t }); const f = t.querySelector("[data-fechar]"); f ? f.before(b) : t.appendChild(b); });
+    document.querySelectorAll(".leitor .leitor-top").forEach((t) => { if (t.querySelector(".tv-lt") || document.body.classList.contains("etu-tvm")) return; const L = t.closest(".leitor"); const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-line btn-sm tv-lt"; b.textContent = "📺 TV"; b.onclick = () => (window.etuTvMandar || window.etuTvPainel)({ k: "pdf", u: L.dataset.u, t: L.dataset.t }); const f = t.querySelector("[data-fechar]"); f ? f.before(b) : t.appendChild(b); });
     const trt = document.querySelector("#etuTr .trt"); if (trt && !trt.querySelector(".tv-lt")) { const b = document.createElement("button"); b.type = "button"; b.className = "tv-lt"; b.textContent = "📺"; b.onclick = () => window.etuTvPainel(); const x = trt.querySelector("[data-trx]"); x ? x.before(b) : trt.appendChild(b); }
   };
   new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 120); }).observe(document.documentElement, { childList: true, subtree: true });
@@ -13267,7 +13268,7 @@ body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;o
   };
   // coloca o botão "Procurar TV" no painel 📺 e no painel do vídeo
   new MutationObserver(() => {
-    if (!ehDir()) return;
+    if (!ehDir() || !window.__etuTvProcPainel) return;
     const p = document.querySelector("#etuTvP .box");
     if (p && !p.querySelector(".tvp-proc")) { const d = document.createElement("div"); d.className = "tvp-proc"; d.innerHTML = '<button type="button" class="btn btn-gold" style="width:100%;font-size:17px">📺 Procurar TV (Chromecast / Google TV)</button><p style="font-size:13px;color:#555;margin:6px 0 12px">Só para a Direção: toque e escolha a TV na mesma rede Wi-Fi, sem código.</p>'; const h = p.querySelector("h3"); h.after(d); d.querySelector("button").onclick = () => { const m = document.getElementById("tvpMsg"); window.etuTvProcurar(window.__etuTvEnvio || null, (t) => { if (m) m.textContent = t; }); }; }
     const c = document.querySelector("#etuPlC .cc-s");
@@ -13276,7 +13277,7 @@ body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;o
 })();
 /* ===== Painel da Direção: TV direta ===== */
 (function () {
-  const poe = () => { const qa = document.getElementById("qaAdmin"); if (!qa || qa.querySelector(".qa-tv") || !etuAdm()) return; const ref = qa.querySelector(".qa-chaves") || qa.querySelector("[data-qa]"); const b = document.createElement("button"); b.type = "button"; b.className = (ref ? ref.className.replace("qa-chaves", "") + " " : "") + "qa-tv qa-chaves"; b.innerHTML = "<b>📺 TV da Direção</b><span>Procurar a TV na mesma rede Wi-Fi e entrar direto, sem código. Depois, usar o celular como controle remoto.</span>"; b.onclick = () => window.etuTvPainel(); if (ref) ref.after(b); else qa.prepend(b); };
+  const poe = () => { const qa = document.getElementById("qaAdmin"); if (!qa || qa.querySelector(".qa-tv") || !etuAdm()) return; const ref = qa.querySelector(".qa-chaves") || qa.querySelector("[data-qa]"); const b = document.createElement("button"); b.type = "button"; b.className = (ref ? ref.className.replace("qa-chaves", "") + " " : "") + "qa-tv qa-chaves"; b.innerHTML = "<b>📺 Entrar na TV — direto, sem código</b><span class=\"qa-tvm\">Toque e escolha a sua TV na lista (mesma rede Wi-Fi). Ela abre a escola sozinha e o celular vira o controle remoto.</span>"; b.onclick = async () => { const m = b.querySelector(".qa-tvm"); const ok = await window.etuTvProcurar({ k: "pag", h: "#inicio" }, (t) => { m.textContent = t; }); if (ok) setTimeout(() => { try { window.etuTvPainel(); } catch (e) {} }, 2500); }; if (ref) ref.after(b); else qa.prepend(b); };
   new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 200); }).observe(document.body, { childList: true, subtree: true });
 })();
 
@@ -13308,4 +13309,201 @@ body.etu-tvm{zoom:1.15}body.etu-tvm :focus{outline:4px solid #F2D27A!important;o
   const poeAa = () => { const l = [...document.querySelectorAll(".aa-l")].find((e) => e.offsetParent); if (!l || l.parentNode.querySelector(".lg-aa")) return; const b = document.createElement("button"); b.type = "button"; b.className = "lg-aa notranslate"; b.setAttribute("translate", "no"); b.innerHTML = "🌐 Idioma · Language <small>" + nome() + "</small>"; b.onclick = () => window.etuIdioma(); l.parentNode.insertBefore(b, l); };
   const poeMenu = () => { const n = document.getElementById("mainNav"); if (!n || n.querySelector(".lg-menu")) return; const a = document.createElement("a"); a.href = "#"; a.className = "lg-menu notranslate"; a.setAttribute("translate", "no"); a.textContent = "🌐 Idioma · Language"; a.onclick = (e) => { e.preventDefault(); window.etuIdioma(); }; n.appendChild(a); };
   new MutationObserver(() => { clearTimeout(poeAa._t); poeAa._t = setTimeout(() => { poeAa(); poeMenu(); }, 150); }).observe(document.body, { childList: true, subtree: true });
+})();
+
+(function(){const st=document.createElement("style");st.textContent='.modo-loja [data-view="loja"].nao-loja.dir-ok:not(.hidden){display:block!important}';document.head.appendChild(st);
+const vai=()=>{if(location.hash!=="#loja")return;const v=document.querySelector('[data-view="loja"]');if(v&&v.classList.contains("hidden")){try{window.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){}}};setTimeout(vai,1200);setTimeout(vai,3000);})();
+
+/* ===== Loja ETU: vitrine em vídeo, detalhes do livro, amostra, filtros ===== */
+var ETU_LJ_INFO = {
+  "basico|3": { titulo: "Teologia Propriamente Dita", pags: 57, amostra: "amostra-conhecendo-a-deus.pdf", resumo: "O Deus que se revela, existe, tem nome, é Trindade e governa todas as coisas. Da revelação geral e especial aos nomes, aos atributos, à Santíssima Trindade e à providência, sempre com o texto bíblico explicado e a aplicação para a vida, a sala de aula e o púlpito.",
+    caps: ["Antes de começar — Por que estudar a Deus", "Deus pode ser conhecido? — A revelação geral e a revelação especial", "Deus existe — O que a Bíblia afirma, o que a razão percebe e o que a gramática de Gênesis 1 revela", "“Este é o meu nome eternamente” — Os nomes e os títulos de Deus", "“A quem, pois, me fareis semelhante?” — Os atributos que só Deus possui", "“Sede santos, porque eu sou santo” — Os atributos que Deus compartilha conosco", "“Em nome do Pai, e do Filho, e do Espírito Santo” — Um só Deus em três Pessoas", "“O seu reino domina sobre tudo” — Deus cria, conhece de antemão e governa", "“Para que te conheçam” — Do banco da escola ao púlpito e à vida", "Glossário e Bibliografia"],
+    perg: ["Deus pode ser conhecido?", "O que a criação revela de Deus, e o que só a Escritura revela?", "Quais são os nomes e os títulos de Deus na Bíblia?", "Quais atributos pertencem somente a Deus?", "Como um só Deus existe em três Pessoas?", "Como Deus governa todas as coisas?"] },
+  "basico|4": { titulo: "Cristologia", pags: 367, amostra: "amostra-jesus-cristo.pdf", resumo: "A Pessoa, as naturezas, a obra e os ofícios de Jesus Cristo, em 25 capítulos e cinco partes: quem é Jesus, as suas naturezas, a sua obra, os seus ofícios e títulos, a defesa da fé e a sua volta. Com revisão geral, avaliação, glossário, linha do tempo e índice de referências bíblicas.",
+    caps: ["Parte 1 — Quem é Jesus (capítulos 1 a 7)", "Parte 2 — As naturezas de Cristo (capítulos 8 a 15)", "Parte 3 — A obra de Cristo (capítulos 16 a 21)", "Parte 4 — Os ofícios e os títulos (capítulos 22 e 23)", "Parte 5 — Defesa e consumação (capítulos 24 e 25)", "Revisão geral e avaliação final", "Apêndices: a palavra no original, glossário, linha do tempo, bibliografia e índice de referências"],
+    perg: ["“E vós, quem dizeis que eu sou?”", "O que João 1.1-3 ensina sobre o Filho antes da criação?", "Quem é o Anjo do SENHOR?", "Em que sentido Jesus é chamado Primogênito?", "Se Jesus é Deus, por que orava?", "Jesus podia ter pecado?", "Que evidências sustentam a ressurreição?", "Como responder aos que dizem que Jesus foi criado?"] },
+  "basico|11": { titulo: "Escatologia", pags: 69, amostra: "amostra-as-ultimas-coisas.pdf", resumo: "As últimas coisas: a morte, a volta de Cristo, a Grande Tribulação, o Milênio, o Juízo e a eternidade, estudadas em ordem, com segurança bíblica e sem especulação, na linha pré-tribulacionista e pré-milenista.",
+    caps: ["Abertura — “Ensina-nos a contar os nossos dias”", "“Aos homens está ordenado morrerem uma vez” — a morte e o estado intermediário", "“Virei outra vez e vos levarei para mim mesmo” — o arrebatamento", "“Todos devemos comparecer ante o tribunal de Cristo” — o Tribunal e as Bodas", "“Haverá então grande aflição” — a Grande Tribulação", "“Eis que vem com as nuvens” — a volta de Cristo em glória", "“Reinaram com Cristo durante mil anos” — o Milênio", "“Vi um grande trono branco” — o Juízo final", "“Eis que faço novas todas as coisas” — a eternidade", "Glossário, bibliografia e avaliação"],
+    perg: ["A alma morre junto com o corpo?", "Para onde iam os mortos antes da cruz?", "Qual é a diferença entre o arrebatamento e a volta em glória?", "Por que o arrebatamento acontece antes da Grande Tribulação?", "Quem é o Anticristo?", "O que é o lago de fogo?"] },
+  "esp|70s1": { titulo: "As Setenta Semanas de Daniel · Volume 1", pags: 130, amostra: "amostra-setenta-semanas.pdf", resumo: "O relógio profético de Deus: os números de Daniel e do Apocalipse, os três blocos das setenta semanas, a tábua de conferência das contas e a estátua de Daniel 2 com a pedra cortada sem mão.",
+    caps: ["“Ele muda os tempos e as horas” — o Deus do relógio e a leitura responsável da profecia", "“Sabe e entende” — os quadros das setenta semanas, dos três blocos e dos números", "“Até setenta vezes sete” — todos os números de Daniel e do Apocalipse", "“Uma pedra foi cortada, sem mão” — a estátua, os reinos e o Reino de Cristo"],
+    perg: ["Quem governa o relógio da história?", "Em que ponto do relógio estamos?", "Como os setenta anos de Jeremias se tornaram setenta semanas de Daniel?", "O que são as duas mil e trezentas tardes e manhãs?", "Como os números do Apocalipse se ligam a Daniel?", "O que representa a pedra cortada sem mão?"] }
+};
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `#lojaBox .ljv{background:linear-gradient(160deg,#0F1E3D,#1B2F5E);border:2px solid #C9A24A;border-radius:18px;padding:14px;margin:0 0 16px;color:#F3E6C4;box-shadow:0 10px 26px rgba(10,20,45,.25)}
+#lojaBox .ljv .k{font-size:11px;letter-spacing:.18em;color:#E2C47A;font-weight:700}#lojaBox .ljv h3{margin:4px 0 10px;color:#fff;font-size:20px}
+#lojaBox .ljv-f{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0B1530 center/cover no-repeat;border:1px solid rgba(201,162,74,.6)}
+#lojaBox .ljv-f iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#lojaBox .ljv-f button{position:absolute;inset:0;width:100%;border:0;background:rgba(8,16,36,.35);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font:inherit;font-weight:700;letter-spacing:.04em}
+#lojaBox .ljv-f button i{width:68px;height:68px;border-radius:50%;background:#C9A24A;color:#0F1E3D;font-style:normal;font-size:28px;display:flex;align-items:center;justify-content:center;padding-left:5px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#lojaBox .ljv-t{display:flex;gap:8px;margin-top:10px;overflow-x:auto}#lojaBox .ljv-t button{flex:0 0 auto;border:1px solid #C9A24A;background:transparent;color:#F3E6C4;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}#lojaBox .ljv-t button.on{background:#C9A24A;color:#0F1E3D;font-weight:700}
+#lojaBox .ljf{background:#FBF7EC;padding:10px 0 8px;margin:6px 0 4px;border-bottom:1px solid #E6D9B5}
+#lojaBox .ljf input{width:100%;box-sizing:border-box;border:1.5px solid #D9C89A;border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:#fff}
+#lojaBox .ljf-c{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}#lojaBox .ljf-c button{flex:0 0 auto;border:1px solid #C9A24A;background:#fff;color:#14213D;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}#lojaBox .ljf-c button.on{background:#14213D;color:#F3E6C4}
+#lojaBox details.lj-breve{margin:10px 0 4px;border:1px dashed #C9A24A;border-radius:14px;background:#fff;padding:4px 12px}#lojaBox details.lj-breve summary{cursor:pointer;padding:10px 0;font-weight:700;color:#7A1E2C;list-style:none}#lojaBox details.lj-breve summary::-webkit-details-marker{display:none}#lojaBox details.lj-breve summary:after{content:" ▾";color:#C9A24A}#lojaBox details.lj-breve[open] summary:after{content:" ▴"}
+#lojaBox .lj-brl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #F0E6CC}#lojaBox .lj-brl b{font-size:14.5px;color:#14213D}#lojaBox .lj-brl small{display:block;color:#7A6A44;font-size:12px}#lojaBox .lj-brl a{flex:0 0 auto;font-size:12.5px;border:1px solid #C9A24A;border-radius:99px;padding:5px 10px;color:#14213D;text-decoration:none}
+#lojaBox .lj-det{width:100%;margin-top:6px;border:0;background:none;color:#7A1E2C;font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer;text-align:left;padding:0}
+#lojaBox .lj-card .lj-capa{cursor:pointer}#lojaBox .lj-pgs{font-size:12px;color:#6B6150;margin:2px 0 0}
+#ljCarFab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:9000;background:#14213D;color:#F3E6C4;border:2px solid #C9A24A;border-radius:99px;padding:11px 18px;font:inherit;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap}
+#ljDet{position:fixed;inset:0;z-index:100001;background:rgba(8,16,36,.75);display:flex;align-items:flex-end;justify-content:center}#ljDet .bx{background:#FBF7EC;width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;border-top:4px solid #C9A24A;font-family:Georgia,serif;color:#14213D}@media(min-width:700px){#ljDet{align-items:center}#ljDet .bx{border-radius:20px;border:2px solid #C9A24A}}
+#ljDet .hd{display:flex;gap:14px;padding:16px;background:linear-gradient(160deg,#14213D,#0B1530);color:#F3E6C4;position:relative}#ljDet .cp{flex:0 0 96px;height:136px;border-radius:4px 8px 8px 4px;border:1px solid #C9A24A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px;box-shadow:inset 5px 0 0 rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.5)}#ljDet .cp img{width:38px}#ljDet .cp b{font-size:11px;color:#F3DFA6;line-height:1.2}
+#ljDet .hd h3{margin:2px 0 4px;color:#fff;font-size:19px}#ljDet .hd small{color:#E2C47A;letter-spacing:.12em;font-size:11px;font-weight:700}#ljDet .hd .pr{font-size:24px;color:#E2C47A;font-weight:700;margin-top:6px}#ljDet .x{position:absolute;right:10px;top:6px;background:none;border:0;color:#F3E6C4;font-size:28px;cursor:pointer}
+#ljDet .ct{padding:14px 16px 20px}#ljDet h4{color:#7A1E2C;margin:16px 0 6px;font-size:16px}#ljDet ol,#ljDet ul{margin:0;padding-left:20px}#ljDet li{margin:4px 0;font-size:14.5px;line-height:1.45}
+#ljDet .fx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#ljDet .fx div{background:#fff;border:1px solid #E6D9B5;border-radius:10px;padding:8px 10px;font-size:13px}#ljDet .fx b{display:block;color:#14213D;font-size:14.5px}
+#ljDet .ac{display:flex;flex-direction:column;gap:8px;margin-top:16px}#ljDet .ac .btn{width:100%}#ljDet .pg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ljDet .pg span{background:#fff;border:1px solid #C9A24A;border-radius:99px;padding:5px 10px;font-size:13px;font-weight:700}
+#ljDet .ob{font-size:12.5px;color:#6B6150;margin-top:12px;border-left:3px solid #C9A24A;padding-left:8px;line-height:1.45}`;
+  document.head.appendChild(st);
+  const ljInfo = (p) => p ? (ETU_LJ_INFO[p.curso + "|" + p.ordem] || ETU_LJ_INFO[p.id]) : null;
+  const ytId = (u) => { const m = String(u || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : ""; };
+  const videos = () => { const l = (CONFIG.SALAS_FECHADAS || []).filter((x) => x.indexOf("ljv:") === 0).map((x) => { const p = x.slice(4).split("|"); return { u: decodeURIComponent(p[0] || ""), t: decodeURIComponent(p[1] || "") }; }).filter((v) => ytId(v.u)); if (!l.length && CONFIG.VIDEO_DESTAQUE && ytId(CONFIG.VIDEO_DESTAQUE)) l.push({ u: CONFIG.VIDEO_DESTAQUE, t: "Conheça a escola" }); return l; };
+  const fundo = (c) => c === "basico" ? "linear-gradient(160deg,#1E3463,#0F1E3D)" : c === "medio" ? "linear-gradient(160deg,#8E2A3B,#4A1019)" : c === "avancado" ? "linear-gradient(160deg,#235A42,#0F2A20)" : "linear-gradient(160deg,#6E5418,#2E230A)";
+  const detalhe = (id) => {
+    const P = etuCatalogo(), p = P.find((x) => x.id === id); if (!p) return;
+    const I = ljInfo(p) || {}, car = etuCarrinho(), noCar = car.some((x) => x.id === id);
+    const cartao = etuPayLink("ap" + Math.round(+p.preco));
+    const d = document.createElement("div"); d.id = "ljDet";
+    d.innerHTML = `<div class="bx"><div class="hd"><button class="x" type="button" aria-label="Fechar">×</button><div class="cp" style="background:${fundo(p.curso)}"><img src="brasao-redondo.webp" alt=""><b>${esc(p.disc)}</b></div><div><small>${p.curso === "especial" ? "ESPECIALIZAÇÃO" : "LIVRO DA ESCOLA TEOLÓGICA UNIÃO"}</small><h3>${esc(p.disc)}</h3><div style="font-size:14px;color:#E8DDBF">${esc(p.sub || "")}</div><div class="pr">${etuBRL(p.preco)}</div></div></div>
+    <div class="ct">${I.resumo ? `<p style="margin:0;font-size:15px;line-height:1.55">${esc(I.resumo)}</p>` : ""}
+    <div class="fx"><div><b>${p.pronta ? "✓ Disponível" : "Em preparação"}</b>${p.pronta ? "pronto para enviar" : "avisamos quando sair"}</div><div><b>PDF</b>celular, tablet e computador</div>${I.pags ? `<div><b>${I.pags} páginas</b>${I.titulo ? esc(I.titulo) : ""}</div>` : ""}<div><b>Autor</b>Pr. Charlei de Jesus Lima Dias</div></div>
+    ${I.caps ? `<h4>O que você vai estudar</h4><ol>${I.caps.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>` : ""}
+    ${I.perg ? `<h4>Perguntas que este livro responde</h4><ul>${I.perg.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
+    <h4>Formas de pagamento</h4><div class="pg"><span>✓ Pix</span>${cartao ? "<span>✓ Cartão em até 12×</span>" : ""}<span>✓ Entrega do PDF pelo WhatsApp</span></div>
+    <div class="ac">${I.amostra ? `<button type="button" class="btn btn-navy" data-am="1">📖 Ler uma amostra grátis</button>` : ""}${p.pronta ? `<button type="button" class="btn ${noCar ? "btn-line" : "btn-gold"}" data-cp="1">${noCar ? "✓ Já está no carrinho · ir para o carrinho" : "🛒 Comprar · " + etuBRL(p.preco)}</button>` : `<a class="btn btn-line" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.WHATSAPP_LINK}?text=${encodeURIComponent("Olá! Quero ser avisado quando o livro “" + p.disc + "” estiver disponível na Loja ETU.")}">🔔 Avise-me quando sair</a>`}</div>
+    <p class="ob">A compra do livro é para estudo pessoal e ministerial. Não inclui matrícula, provas, acompanhamento nem certificado: a Escola Teológica União não vende certificados.</p></div></div>`;
+    document.body.appendChild(d);
+    d.onclick = (e) => {
+      if (e.target === d || e.target.closest(".x")) { d.remove(); return; }
+      if (e.target.closest("[data-am]")) { try { etuLeitorProtegido(I.amostra, "Amostra · " + p.disc, true); } catch (x) { window.open(I.amostra, "_blank"); } return; }
+      if (e.target.closest("[data-cp]")) { const c = etuCarrinho(); if (!c.some((x) => x.id === id)) { c.push({ id: p.id, disc: p.disc, cursoT: p.sub || "", preco: p.preco }); etuCarrinhoSalva(c); } d.remove(); etuLoja(); setTimeout(() => { const k = document.querySelector("#lojaBox .lj-cart"); if (k) k.scrollIntoView({ behavior: "smooth", block: "center" }); }, 300); }
+    };
+  };
+  window.etuLojaDetalhe = detalhe;
+  const melhora = () => {
+    const r = document.getElementById("lojaBox"); if (!r || window.ETU_LOJA || !r.querySelector(".lj-hero")) return;
+    const P = etuCatalogo();
+    // vídeo da vitrine
+    const V = videos();
+    if (V.length && !r.querySelector(".ljv")) {
+      const v = document.createElement("section"); v.className = "ljv";
+      v.innerHTML = `<div class="k">ESCOLA TEOLÓGICA UNIÃO · VITRINE</div><h3>${esc(V[0].t || "Conheça a escola")}</h3><div class="ljv-f"></div>${V.length > 1 ? `<div class="ljv-t">${V.map((x, i) => `<button type="button" data-vi="${i}" class="${i ? "" : "on"}">${esc(x.t || "Vídeo " + (i + 1))}</button>`).join("")}</div>` : ""}`;
+      r.prepend(v);
+      const f = v.querySelector(".ljv-f"), h = v.querySelector("h3");
+      const poe = (i) => { const id = ytId(V[i].u); h.textContent = V[i].t || "Conheça a escola"; f.style.backgroundImage = `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`; f.innerHTML = `<button type="button"><i>▶</i>Assistir</button>`; f.querySelector("button").onclick = () => { f.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vídeo da Loja ETU"></iframe>`; }; v.querySelectorAll("[data-vi]").forEach((b) => b.classList.toggle("on", +b.dataset.vi === i)); };
+      poe(0); v.querySelectorAll("[data-vi]").forEach((b) => b.onclick = () => poe(+b.dataset.vi));
+    }
+    // cartões: detalhes, páginas, em preparação recolhidos
+    r.querySelectorAll(".lj-grid").forEach((g) => {
+      if (g.dataset.ok) return; g.dataset.ok = "1";
+      const breves = [];
+      g.querySelectorAll(".lj-card").forEach((c) => {
+        const t = (c.querySelector("h4") || {}).textContent || "", p = P.find((x) => x.disc === t); if (!p) return;
+        c.dataset.id = p.id; c.dataset.cat = p.curso; c.dataset.txt = (p.disc + " " + (p.sub || "")).toLowerCase();
+        if (!p.pronta) { breves.push(p); c.remove(); return; }
+        const I = ljInfo(p); const bd = c.querySelector(".lj-bd");
+        if (I && I.pags && bd && !bd.querySelector(".lj-pgs")) { const pr = bd.querySelector(".lj-pr"); if (pr) pr.insertAdjacentHTML("beforebegin", `<p class="lj-pgs">PDF · ${I.pags} páginas</p>`); }
+        const ac = c.querySelector(".lj-acts"); if (ac && !ac.querySelector(".lj-det")) ac.insertAdjacentHTML("beforeend", `<button type="button" class="lj-det">${I && I.amostra ? "Ver detalhes e amostra" : "Ver detalhes"}</button>`);
+        c.querySelector(".lj-capa").onclick = () => detalhe(p.id); const db = c.querySelector(".lj-det"); if (db) db.onclick = () => detalhe(p.id);
+      });
+      if (!g.querySelector(".lj-card")) g.style.display = "none";
+      if (breves.length) g.insertAdjacentHTML("afterend", `<details class="lj-breve" data-cat="${breves[0].curso}"><summary>📚 Em preparação nesta estante (${breves.length})</summary>${breves.map((p) => `<div class="lj-brl" data-txt="${esc((p.disc + " " + (p.sub || "")).toLowerCase())}"><span><b>${esc(p.disc)}</b><small>${esc(p.sub || "")} · ${etuBRL(p.preco)}</small></span><a target="_blank" rel="noopener" href="https://wa.me/${CONFIG.WHATSAPP_LINK}?text=${encodeURIComponent("Olá! Quero ser avisado quando o livro “" + p.disc + "” estiver disponível na Loja ETU.")}">🔔 Avise-me</a></div>`).join("")}</details>`);
+    });
+    // busca e filtros
+    if (!r.querySelector(".ljf")) {
+      const prim = r.querySelector(".lj-sec"); if (prim) {
+        const ft = document.createElement("div"); ft.className = "ljf";
+        ft.innerHTML = `<input type="search" placeholder="🔎 Procurar livro (ex.: Espírito Santo, Daniel…)" aria-label="Procurar livro"><div class="ljf-c">${[["", "Todos"], ["pronta", "✓ Disponíveis"], ["basico", "Doutrinas da Fé"], ["especial", "Especializações"], ["medio", "Formação Ministerial"], ["avancado", "Aprofundamento"]].map(([k, t], i) => `<button type="button" data-f="${k}" class="${i ? "" : "on"}">${t}</button>`).join("")}</div>`;
+        prim.before(ft);
+        let filt = "", q = "";
+        const aplica = () => {
+          r.querySelectorAll(".lj-sec").forEach((h) => {
+            const g = h.nextElementSibling && h.nextElementSibling.classList.contains("lj-secd") ? h.nextElementSibling.nextElementSibling : h.nextElementSibling;
+            const br = g && g.nextElementSibling && g.nextElementSibling.matches("details.lj-breve") ? g.nextElementSibling : null;
+            let vis = 0;
+            if (g) g.querySelectorAll(".lj-card").forEach((c) => { const ok = (!q || (c.dataset.txt || "").includes(q)) && (!filt || filt === "pronta" || c.dataset.cat === filt); c.style.display = ok ? "" : "none"; if (ok) vis++; });
+            let vb = 0; if (br) { br.querySelectorAll(".lj-brl").forEach((l) => { const ok = (!q || l.dataset.txt.includes(q)) && filt !== "pronta" && (!filt || br.dataset.cat === filt); l.style.display = ok ? "" : "none"; if (ok) vb++; }); br.style.display = vb ? "" : "none"; if (q && vb) br.open = true; }
+            const show = vis + vb > 0; h.style.display = show ? "" : "none"; const sd = h.nextElementSibling; if (sd && sd.classList.contains("lj-secd")) sd.style.display = show ? "" : "none"; if (g) g.style.display = vis ? "" : "none";
+          });
+        };
+        ft.querySelector("input").oninput = (e) => { q = e.target.value.trim().toLowerCase(); aplica(); };
+        ft.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { filt = b.dataset.f; ft.querySelectorAll("[data-f]").forEach((x) => x.classList.toggle("on", x === b)); aplica(); });
+      }
+    }
+    // Direção: vídeos da vitrine
+    const ad = r.querySelector(".lj-ad");
+    if (ad && !ad.querySelector(".ljv-ad")) {
+      const cur = (CONFIG.SALAS_FECHADAS || []).filter((x) => x.indexOf("ljv:") === 0).map((x) => x.slice(4).split("|").map(decodeURIComponent));
+      ad.insertAdjacentHTML("afterbegin", `<div class="ljv-ad" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #E1D4B2"><b>🎬 Vídeos da vitrine da loja · somente a Direção vê</b><p style="margin:6px 0 0;font-size:14px">Cole o link do YouTube de cada vídeo (apresentação da escola, livro em destaque, anúncio) e escreva o título que aparece em cima. Sem nenhum vídeo, a loja mostra o vídeo de apresentação da escola.</p>${[0, 1, 2].map((i) => `<label>Vídeo ${i + 1} · título</label><input data-ljvt="${i}" value="${esc((cur[i] || [])[1] || "")}" placeholder="Ex.: Conheça a escola"><label>Vídeo ${i + 1} · link do YouTube</label><input data-ljvu="${i}" value="${esc((cur[i] || [])[0] || "")}" placeholder="https://youtu.be/...">`).join("")}<div class="acts" style="margin-top:10px"><button type="button" class="btn btn-gold btn-sm" id="ljvSalva">Salvar vídeos</button></div><div class="msg hidden" id="ljvMsg"></div></div>`);
+      ad.querySelector("#ljvSalva").onclick = async () => {
+        const novos = [0, 1, 2].map((i) => { const u = ad.querySelector(`[data-ljvu="${i}"]`).value.trim(), t = ad.querySelector(`[data-ljvt="${i}"]`).value.trim(); return ytId(u) ? "ljv:" + encodeURIComponent(u) + "|" + encodeURIComponent(t) : ""; }).filter(Boolean);
+        const velhos = (CONFIG.SALAS_FECHADAS || []).filter((y) => y.indexOf("ljv:") === 0);
+        try { await etuChvSet(novos, velhos); show(document.getElementById("ljvMsg"), "Vídeos salvos.", "ok"); setTimeout(etuLoja, 900); } catch (e) { show(document.getElementById("ljvMsg"), "Não foi possível salvar: " + e.message, "err"); }
+      };
+    }
+    // botão flutuante do carrinho
+    const car = etuCarrinho().filter((x) => P.some((p) => p.id === x.id && p.pronta));
+    let fab = document.getElementById("ljCarFab");
+    if (car.length) { if (!fab) { fab = document.createElement("button"); fab.id = "ljCarFab"; fab.type = "button"; document.body.appendChild(fab); fab.onclick = () => { const k = document.querySelector("#lojaBox .lj-cart"); if (k) k.scrollIntoView({ behavior: "smooth", block: "center" }); }; } fab.textContent = "🛒 " + car.length + (car.length > 1 ? " livros" : " livro") + " · " + etuBRL(car.reduce((t, x) => t + (+x.preco || 0), 0)) + " · Finalizar"; } else if (fab) fab.remove();
+  };
+  const orig = etuLoja;
+  etuLoja = function () { const r = orig.apply(this, arguments); try { melhora(); } catch (e) {} return r; };
+  addEventListener("hashchange", () => { const f = document.getElementById("ljCarFab"); if (f) f.style.display = location.hash === "#loja" ? "" : "none"; });
+})();
+
+/* ===== TV ligada: o celular comanda e a TV acompanha (apostila, páginas, zoom) ===== */
+(function () {
+  window.__etuTvProcPainel = true;
+  const st = document.createElement("style");
+  st.textContent = `#etuTvLig{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:100002;display:flex;align-items:center;gap:6px;background:#14213D;color:#F3E6C4;border:2px solid #C9A24A;border-radius:99px;padding:6px 8px 6px 12px;font:700 13px Georgia,serif;box-shadow:0 6px 18px rgba(0,0,0,.4)}#etuTvLig button{border:1px solid #C9A24A;background:#C9A24A;color:#14213D;border-radius:99px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}#etuTvLig button.x{background:transparent;color:#F3E6C4}
+#etuPl .pl-tvap{display:block;width:100%;margin:10px 0 0;padding:12px;border:2px solid #C9A24A;border-radius:14px;background:linear-gradient(160deg,#14213D,#22305A);color:#F2D27A;font:700 16px Georgia,serif;letter-spacing:.04em;cursor:pointer}#etuPl .pl-tvap small{display:block;font-weight:400;color:#E8DDBF;font-size:12.5px;letter-spacing:0;margin-top:2px}`;
+  document.head.appendChild(st);
+  // links de arquivos privados: o celular gera o endereço temporário, a TV só abre
+  const assina = async (u) => { try { if (!isStorage(u)) return u; const [b, ...p] = u.slice(8).split("/"); const sg = await sb.storage.from(b).createSignedUrl(p.join("/"), 4 * 3600); return (sg.data && sg.data.signedUrl) || u; } catch (e) { return u; } };
+  const oR = API.tvRemoto.bind(API);
+  API.tvRemoto = (c) => { const r = oR(c); const s = r.send.bind(r); r.send = async (p) => { if (p && p.k === "pdf" && p.u) p = Object.assign({}, p, { u: await assina(p.u) }); if (p && p.k === "video" && p.p) p = Object.assign({}, p, { p: await assina(p.p) }); s(p); }; return r; };
+  const ehTV = () => document.body.classList.contains("etu-tvm") || /^#tv/.test(location.hash) || !!document.getElementById("etuTV");
+  let LIG = null;
+  const pill = () => { let p = document.getElementById("etuTvLig"); if (!LIG) { if (p) p.remove(); return; } if (!p) { p = document.createElement("div"); p.id = "etuTvLig"; document.body.appendChild(p); } p.innerHTML = `📺 TV ligada <button type="button" data-tl="rc">Controle</button><button type="button" class="x" data-tl="x" aria-label="Desligar da TV">✕</button>`; p.onclick = (e) => { const b = e.target.closest("[data-tl]"); if (!b) return; if (b.dataset.tl === "x") { window.etuTvDesliga(); } else window.etuTvPainel(); }; };
+  window.etuTvLiga = (c) => { if (ehTV()) return; if (LIG && LIG.c === c) return; if (LIG) try { LIG.r.close(); } catch (e) {} LIG = { c, r: API.tvRemoto(c) }; window.__etuTvLig = LIG; pill(); };
+  window.etuTvDesliga = () => { if (LIG) try { LIG.r.close(); } catch (e) {} LIG = null; window.__etuTvLig = null; pill(); };
+  const manda = (p) => { if (LIG && !ehTV()) LIG.r.send(p); };
+  window.etuTvManda = manda;
+  // envio único: se já está ligada, vai direto; senão abre o painel (código ou, para a Direção, Procurar TV)
+  window.etuTvMandar = (envio) => { if (LIG) { manda(envio); const m = document.getElementById("etuTvLig"); if (m) { m.style.transform = "scale(1.08)"; setTimeout(() => m.style.transform = "", 300); } return; } window.etuTvPainel(envio); };
+  // quando o painel ou o Procurar conectam, a TV fica ligada
+  const oP = window.etuTvProcurar;
+  window.etuTvProcurar = async (envio, msg) => { const ok = await oP(envio, msg); if (ok) { let c = ""; try { c = localStorage.getItem("etu_tv_cod") || ""; } catch (e) {} if (c) window.etuTvLiga(c); } return ok; };
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest('#etuTvP [data-tvp="enviar"]'); if (!b) return; setTimeout(() => { const c = ((document.getElementById("tvpCod") || {}).value || "").replace(/\D/g, ""); if (c.length === 4) window.etuTvLiga(c); }, 50); }, true);
+  // leitor: abrir no celular abre na TV; páginas, zoom e fechar acompanham
+  const oL = etuLeitorProtegido;
+  etuLeitorProtegido = function (u, t, todas) { const r = oL.apply(this, arguments); if (LIG && !ehTV()) manda({ k: "pdf", u, t: t || "Apostila" }); return r; };
+  document.addEventListener("click", (e) => {
+    if (!LIG || ehTV()) return;
+    const z = e.target.closest && e.target.closest(".leitor-prot .lp-z button"); if (z) { if (z.dataset.lz) manda({ k: +z.dataset.lz > 0 ? "mais" : "menos" }); else if (z.dataset.lp) manda({ k: +z.dataset.lp > 0 ? "down" : "up" }); return; }
+    const f = e.target.closest && e.target.closest(".leitor [data-fechar]"); if (f) manda({ k: "fecha" });
+    const tl = e.target.closest && e.target.closest(".leitor .tv-lt"); if (tl) { e.stopPropagation(); e.preventDefault(); const L = tl.closest(".leitor"); manda({ k: "pdf", u: L.dataset.u, t: L.dataset.t }); }
+  }, true);
+  let tRol = 0;
+  document.addEventListener("scroll", (e) => { if (!LIG || ehTV()) return; const c = e.target; if (!c.classList || !c.classList.contains("lp-corpo")) return; clearTimeout(tRol); tRol = setTimeout(() => { const m = c.scrollHeight - c.clientHeight; if (m > 0) manda({ k: "rolar", f: +(c.scrollTop / m).toFixed(4) }); }, 350); }, true);
+  // páginas da plataforma acompanham (quando não há leitor aberto)
+  addEventListener("hashchange", () => { if (!LIG || ehTV() || document.querySelector(".leitor")) return; let sala = null; try { sala = SALA_ATUAL; } catch (e) {} manda({ k: "pag", h: location.hash || "#inicio", sala }); });
+  // TV: novos comandos
+  const oC = window.etuTvCmd;
+  window.etuTvCmd = (p) => {
+    if (p.k === "rolar") { const c = document.querySelector(".leitor-prot .lp-corpo"); if (c) { c.scrollTo({ top: p.f * (c.scrollHeight - c.clientHeight), behavior: "smooth" }); } return; }
+    if (p.k === "fecha") { document.querySelectorAll(".leitor").forEach((x) => x.remove()); document.body.classList.remove("leitor-aberto"); return; }
+    return oC && oC(p);
+  };
+  // player: botão "Ler a apostila na TV"
+  const poe = () => {
+    const bt = document.querySelector("#etuPl .pl-bt"); if (!bt || ehTV()) return;
+    const pdf = window.__etuPlPdf; let b = document.querySelector("#etuPl .pl-tvap");
+    const tr = bt.querySelector('[data-pl="lk"]') && !(typeof etuAdm === "function" && etuAdm()) && !bt.querySelector('[data-pl="apostila"]');
+    if (!pdf || tr) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement("button"); b.type = "button"; b.className = "pl-tvap"; b.innerHTML = "📺 LER A APOSTILA NA TV<small>Abre na TV e você passa as páginas e dá zoom pelo celular</small>";
+    b.onclick = () => { const t = (document.querySelector("#etuPl .pl-in h2") || {}).textContent || "Apostila"; window.etuTvMandar({ k: "pdf", u: window.__etuPlPdf, t }); };
+    bt.after(b);
+  };
+  new MutationObserver(() => { clearTimeout(poe._t); poe._t = setTimeout(poe, 150); }).observe(document.body, { childList: true, subtree: true });
 })();
