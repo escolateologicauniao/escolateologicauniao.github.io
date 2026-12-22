@@ -6085,7 +6085,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 154 · 12/12/2026";
+  var VERSAO = "Versão 155 · 22/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -13977,7 +13977,7 @@ nav.main a[data-ic]::before{content:attr(data-ic);display:inline-block;width:30p
   // ícones dos cartões da Direção, das abas e do menu
   const IQA = [[/apostila, v[ií]deo ou prova/i, "📥", "azul"], [/estudo ou esbo/i, "📝", "verde"], [/pagamento/i, "💳", "ouro"], [/acompanhar alunos/i, "👥", "azul"], [/aviso|mural/i, "📣", "bordo"], [/assistente da dire/i, "🏛️", "roxo"], [/contabilidade/i, "📊", "teal"], [/minha conta|senha/i, "🔐", "cinza"], [/guardar e baixar/i, "🗂️", "azul"], [/atendimento/i, "💬", "verde"], [/configurar o assistente/i, "⚙️", "roxo"], [/meus dados/i, "📁", "ouro"], [/cursos com certificado/i, "🎓", "bordo"], [/escola b[ií]blica/i, "⛪", "verde"], [/estudos e esbo/i, "📖", "teal"], [/central de chaves/i, "🔑", "ouro"], [/tv/i, "📺", "azul"], [/biblioteca/i, "🎓", "roxo"], [/assistente/i, "🤖", "roxo"], [/salas?/i, "🏫", "teal"], [/v[ií]deo/i, "🎬", "bordo"]];
   const ITAB = { alunos: "👥", pagamentos: "💳", cursos: "🎓", aulas: "📥", arquivos: "🗂️", estudos: "📖", mural: "📣", atendimentos: "💬", assistente: "🤖", secretario: "🏛️", contab: "📊", config: "⚙️", divulgacao: "📢" };
-  const INAV = { "#inicio": "🏠", "#cursos": "🎓", "#metodo": "🧭", "#videoaulas": "🎬", "#estudos": "📚", "#previa": "🎁", "#depoimentos": "💬", "#matricula": "📝", "#contato": "📞", "#verificar": "🛡️", "#mais": "➕", "#entrar": "🔐", "#direcao": "🏛️", "#aluno": "👤", "#admin": "🏛️", "#sair": "🚪", "#salas": "🏫", "#loja": "🛍️", "#agenda": "📅" };
+  const INAV = { "#inicio": "🏠", "#cursos": "🎓", "#metodo": "🧭", "#videoaulas": "🎬", "#estudos": "📚", "#previa": "🎁", "#depoimentos": "💬", "#matricula": "📝", "#contato": "📞", "#verificar": "🛡️", "#mais": "➕", "#entrar": "🔐", "#direcao": "🏛️", "#aluno": "👤", "#admin": "🏛️", "#sair": "🚪", "#salas": "🏫", "#loja": "🛍️", "#agenda": "📅", "#laboratorio": "🔬" };
   const enfeita = () => {
     document.querySelectorAll("#qaAdmin > button, #qaAdmin > a, #qaAdmin .qa").forEach((b) => { if (b.dataset.ic) return; const t = (b.querySelector("b") || b).textContent; const r = IQA.find(([re]) => re.test(t)); if (r) { b.dataset.ic = r[1]; b.style.setProperty("--ic", C[r[2]]); } });
     document.querySelectorAll(".tabs [data-tab]").forEach((b) => { if (!b.dataset.ic) { const ic = ITAB[b.dataset.tab] || (/divulga/i.test(b.textContent) ? "📢" : ""); if (ic) b.dataset.ic = ic; } });
