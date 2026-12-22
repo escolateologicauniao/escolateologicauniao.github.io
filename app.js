@@ -2596,9 +2596,34 @@ function dlgAcesso(a) {
     };
   });
 }
+async function drawPainelMat(cid) {
+  const box = document.getElementById("painelMat"); if (!box) return;
+  const ds = discsOf(cid);
+  box.innerHTML = `<div class="pm-box"><p class="pm-sub">Carregando o painel de materiais…</p></div>`;
+  S._cont = S._cont || {};
+  const aulas = lessonsOf(cid);
+  await Promise.all(aulas.map(async (a) => { if (!(a.id in S._cont)) { try { S._cont[a.id] = (await API.conteudo(a.id)) || {}; } catch (e) { S._cont[a.id] = {}; } } }));
+  if ($("#aCursoSel").value !== cid) return;
+  const temPdf = (d) => d.aulas.some((a) => (S._cont[a.id] || {}).pdf_url);
+  const ok = ds.filter(temPdf).length, tot = ds.length || 1;
+  const linhas = ds.map((d) => `<div class="pm-row"><span style="color:var(--muted);min-width:22px">${d.n}.</span><b>${esc(d.nome)}</b>${temPdf(d) ? `<span class="pm-ok">✓ Apostila colocada</span>` : `<span class="pm-no">✗ Falta colocar</span>`}</div>`).join("");
+  const ids = new Set(aulas.map((a) => a.id));
+  const alunos = (S.alunos || []).filter((u) => !u.is_admin && ((u.matriculas || []).some((m) => m.curso_id === cid) || (S.allProg || []).some((p) => p.user_id === u.id && ids.has(p.aula_id))));
+  const totA = aulas.length;
+  const linA = alunos.map((u) => {
+    const feitas = (S.allProg || []).filter((p) => p.user_id === u.id && ids.has(p.aula_id));
+    const n = feitas.length, pc = totA ? Math.round(n * 100 / totA) : 0;
+    const ult = aulas.filter((a) => feitas.some((p) => p.aula_id === a.id)).pop();
+    const dsc = ult ? (ds.find((d) => d.n === (ult.disc_ordem || 1)) || {}).nome : "";
+    return { u, n, pc, txt: ult ? `Última aula concluída: ${esc(dsc || "")} · ${esc(ult.titulo)}` : "Ainda não concluiu nenhuma aula" };
+  }).sort((x, y) => y.pc - x.pc).map((r) => `<div class="pm-al"><div class="t"><b>${esc(r.u.nome || r.u.email || "Aluno")}</b><span>${r.n} de ${totA} aulas · <b>${r.pc}%</b></span></div><div class="pm-bar"><i style="width:${r.pc}%"></i></div><small>${r.txt}</small></div>`).join("");
+  box.innerHTML = `<div class="pm-box"><h4>Apostilas deste curso</h4><p class="pm-sub">${ok} de ${ds.length} disciplinas já têm apostila na plataforma. Verde: colocada · vermelho: falta colocar.</p><div class="pm-bar"><i style="width:${Math.round(ok * 100 / tot)}%"></i></div><div style="margin-top:10px">${linhas || '<p class="pm-sub">Nenhuma disciplina cadastrada neste curso.</p>'}</div></div>
+  <div class="pm-box"><h4>Progresso dos alunos</h4><p class="pm-sub">Aulas concluídas por aluno neste curso (verde: concluído · vermelho: ainda não estudado).</p>${linA || '<p class="pm-sub">Nenhum aluno matriculado ou estudando neste curso ainda.</p>'}</div>`;
+}
 function drawAulas() {
   const cid = $("#aCursoSel").value;
   const list = lessonsOf(cid);
+  S._cont = {}; try { drawPainelMat(cid); } catch (e) {}
   $("#tbAulas").innerHTML = list.map((a) => `<tr><td>${a.disc_ordem || 1}. ${esc(a.modulo)}</td><td>${a.ordem}</td><td><b>${esc(a.titulo)}</b></td><td>${a.horas || "—"}</td><td data-v="${a.id}">…</td><td data-p="${a.id}">…</td><td>${a.previa ? '<span class="pill ok">SIM</span>' : "—"}</td>
     <td><div class="chips"><button class="btn btn-line btn-sm" data-ed="${a.id}">Editar</button><button class="btn btn-red btn-sm" data-del="${a.id}">Excluir</button></div></td></tr>`).join("") || `<tr><td colspan="8">Nenhuma aula cadastrada neste curso.</td></tr>`;
   list.forEach(async (a) => {
@@ -6088,7 +6113,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 157 · 22/12/2026";
+  var VERSAO = "Versão 158 · 22/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";

@@ -26,6 +26,19 @@ a{color:var(--goldd)} a:hover{color:var(--crimson)}
 img{max-width:100%}
 .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
 .hidden{display:none!important}
+.pm-box{background:#FFFDF7;border:1px solid #E1D4B2;border-radius:12px;padding:16px;margin-bottom:16px}
+.pm-box h4{font-family:'Cinzel',serif;color:var(--navy);margin:0 0 4px;font-size:17px}
+.pm-sub{color:var(--muted);font-size:15px;margin:0 0 12px}
+.pm-bar{height:12px;border-radius:999px;background:#C8434F;overflow:hidden;display:flex}
+.pm-bar i{display:block;height:100%;background:#2E8B57;transition:width .6s}
+.pm-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #EFE6CF;font-size:16px}
+.pm-row b{flex:1}
+.pm-ok{background:#E3F3E8;color:#1E6B40;border:1px solid #9CCBAE;border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.pm-no{background:#FBE5E7;color:#9B2230;border:1px solid #E5A3AA;border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.pm-al{padding:10px 0;border-top:1px solid #EFE6CF}
+.pm-al .t{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin-bottom:6px}
+.pm-al small{color:var(--muted)}
+
 .gold-text{background:linear-gradient(180deg,#F6E3A1 0%,#D9B65E 45%,#A87C26 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 
 /* ---------- Cabeçalho ---------- */
@@ -1583,6 +1596,7 @@ footer .legal{margin-top:30px;padding-top:18px;border-top:1px solid rgba(201,162
           <div><label for="aCursoSel">Curso</label><select id="aCursoSel"></select></div>
           <div style="display:flex;align-items:flex-end"><button class="btn btn-navy" id="btnNovaAula" style="width:100%;margin-top:14px">Nova aula (apostila, vídeo e prova)</button></div>
         </div>
+        <div id="painelMat" style="margin-top:18px"></div>
         <div class="tbl-wrap" style="margin-top:18px"><table><thead><tr><th>Disciplina</th><th>Nº</th><th>Título</th><th>Horas</th><th>Vídeo</th><th>PDF</th><th>Prévia</th><th></th></tr></thead><tbody id="tbAulas"></tbody></table></div>
       </div>
     </div>
