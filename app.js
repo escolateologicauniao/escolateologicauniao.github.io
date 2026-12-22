@@ -1610,7 +1610,7 @@ async function refreshUser() {
         }
         if (c.video_destaque) CONFIG.VIDEO_DESTAQUE = c.video_destaque;
         if (c.video_titulo) CONFIG.VIDEO_TITULO = c.video_titulo;
-        if (Array.isArray(c.salas_fechadas)) { CONFIG.SALAS_FECHADAS = c.salas_fechadas; try { if (location.hash === "#salas") etuSalas(); } catch (e) {} }
+        if (Array.isArray(c.salas_fechadas)) { CONFIG.SALAS_FECHADAS = c.salas_fechadas; try { if (location.hash === "#salas") etuSalas(); } catch (e) {} } try { etuLabAplica(); } catch (e) {}
         drawVideoDiretor();
       }
     } catch (e) {
@@ -1736,6 +1736,7 @@ async function route() {
     location.hash = ((_d = S.profile) == null ? void 0 : _d.is_admin) ? "admin" : "aluno";
     return;
   }
+  if (view === "laboratorio" && etuLabFechado() && !etuAdm()) { location.hash = "inicio"; return; }
   $$("[data-view]").forEach((v) => v.classList.toggle("hidden", v.dataset.view !== view));
   if (!$$("[data-view]").some((v) => v.dataset.view === view)) {
     location.hash = "inicio";
@@ -1744,6 +1745,7 @@ async function route() {
   $$("nav.main a").forEach((a) => a.classList.toggle("on", a.dataset.nav === view || view === "curso" && a.dataset.nav === "aluno"));
   $("#mainNav").classList.remove("open");
   window.scrollTo(0, 0);
+  try { etuLabAplica(); } catch (e) {}
   if (view === "inicio") {
     renderMural();
     renderHomeCursos();
@@ -6085,7 +6087,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 155 · 22/12/2026";
+  var VERSAO = "Versão 156 · 22/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11066,6 +11068,14 @@ function etuApTrancada(e) { return !!e && etuChv("ap:" + e.id); }
 function etuDiscTrancada(cid, n) { return etuChv("disc:" + cid + ":" + n); }
 async function etuChvSet(add, rem) { let l = (CONFIG.SALAS_FECHADAS || []).filter((x) => !rem.includes(x)); add.forEach((x) => { if (!l.includes(x)) l.push(x); }); await API.saveEscolaConfig({ salas_fechadas: l }); CONFIG.SALAS_FECHADAS = l; }
 function etuAdm() { return !!(S.profile && S.profile.is_admin); }
+function etuLabFechado() { return etuChv("cfg:lab-off"); }
+function etuLabAplica() {
+  const fech = etuLabFechado(), adm = etuAdm();
+  document.querySelectorAll('a[href="#laboratorio"]').forEach((e) => { e.style.display = fech && !adm ? "none" : ""; });
+  const am = document.querySelector('[data-view="laboratorio"] .lab-amostra'); if (am) am.style.display = etuChv("cfg:lab-amostra-off") && !adm ? "none" : "";
+  const hero = document.querySelector('[data-view="laboratorio"] .lab-hero');
+  if (hero) { let av = hero.querySelector(".lab-adm"); if (adm && (fech || etuChv("cfg:lab-amostra-off"))) { if (!av) { av = document.createElement("div"); av.className = "lab-adm"; av.style.cssText = "margin-top:14px;display:inline-block;background:#7A1B2B;color:#fff;border-radius:8px;padding:6px 12px;font-size:14px"; hero.appendChild(av); } av.textContent = fech ? "🔒 Trancado: os alunos não veem o Laboratório. Só a Direção vê esta página." : "🔒 Amostra trancada para os alunos."; } else if (av) av.remove(); }
+}
 function etuSemTags(t) { return String(t || "").replace(/(^|\s)@(audio|video)=\S+/gi, "").replace(/(^|\s)#[a-zçãéíóú]+/gi, "").trim(); }
 function etuMidia(e, k) { const m = String((e && e.descricao) || "").match(new RegExp("(?:^|\\s)@" + k + "=(\\S+)", "i")); return m ? m[1] : ""; }
 function etuSemMidia(t) { return String(t || "").replace(/(^|\s)@(audio|video)=\S+/gi, "").trim(); }
@@ -11517,7 +11527,7 @@ function etuChavesDesenha() {
         <button type="button" ${ir(["alunos"])}><span>👤</span><b>Alunos</b><small>${na} inscritos</small><em>Acesso, cursos, prévia, carteirinha</em></button>
       </div>
       <div class="ck-card mestra"><div class="ck-h"><b>🔐 Chave geral da plataforma</b></div><p class="ck-ajuda" style="margin:0 0 8px"><b>Trancar tudo</b>: todos os cursos ficam só em apresentação (ninguém abre as aulas, nem os matriculados) e todas as salas grátis ficam fechadas. <b>Abrir tudo</b>: volta tudo a funcionar.</p><div class="res"><button type="button" class="btn btn-red btn-sm" data-ck-geral="trancar">🔒 Trancar tudo</button><button type="button" class="btn btn-gold btn-sm" data-ck-geral="abrir">🔓 Abrir tudo</button></div></div>
-      <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}${etuChaveSw("ckChat", !etuChv("cfg:chat-off"), "Chat dos alunos ligado", "Desligado: os alunos só leem as conversas; ninguém escreve (a Direção continua escrevendo).")}${etuChaveSw("ckVin", !etuChv("cfg:vinheta-off"), "Vinheta com música ao abrir", "Ao entrar numa sala, disciplina, aula ou vídeo: o brasão aparece e toca a música da escola (até 1 minuto; no vídeo, só na abertura). Há sempre o botão “Silenciar a música”.")}</div>`;
+      <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}${etuChaveSw("ckChat", !etuChv("cfg:chat-off"), "Chat dos alunos ligado", "Desligado: os alunos só leem as conversas; ninguém escreve (a Direção continua escrevendo).")}${etuChaveSw("ckVin", !etuChv("cfg:vinheta-off"), "Vinheta com música ao abrir", "Ao entrar numa sala, disciplina, aula ou vídeo: o brasão aparece e toca a música da escola (até 1 minuto; no vídeo, só na abertura). Há sempre o botão “Silenciar a música”.")}${etuChaveSw("ckLab", !etuChv("cfg:lab-off"), "🔬 Laboratório de Investigação Bíblica visível", "Trancado: o cartão da página inicial, o item do Menu e a página do Laboratório somem para os alunos (a Direção continua vendo).")}${etuChaveSw("ckLabAmo", !etuChv("cfg:lab-amostra-off"), "🔬 Amostra de estudo no Laboratório", "Trancado: a amostra “O primogênito de toda a criação” deixa de aparecer; ficam só os cartões e as perguntas.")}</div>`;
   } else if (nivel === "cursos") {
     trilha += ` › <a ${ir(["cursos"])}>Cursos</a>`;
     if (cam.length === 1) {
@@ -11593,6 +11603,8 @@ function etuChavesDesenha() {
       try { await etuSalvaCurso(c, { ativo: v !== "oculto", em_breve: v === "previa" }); redesenha(); ok((v === "aberto" ? "🔓 ABERTO" : v === "previa" ? "👁 SÓ APRESENTAÇÃO" : "🔒 OCULTO") + " — " + (c.titulo || "Curso")); } catch (e) { erro(e); }
     });
     { const cht = r.querySelector("#ckChat"); if (cht) cht.onchange = async () => { try { await etuChvSet(cht.checked ? [] : ["cfg:chat-off"], cht.checked ? ["cfg:chat-off"] : []); redesenha(); ok(cht.checked ? "💬 CHAT LIGADO" : "⏸ CHAT PAUSADO"); } catch (e) { alert(e.message || e); } }; }
+    { const lb = r.querySelector("#ckLab"); if (lb) lb.onchange = async () => { try { await etuChvSet(lb.checked ? [] : ["cfg:lab-off"], lb.checked ? ["cfg:lab-off"] : []); redesenha(); etuLabAplica(); ok(lb.checked ? "🔓 LABORATÓRIO VISÍVEL" : "🔒 LABORATÓRIO TRANCADO"); } catch (e) { lb.checked = !lb.checked; erro(e); } }; }
+    { const la = r.querySelector("#ckLabAmo"); if (la) la.onchange = async () => { try { await etuChvSet(la.checked ? [] : ["cfg:lab-amostra-off"], la.checked ? ["cfg:lab-amostra-off"] : []); redesenha(); etuLabAplica(); ok(la.checked ? "🔓 AMOSTRA ABERTA" : "🔒 AMOSTRA TRANCADA"); } catch (e) { la.checked = !la.checked; erro(e); } }; }
     { const vi = r.querySelector("#ckVin"); if (vi) vi.onchange = async () => { try { await etuChvSet(vi.checked ? [] : ["cfg:vinheta-off"], vi.checked ? ["cfg:vinheta-off"] : []); redesenha(); ok(vi.checked ? "🎵 VINHETA LIGADA" : "🔇 VINHETA DESLIGADA"); if (vi.checked) etuVinheta("Escola Teológica União", "Vinheta de abertura"); } catch (e) { vi.checked = !vi.checked; erro(e); } }; }
     r.querySelectorAll("[id^=ckCert-]").forEach((i) => i.onchange = async () => {
       const c = CURSOS.find((x) => "ckCert-" + x.id === i.id);
