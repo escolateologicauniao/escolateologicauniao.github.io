@@ -858,6 +858,16 @@ function SupaBackend() {
     async comprovantes() {
       return err(await sb2.from("comprovantes").select("id,user_id,curso_id,valor,status,criado_em,obs").order("criado_em", { ascending: false }));
     },
+    async pedidoLojaCriar(p) {
+      const r = await sb2.from("pedidos_loja").insert(p);
+      if (r.error) throw r.error; return true;
+    },
+    async pedidosLoja() {
+      return err(await sb2.from("pedidos_loja").select("*").order("criado_em", { ascending: false }));
+    },
+    async pedidoLojaStatus(id, status, obs) {
+      err(await sb2.from("pedidos_loja").update({ status, obs: obs || null, atualizado_em: new Date().toISOString() }).eq("id", id));
+    },
     async comprovanteArquivo(id) {
       return err(await sb2.from("comprovantes").select("arquivo").eq("id", id).single()).arquivo;
     },
@@ -1153,6 +1163,9 @@ function DemoBackend() {
         return c;
       });
     },
+    async pedidoLojaCriar(p) { const l = JSON.parse(localStorage.getItem("etu_pedidos_demo") || "[]"); const id = "pd" + Date.now(); l.unshift(Object.assign({ id, status: "aguardando", criado_em: new Date().toISOString() }, p)); localStorage.setItem("etu_pedidos_demo", JSON.stringify(l)); return id; },
+    async pedidosLoja() { return JSON.parse(localStorage.getItem("etu_pedidos_demo") || "[]"); },
+    async pedidoLojaStatus(id, status, obs) { const l = JSON.parse(localStorage.getItem("etu_pedidos_demo") || "[]"); l.forEach((x) => { if (x.id === id) { x.status = status; x.obs = obs || null; } }); localStorage.setItem("etu_pedidos_demo", JSON.stringify(l)); },
     async comprovantes() {
       return (db.comprovantes || []).map((_a) => {
         var _b = _a, { arquivo } = _b, c = __objRest(_b, ["arquivo"]);
@@ -2379,6 +2392,33 @@ function renderPrevia() {
   }
   mountPlayer($("#previewPlayer"), list[0].curso_id, list, true);
 }
+const PED_ST = { aguardando: ["🔴 Aguardando pagamento", "pm-no"], pago: ["🟢 Pago", "pm-ok"], entregue: ["🟢 Apostila entregue", "pm-ok"], cancelado: ["⚪ Cancelado", ""] };
+async function drawPedidosLoja() {
+  const box = document.getElementById("pedLoja"); if (!box) return;
+  let L = [];
+  try { L = await API.pedidosLoja(); } catch (e) {
+    box.innerHTML = `<div class="pm-box"><h4>🛒 Pedidos da Loja</h4><p class="pm-sub">O registro de pedidos ainda não foi ativado no banco de dados. Assim que a Direção rodar o comando no Supabase, os pedidos aparecem aqui.</p></div>`; return;
+  }
+  const vivos = L.filter((p) => p.status !== "cancelado");
+  const pagos = vivos.filter((p) => p.status === "pago" || p.status === "entregue");
+  const aguard = vivos.filter((p) => p.status === "aguardando");
+  const mes = today().slice(0, 7);
+  const recMes = pagos.filter((p) => String(p.atualizado_em || p.criado_em || "").startsWith(mes)).reduce((s, p) => s + Number(p.total || 0), 0);
+  const pc = vivos.length ? Math.round(pagos.length * 100 / vivos.length) : 0;
+  const it = (p) => (p.itens || []).map((x) => esc(x.disc) + (x.curso ? ` <small style="color:var(--muted)">(${esc(String(x.curso).replace(" de Teologia", ""))})</small>` : "")).join("<br>");
+  const lin = L.slice(0, 60).map((p) => { const st = PED_ST[p.status] || [p.status, ""]; return `<div class="pm-al"><div class="t"><b>${esc(p.nome || "Visitante")}</b><span class="${st[1]}">${st[0]}</span></div>
+    <div style="font-size:15px;line-height:1.45">${it(p)}</div><small>${fmtDate(String(p.criado_em || "").slice(0, 10))} · Total ${brl(Number(p.total || 0))}${p.contato ? " · " + esc(p.contato) : ""}</small>
+    <div class="chips" style="margin-top:8px">${p.status === "aguardando" ? `<button class="btn btn-gold btn-sm" data-pdok="${esc(p.id)}">Confirmar pagamento</button>` : ""}${p.status === "pago" ? `<button class="btn btn-navy btn-sm" data-pdent="${esc(p.id)}">Marcar apostila entregue</button>` : ""}${p.status !== "cancelado" && p.status !== "entregue" ? `<button class="btn btn-line btn-sm" data-pdcan="${esc(p.id)}">Cancelar</button>` : ""}</div></div>`; }).join("");
+  box.innerHTML = `<div class="pm-box"><h4>🛒 Pedidos da Loja</h4><p class="pm-sub">Quem pediu apostilas na Loja ETU. Vermelho: aguardando o Pix · verde: pago. ${aguard.length} aguardando · ${pagos.length} pagos · recebido neste mês: <b>${brl(recMes)}</b>.</p>
+  <div class="pm-bar"><i style="width:${pc}%"></i></div><p class="pm-sub" style="margin:6px 0 0">${pc}% dos pedidos já foram pagos. Ao confirmar um pagamento, a entrada vai sozinha para a Contabilidade (categoria Loja ETU).</p>
+  <div style="margin-top:8px">${lin || '<p class="pm-sub">Nenhum pedido ainda.</p>'}</div></div>`;
+  box.querySelectorAll("[data-pdok]").forEach((b) => b.onclick = () => { const p = L.find((x) => x.id === b.dataset.pdok); confirmBox(`Confirmar o pagamento de ${brl(Number(p.total || 0))} de ${p.nome || "Visitante"}? Confira antes no extrato do banco.`, async () => {
+    await API.pedidoLojaStatus(p.id, "pago");
+    try { await API.salvarLancamento({ tipo: "entrada", data: today(), categoria: "Loja ETU", descricao: `${p.nome || "Visitante"} — ${(p.itens || []).map((x) => x.disc).join(", ")}`, valor: Number(p.total || 0), forma: "Pix", documento: "Pedido da Loja", ref: "loja:" + p.id }); } catch (e) {}
+    drawPedidosLoja(); }); });
+  box.querySelectorAll("[data-pdent]").forEach((b) => b.onclick = async () => { await API.pedidoLojaStatus(b.dataset.pdent, "entregue"); drawPedidosLoja(); });
+  box.querySelectorAll("[data-pdcan]").forEach((b) => b.onclick = () => confirmBox("Cancelar este pedido?", async () => { await API.pedidoLojaStatus(b.dataset.pdcan, "cancelado"); drawPedidosLoja(); }));
+}
 async function renderAdmin() {
   S.alunos = await API.alunos();
   try {
@@ -2394,6 +2434,7 @@ async function renderAdmin() {
   drawEstudosAdm();
   drawArquivos();
   await drawPag();
+  try { drawPedidosLoja(); } catch (e) {}
   const alunos = S.alunos.filter((a) => !a.is_admin);
   const ativos = alunos.filter((a) => !a.bloqueado && a.matriculas.some(isActive)).length;
   const pend = alunos.filter((a) => !a.matriculas.length).length;
@@ -6113,7 +6154,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 158 · 22/12/2026";
+  var VERSAO = "Versão 159 · 22/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10837,6 +10878,7 @@ ${P.length ? "" : '<div class="panel"><p style="margin:0">As apostilas da loja a
   const f = document.getElementById("ljFim");
   if (f) f.onclick = () => {
     const nome = S.profile && S.profile.nome || "";
+    try { if (!f._reg) { f._reg = 1; API.pedidoLojaCriar({ nome: nome || "Visitante (sem cadastro)", contato: (S.profile && (S.profile.telefone || S.profile.email)) || (S.user && S.user.email) || "", itens: car.map((x) => ({ id: x.id, disc: x.disc, curso: x.cursoT || "", preco: x.preco })), total }).catch(() => {}); } } catch (e) {}
     const msg = "Olá! Quero adquirir as apostilas avulsas da Loja ETU:\n" + car.map((x) => "• " + x.disc + " (" + (x.cursoT || "") + ") — " + brl2(x.preco)).join("\n") + "\nTotal: " + brl2(total) + (nome ? "\nNome: " + nome : "") + "\nSegue o comprovante do Pix.";
     document.getElementById("ljPix").innerHTML = `<div class="lj-pix"><b>Pagamento por Pix</b><p style="margin:6px 0">Valor: <b>${brl2(total)}</b><br>Chave Pix (telefone): <b>${esc(CONFIG.PIX_CHAVE)}</b></p><div class="acts" style="margin:8px 0 0"><button type="button" class="btn btn-line btn-sm" id="ljCop">Copiar chave Pix</button><a class="btn btn-gold btn-sm" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.WHATSAPP_LINK}?text=${encodeURIComponent(msg)}">Enviar pedido e comprovante</a></div><p style="margin:8px 0 0;font-size:14px;color:#6B6150">Depois de conferir o pagamento, a Direção envia as apostilas. Confira sempre a chave na página “Canais oficiais”.</p></div>`;
     const cp = document.getElementById("ljCop");
