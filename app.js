@@ -1736,7 +1736,8 @@ async function route() {
     location.hash = ((_d = S.profile) == null ? void 0 : _d.is_admin) ? "admin" : "aluno";
     return;
   }
-  if (view === "laboratorio" && etuLabFechado() && !etuAdm()) { location.hash = "inicio"; return; }
+  if (view === "laboratorio") { location.hash = "bereia"; return; }
+  if (view === "bereia" && etuLabFechado() && !etuAdm()) { location.hash = "inicio"; return; }
   $$("[data-view]").forEach((v) => v.classList.toggle("hidden", v.dataset.view !== view));
   if (!$$("[data-view]").some((v) => v.dataset.view === view)) {
     location.hash = "inicio";
@@ -6087,7 +6088,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 156 · 22/12/2026";
+  var VERSAO = "Versão 157 · 22/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -11071,10 +11072,10 @@ function etuAdm() { return !!(S.profile && S.profile.is_admin); }
 function etuLabFechado() { return etuChv("cfg:lab-off"); }
 function etuLabAplica() {
   const fech = etuLabFechado(), adm = etuAdm();
-  document.querySelectorAll('a[href="#laboratorio"]').forEach((e) => { e.style.display = fech && !adm ? "none" : ""; });
-  const am = document.querySelector('[data-view="laboratorio"] .lab-amostra'); if (am) am.style.display = etuChv("cfg:lab-amostra-off") && !adm ? "none" : "";
-  const hero = document.querySelector('[data-view="laboratorio"] .lab-hero');
-  if (hero) { let av = hero.querySelector(".lab-adm"); if (adm && (fech || etuChv("cfg:lab-amostra-off"))) { if (!av) { av = document.createElement("div"); av.className = "lab-adm"; av.style.cssText = "margin-top:14px;display:inline-block;background:#7A1B2B;color:#fff;border-radius:8px;padding:6px 12px;font-size:14px"; hero.appendChild(av); } av.textContent = fech ? "🔒 Trancado: os alunos não veem o Laboratório. Só a Direção vê esta página." : "🔒 Amostra trancada para os alunos."; } else if (av) av.remove(); }
+  document.querySelectorAll('a[href="#bereia"]').forEach((e) => { e.classList.toggle("hidden", fech && !adm); });
+  const am = document.querySelector('[data-view="bereia"] .lab-amostra'); if (am) am.classList.toggle("hidden", etuChv("cfg:lab-amostra-off") && !adm);
+  const hero = document.querySelector('[data-view="bereia"] .lab-hero');
+  if (hero) { let av = hero.querySelector(".lab-adm"); if (adm && (fech || etuChv("cfg:lab-amostra-off"))) { if (!av) { av = document.createElement("div"); av.className = "lab-adm"; av.style.cssText = "margin-top:14px;display:inline-block;background:#7A1B2B;color:#fff;border-radius:8px;padding:6px 12px;font-size:14px"; hero.appendChild(av); } av.textContent = fech ? "🔒 Trancado: os alunos não veem a Sala Bereia. Só a Direção vê esta página." : "🔒 Amostra trancada para os alunos."; } else if (av) av.remove(); }
 }
 function etuSemTags(t) { return String(t || "").replace(/(^|\s)@(audio|video)=\S+/gi, "").replace(/(^|\s)#[a-zçãéíóú]+/gi, "").trim(); }
 function etuMidia(e, k) { const m = String((e && e.descricao) || "").match(new RegExp("(?:^|\\s)@" + k + "=(\\S+)", "i")); return m ? m[1] : ""; }
@@ -11527,7 +11528,7 @@ function etuChavesDesenha() {
         <button type="button" ${ir(["alunos"])}><span>👤</span><b>Alunos</b><small>${na} inscritos</small><em>Acesso, cursos, prévia, carteirinha</em></button>
       </div>
       <div class="ck-card mestra"><div class="ck-h"><b>🔐 Chave geral da plataforma</b></div><p class="ck-ajuda" style="margin:0 0 8px"><b>Trancar tudo</b>: todos os cursos ficam só em apresentação (ninguém abre as aulas, nem os matriculados) e todas as salas grátis ficam fechadas. <b>Abrir tudo</b>: volta tudo a funcionar.</p><div class="res"><button type="button" class="btn btn-red btn-sm" data-ck-geral="trancar">🔒 Trancar tudo</button><button type="button" class="btn btn-gold btn-sm" data-ck-geral="abrir">🔓 Abrir tudo</button></div></div>
-      <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}${etuChaveSw("ckChat", !etuChv("cfg:chat-off"), "Chat dos alunos ligado", "Desligado: os alunos só leem as conversas; ninguém escreve (a Direção continua escrevendo).")}${etuChaveSw("ckVin", !etuChv("cfg:vinheta-off"), "Vinheta com música ao abrir", "Ao entrar numa sala, disciplina, aula ou vídeo: o brasão aparece e toca a música da escola (até 1 minuto; no vídeo, só na abertura). Há sempre o botão “Silenciar a música”.")}${etuChaveSw("ckLab", !etuChv("cfg:lab-off"), "🔬 Laboratório de Investigação Bíblica visível", "Trancado: o cartão da página inicial, o item do Menu e a página do Laboratório somem para os alunos (a Direção continua vendo).")}${etuChaveSw("ckLabAmo", !etuChv("cfg:lab-amostra-off"), "🔬 Amostra de estudo no Laboratório", "Trancado: a amostra “O primogênito de toda a criação” deixa de aparecer; ficam só os cartões e as perguntas.")}</div>`;
+      <div class="ck-card">${etuChaveSw("ckDown", !!CONFIG.BIB_DOWNLOAD, "Permitir baixar os PDFs grátis", "Desligado: as apostilas grátis só podem ser lidas na plataforma.")}${etuChaveSw("ckChat", !etuChv("cfg:chat-off"), "Chat dos alunos ligado", "Desligado: os alunos só leem as conversas; ninguém escreve (a Direção continua escrevendo).")}${etuChaveSw("ckVin", !etuChv("cfg:vinheta-off"), "Vinheta com música ao abrir", "Ao entrar numa sala, disciplina, aula ou vídeo: o brasão aparece e toca a música da escola (até 1 minuto; no vídeo, só na abertura). Há sempre o botão “Silenciar a música”.")}${etuChaveSw("ckLab", !etuChv("cfg:lab-off"), "📜 Sala Bereia visível", "Trancado: o cartão da página inicial, o item do Menu e a página da Sala Bereia somem para os alunos (a Direção continua vendo).")}${etuChaveSw("ckLabAmo", !etuChv("cfg:lab-amostra-off"), "📜 Amostra de estudo na Sala Bereia", "Trancado: a amostra “O primogênito de toda a criação” deixa de aparecer; ficam só os cartões e as perguntas.")}</div>`;
   } else if (nivel === "cursos") {
     trilha += ` › <a ${ir(["cursos"])}>Cursos</a>`;
     if (cam.length === 1) {
@@ -11603,7 +11604,7 @@ function etuChavesDesenha() {
       try { await etuSalvaCurso(c, { ativo: v !== "oculto", em_breve: v === "previa" }); redesenha(); ok((v === "aberto" ? "🔓 ABERTO" : v === "previa" ? "👁 SÓ APRESENTAÇÃO" : "🔒 OCULTO") + " — " + (c.titulo || "Curso")); } catch (e) { erro(e); }
     });
     { const cht = r.querySelector("#ckChat"); if (cht) cht.onchange = async () => { try { await etuChvSet(cht.checked ? [] : ["cfg:chat-off"], cht.checked ? ["cfg:chat-off"] : []); redesenha(); ok(cht.checked ? "💬 CHAT LIGADO" : "⏸ CHAT PAUSADO"); } catch (e) { alert(e.message || e); } }; }
-    { const lb = r.querySelector("#ckLab"); if (lb) lb.onchange = async () => { try { await etuChvSet(lb.checked ? [] : ["cfg:lab-off"], lb.checked ? ["cfg:lab-off"] : []); redesenha(); etuLabAplica(); ok(lb.checked ? "🔓 LABORATÓRIO VISÍVEL" : "🔒 LABORATÓRIO TRANCADO"); } catch (e) { lb.checked = !lb.checked; erro(e); } }; }
+    { const lb = r.querySelector("#ckLab"); if (lb) lb.onchange = async () => { try { await etuChvSet(lb.checked ? [] : ["cfg:lab-off"], lb.checked ? ["cfg:lab-off"] : []); redesenha(); etuLabAplica(); ok(lb.checked ? "🔓 SALA BEREIA VISÍVEL" : "🔒 SALA BEREIA TRANCADA"); } catch (e) { lb.checked = !lb.checked; erro(e); } }; }
     { const la = r.querySelector("#ckLabAmo"); if (la) la.onchange = async () => { try { await etuChvSet(la.checked ? [] : ["cfg:lab-amostra-off"], la.checked ? ["cfg:lab-amostra-off"] : []); redesenha(); etuLabAplica(); ok(la.checked ? "🔓 AMOSTRA ABERTA" : "🔒 AMOSTRA TRANCADA"); } catch (e) { la.checked = !la.checked; erro(e); } }; }
     { const vi = r.querySelector("#ckVin"); if (vi) vi.onchange = async () => { try { await etuChvSet(vi.checked ? [] : ["cfg:vinheta-off"], vi.checked ? ["cfg:vinheta-off"] : []); redesenha(); ok(vi.checked ? "🎵 VINHETA LIGADA" : "🔇 VINHETA DESLIGADA"); if (vi.checked) etuVinheta("Escola Teológica União", "Vinheta de abertura"); } catch (e) { vi.checked = !vi.checked; erro(e); } }; }
     r.querySelectorAll("[id^=ckCert-]").forEach((i) => i.onchange = async () => {
@@ -13989,7 +13990,7 @@ nav.main a[data-ic]::before{content:attr(data-ic);display:inline-block;width:30p
   // ícones dos cartões da Direção, das abas e do menu
   const IQA = [[/apostila, v[ií]deo ou prova/i, "📥", "azul"], [/estudo ou esbo/i, "📝", "verde"], [/pagamento/i, "💳", "ouro"], [/acompanhar alunos/i, "👥", "azul"], [/aviso|mural/i, "📣", "bordo"], [/assistente da dire/i, "🏛️", "roxo"], [/contabilidade/i, "📊", "teal"], [/minha conta|senha/i, "🔐", "cinza"], [/guardar e baixar/i, "🗂️", "azul"], [/atendimento/i, "💬", "verde"], [/configurar o assistente/i, "⚙️", "roxo"], [/meus dados/i, "📁", "ouro"], [/cursos com certificado/i, "🎓", "bordo"], [/escola b[ií]blica/i, "⛪", "verde"], [/estudos e esbo/i, "📖", "teal"], [/central de chaves/i, "🔑", "ouro"], [/tv/i, "📺", "azul"], [/biblioteca/i, "🎓", "roxo"], [/assistente/i, "🤖", "roxo"], [/salas?/i, "🏫", "teal"], [/v[ií]deo/i, "🎬", "bordo"]];
   const ITAB = { alunos: "👥", pagamentos: "💳", cursos: "🎓", aulas: "📥", arquivos: "🗂️", estudos: "📖", mural: "📣", atendimentos: "💬", assistente: "🤖", secretario: "🏛️", contab: "📊", config: "⚙️", divulgacao: "📢" };
-  const INAV = { "#inicio": "🏠", "#cursos": "🎓", "#metodo": "🧭", "#videoaulas": "🎬", "#estudos": "📚", "#previa": "🎁", "#depoimentos": "💬", "#matricula": "📝", "#contato": "📞", "#verificar": "🛡️", "#mais": "➕", "#entrar": "🔐", "#direcao": "🏛️", "#aluno": "👤", "#admin": "🏛️", "#sair": "🚪", "#salas": "🏫", "#loja": "🛍️", "#agenda": "📅", "#laboratorio": "🔬" };
+  const INAV = { "#inicio": "🏠", "#cursos": "🎓", "#metodo": "🧭", "#videoaulas": "🎬", "#estudos": "📚", "#previa": "🎁", "#depoimentos": "💬", "#matricula": "📝", "#contato": "📞", "#verificar": "🛡️", "#mais": "➕", "#entrar": "🔐", "#direcao": "🏛️", "#aluno": "👤", "#admin": "🏛️", "#sair": "🚪", "#salas": "🏫", "#loja": "🛍️", "#agenda": "📅", "#bereia": "📜" };
   const enfeita = () => {
     document.querySelectorAll("#qaAdmin > button, #qaAdmin > a, #qaAdmin .qa").forEach((b) => { if (b.dataset.ic) return; const t = (b.querySelector("b") || b).textContent; const r = IQA.find(([re]) => re.test(t)); if (r) { b.dataset.ic = r[1]; b.style.setProperty("--ic", C[r[2]]); } });
     document.querySelectorAll(".tabs [data-tab]").forEach((b) => { if (!b.dataset.ic) { const ic = ITAB[b.dataset.tab] || (/divulga/i.test(b.textContent) ? "📢" : ""); if (ic) b.dataset.ic = ic; } });
