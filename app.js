@@ -6154,7 +6154,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 161 · 27/12/2026";
+  var VERSAO = "Versão 162 · 27/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -10961,6 +10961,7 @@ function etuLeitorProtegido(url, titulo, todas) {
   L.dataset.u = url; L.dataset.t = titulo || "";
   L.setAttribute("role", "dialog");
   L.setAttribute("aria-label", "Leitura: " + (titulo || ""));
+  L.style.zIndex = "100010";
   L.innerHTML = `<style>.leitor-prot .lp-corpo{flex:1;overflow:auto;background:#5b5f6b;padding:12px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .leitor-prot canvas{display:block;margin:0 auto 12px;max-width:100%;height:auto;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none}
 .leitor-prot .lp-pg{position:relative;width:fit-content;max-width:100%;margin:0 auto}
@@ -13506,7 +13507,7 @@ var ETU_LJ_INFO = {
     document.body.appendChild(d);
     d.onclick = (e) => {
       if (e.target === d || e.target.closest(".x")) { d.remove(); return; }
-      if (e.target.closest("[data-am]")) { try { etuLeitorProtegido(I.amostra, "Amostra · " + p.disc, true); } catch (x) { window.open(I.amostra, "_blank"); } return; }
+      if (e.target.closest("[data-am]")) { d.remove(); try { etuLeitorProtegido(I.amostra, "Amostra · " + p.disc, true); } catch (x) { window.open(I.amostra, "_blank"); } return; }
       if (e.target.closest("[data-cp]")) { const c = etuCarrinho(); if (!c.some((x) => x.id === id)) { c.push({ id: p.id, disc: p.disc, cursoT: p.sub || "", preco: p.preco }); etuCarrinhoSalva(c); } d.remove(); etuLoja(); setTimeout(() => { const k = document.querySelector("#lojaBox .lj-cart"); if (k) k.scrollIntoView({ behavior: "smooth", block: "center" }); }, 300); }
     };
   };
