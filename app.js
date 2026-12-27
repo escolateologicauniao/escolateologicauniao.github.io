@@ -6154,7 +6154,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 159 · 22/12/2026";
+  var VERSAO = "Versão 160 · 27/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -14129,4 +14129,133 @@ nav.main a[data-ic]::before{content:attr(data-ic);display:inline-block;width:30p
   const tudo = () => { try { enfeita(); lupa(); posLupa(); menuIt(); } catch (e) {} };
   tudo(); setInterval(tudo, 1500); addEventListener("hashchange", () => setTimeout(tudo, 300));
   setTimeout(boas, 6000);
+})();
+
+/* ===== Versão 160 · Livros da Loja colocados pela Direção (sem mexer no código) ===== */
+(function () {
+  const TIPO = "Livro da Loja";
+  const RX = /\s*#lojalivro (\{[\s\S]*\})\s*$/;
+  const EST = [["basico", "Conhecendo as Doutrinas da Fé"], ["especial", "Especializações"], ["medio", "Formação Bíblica e Ministerial"], ["avancado", "Aprofundamento Teológico"]];
+  window.ETU_LIVROS_LOJA = window.ETU_LIVROS_LOJA || [];
+  const meta = (e) => { const m = String((e && e.descricao) || "").match(RX); try { return m ? JSON.parse(m[1]) : {}; } catch (x) { return {}; } };
+  const texto = (e) => String((e && e.descricao) || "").replace(RX, "").trim();
+  const separa = (l) => { l = l || []; window.ETU_LIVROS_LOJA = l.filter((e) => e.tipo === TIPO); return l.filter((e) => e.tipo !== TIPO); };
+  let origEst = null;
+  try {
+    if (API && API.estudos) {
+      origEst = API.estudos.bind(API);
+      API.estudos = async function () { return separa(await origEst()); };
+    }
+  } catch (e) {}
+  try { if (S && Array.isArray(S.estudos) && S.estudos.some((e) => e.tipo === TIPO)) S.estudos = separa(S.estudos); } catch (e) {}
+  const recarrega = async () => { try { if (origEst) separa(await origEst()); } catch (e) {} };
+
+  // 1. Os livros entram no catálogo da Loja
+  const origCat = etuCatalogo;
+  etuCatalogo = function () {
+    const L = origCat();
+    const adm = etuAdm();
+    (window.ETU_LIVROS_LOJA || []).forEach((e) => {
+      if (e.ativo === false && !adm) return;
+      const m = meta(e), id = "lv|" + e.id;
+      if (L.some((x) => x.id === id)) return;
+      L.push({ id, curso: EST.some((x) => x[0] === m.estante) ? m.estante : "especial", ordem: 100 + (+e.ordem || 0), disc: e.titulo, sub: m.sub || "", base: e.titulo, preco: +m.preco || 40, pronta: e.ativo !== false, amostra: false, livroLoja: e.id });
+      ETU_LJ_INFO[id] = { titulo: e.titulo, pags: +m.pags || 0, amostra: e.pdf_url || "", resumo: texto(e), perg: m.perg && m.perg.length ? m.perg : null, capa: m.capa || "" };
+    });
+    return L;
+  };
+
+  // 2. Capa própria nos cartões e nos detalhes
+  const capaDe = (id) => { const i = ETU_LJ_INFO[id]; return i && i.capa ? i.capa : ""; };
+  const enfeita = () => {
+    const r = document.getElementById("lojaBox");
+    if (!r) return;
+    r.querySelectorAll(".lj-card[data-id^='lv|']").forEach((c) => {
+      const u = capaDe(c.dataset.id), cp = c.querySelector(".lj-capa");
+      if (!u || !cp || cp.dataset.capa) return;
+      cp.dataset.capa = "1";
+      cp.style.background = `#0F1E3D url("${u}") center/cover no-repeat`;
+      cp.querySelectorAll("img,b,small").forEach((x) => x.style.visibility = "hidden");
+    });
+    const det = document.getElementById("ljDet");
+    if (det && !det.dataset.capa) {
+      const t = (det.querySelector("h3") || {}).textContent || "";
+      const p = (window.ETU_LIVROS_LOJA || []).find((e) => e.titulo === t), cp = det.querySelector(".cp");
+      if (p && cp) { const u = capaDe("lv|" + p.id); if (u) { det.dataset.capa = "1"; cp.style.background = `#0F1E3D url("${u}") center/cover no-repeat`; cp.querySelectorAll("img,b").forEach((x) => x.style.visibility = "hidden"); } }
+    }
+    if (etuAdm() && r.querySelector(".lj-hero") && !document.getElementById("lvAdm")) painel(r);
+  };
+
+  // 3. Painel da Direção dentro da Loja
+  const painel = (r) => {
+    const L = window.ETU_LIVROS_LOJA || [];
+    const box = document.createElement("div");
+    box.id = "lvAdm"; box.className = "lj-ad"; box.style.margin = "16px 0";
+    box.innerHTML = `<b>📚 Livros da Loja · somente a Direção vê</b>
+      <p style="margin:6px 0 10px;font-size:15px">Escolha a apostila no celular ou no Google Drive e ela entra direto na vitrine, com capa, apresentação, amostra grátis e preço.</p>
+      <button type="button" class="btn btn-gold" id="lvNovo" style="width:100%">➕ Colocar livro na Loja</button>
+      ${L.length ? `<div style="margin-top:12px">${L.map((e) => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid rgba(201,162,74,.4);padding:8px 0"><span><b>${esc(e.titulo)}</b><br><small>${e.ativo === false ? "Escondido" : "À venda"} · ${etuBRL(+meta(e).preco || 40)}</small></span><span style="display:flex;gap:6px"><button type="button" class="btn btn-line btn-sm" data-lv-ed="${esc(String(e.id))}">Editar</button><button type="button" class="btn btn-red btn-sm" data-lv-del="${esc(String(e.id))}">Excluir</button></span></div>`).join("")}</div>` : ""}`;
+    const hero = r.querySelector(".lj-info") || r.querySelector(".lj-hero");
+    hero.insertAdjacentElement("afterend", box);
+    box.querySelector("#lvNovo").onclick = () => dlg(null);
+    box.querySelectorAll("[data-lv-ed]").forEach((b) => b.onclick = () => dlg(L.find((e) => String(e.id) === b.dataset.lvEd)));
+    box.querySelectorAll("[data-lv-del]").forEach((b) => b.onclick = () => {
+      const e = L.find((x) => String(x.id) === b.dataset.lvDel); if (!e) return;
+      confirmBox("Tirar “" + e.titulo + "” da Loja? Os arquivos continuam guardados.", async () => { await API.delEstudo(e.id); await recarrega(); refaz(); });
+    });
+  };
+  const refaz = () => { const a = document.getElementById("lvAdm"); if (a) a.remove(); try { etuLoja(); } catch (e) {} };
+
+  // 4. Janela para colocar ou editar um livro
+  const dlg = (e) => {
+    const m = e ? meta(e) : {};
+    const precos = [40, 50, 60, 70];
+    modal(`<h3>${e ? "Editar livro da Loja" : "Colocar livro na Loja"}</h3>
+      <label for="lvTit">Título do livro</label><input id="lvTit" value="${esc((e && e.titulo) || "")}" placeholder="Ex.: Teologia do Versículo — Gênesis 1.1">
+      <label for="lvSub">Subtítulo (aparece abaixo do título)</label><input id="lvSub" value="${esc(m.sub || "")}" placeholder="Ex.: No princípio, criou Deus os céus e a terra">
+      <div class="grid2"><div><label for="lvEst">Estante</label><select id="lvEst">${EST.map(([k, t]) => `<option value="${k}" ${(m.estante || "especial") === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div><label for="lvPre">Preço</label><select id="lvPre">${precos.map((v) => `<option value="${v}" ${(+m.preco || 40) === v ? "selected" : ""}>${etuBRL(v)}</option>`).join("")}</select></div></div>
+      <label for="lvApr">Apresentação do livro (cole aqui o texto da breve)</label><textarea id="lvApr" rows="6">${esc(texto(e))}</textarea>
+      <label for="lvPer">Perguntas que o livro responde (uma por linha, opcional)</label><textarea id="lvPer" rows="4">${esc((m.perg || []).join("\n"))}</textarea>
+      <label for="lvCapa">Capa do livro (imagem)</label><input id="lvCapa" value="${esc(m.capa || "")}" placeholder="Escolha a imagem abaixo ou cole um link">
+      <div class="res" style="margin-top:6px;align-items:center"><label class="btn btn-line btn-sm" style="margin:0">Escolher imagem da capa<input type="file" accept="image/*" id="lvCapaF" style="display:none"></label><span class="upmsg" id="lvCapaMsg" style="font-size:14px;color:var(--muted)">PNG ou JPG</span></div>
+      <label for="lvAmo">Amostra grátis (PDF que o visitante pode ler)</label><input id="lvAmo" value="${esc((e && e.pdf_url) || "")}" placeholder="https://drive.google.com/file/d/...">${uploadField("lvAmo", true)}
+      <label for="lvCom">Apostila completa (fica guardada só para a Direção enviar ao comprador)</label><input id="lvCom" value="" placeholder="Escolha o PDF completo abaixo">${uploadField("lvCom", false)}
+      <p style="font-size:14px;color:var(--muted);margin:4px 0 0">A apostila completa vai para <b>Arquivos da escola</b>, que só a Direção abre. Ela não aparece na Loja nem para os visitantes.</p>
+      <div class="grid2"><div><label for="lvPag">Número de páginas</label><input id="lvPag" type="number" value="${+m.pags || ""}"></div>
+      <div><label for="lvOrd">Ordem na estante</label><input id="lvOrd" type="number" value="${(e && e.ordem) != null ? e.ordem : (window.ETU_LIVROS_LOJA || []).length + 1}"></div></div>
+      <div class="check" style="margin-top:12px"><input type="checkbox" id="lvAt" ${e && e.ativo === false ? "" : "checked"}><label for="lvAt" style="margin:0;font-family:inherit;font-size:16px;letter-spacing:0;color:var(--ink);font-weight:400">À venda na Loja (desmarque para esconder)</label></div>
+      <div class="msg hidden" id="lvMsg"></div>
+      <div class="acts"><button class="btn btn-line" data-close>Cancelar</button><button class="btn btn-gold" id="lvOk">Salvar</button></div>`, (r, close) => {
+      bindUploads(r);
+      r.querySelector("#lvCapaF").onchange = async (ev) => {
+        const f = ev.target.files[0], msg = r.querySelector("#lvCapaMsg"); if (!f) return;
+        if (f.size > 10 * 1024 * 1024) { msg.textContent = "Imagem maior que 10 MB."; return; }
+        msg.textContent = "Enviando a capa… aguarde.";
+        try { r.querySelector("#lvCapa").value = await API.enviarArquivo(f, true); msg.innerHTML = '<b style="color:var(--ok)">Capa enviada.</b>'; } catch (x) { msg.textContent = x.message; }
+      };
+      r.querySelector("#lvOk").onclick = async () => {
+        const t = r.querySelector("#lvTit").value.trim();
+        if (!t) return show(r.querySelector("#lvMsg"), "Informe o título do livro.", "err");
+        const dados = {
+          sub: r.querySelector("#lvSub").value.trim(),
+          estante: r.querySelector("#lvEst").value,
+          preco: +r.querySelector("#lvPre").value,
+          capa: r.querySelector("#lvCapa").value.trim(),
+          pags: +r.querySelector("#lvPag").value || 0,
+          perg: r.querySelector("#lvPer").value.split("\n").map((x) => x.replace(/^\s*\d+[.)\\]*\s*/, "").trim()).filter(Boolean)
+        };
+        const desc = r.querySelector("#lvApr").value.trim() + "\n#lojalivro " + JSON.stringify(dados);
+        try {
+          await API.saveEstudo({ id: e ? e.id : void 0, tipo: TIPO, titulo: t, descricao: desc, pdf_url: r.querySelector("#lvAmo").value.trim(), ordem: +r.querySelector("#lvOrd").value || 0, ativo: r.querySelector("#lvAt").checked });
+          await recarrega();
+          close();
+          refaz();
+        } catch (x) { show(r.querySelector("#lvMsg"), x.message, "err"); }
+      };
+    });
+  };
+
+  recarrega().then(() => { try { if (document.querySelector("#lojaBox .lj-hero")) refaz(); } catch (e) {} });
+  setInterval(enfeita, 1200);
 })();
