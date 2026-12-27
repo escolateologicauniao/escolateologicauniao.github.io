@@ -14190,7 +14190,7 @@ nav.main a[data-ic]::before{content:attr(data-ic);display:inline-block;width:30p
   const painel = (r) => {
     const L = window.ETU_LIVROS_LOJA || [];
     const box = document.createElement("div");
-    box.id = "lvAdm"; box.className = "lj-ad"; box.style.margin = "16px 0";
+    box.id = "lvAdm"; box.style.cssText = "background:#FFF7E0;border:1.5px dashed #C9A24A;border-radius:14px;padding:14px;margin:16px 0;color:#1B2238";
     box.innerHTML = `<b>📚 Livros da Loja · somente a Direção vê</b>
       <p style="margin:6px 0 10px;font-size:15px">Escolha a apostila no celular ou no Google Drive e ela entra direto na vitrine, com capa, apresentação, amostra grátis e preço.</p>
       <button type="button" class="btn btn-gold" id="lvNovo" style="width:100%">➕ Colocar livro na Loja</button>
