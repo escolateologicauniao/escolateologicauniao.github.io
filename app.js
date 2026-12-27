@@ -14259,3 +14259,95 @@ nav.main a[data-ic]::before{content:attr(data-ic);display:inline-block;width:30p
   recarrega().then(() => { try { if (document.querySelector("#lojaBox .lj-hero")) refaz(); } catch (e) {} });
   setInterval(enfeita, 1200);
 })();
+
+/* ===== Versão 160 · Buscar com todos os cursos e Matrícula com todas as opções ===== */
+(function () {
+  const sem = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const cor = (c) => c.id === "basico" ? "linear-gradient(150deg,#1E3463,#0F1E3D)" : c.id === "medio" ? "linear-gradient(150deg,#8E2A3B,#4A1019)" : c.id === "avancado" ? "linear-gradient(150deg,#235A42,#0F2A20)" : "linear-gradient(150deg,#7A5B17,#3A2A08)";
+  const st = document.createElement("style");
+  st.textContent = `.bs-tudo{margin:18px 0 6px}.bs-tudo h3{font-family:Cinzel,Georgia,serif;color:#7A1F2B;font-size:17px;letter-spacing:.06em;margin:18px 0 10px}
+.bs-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(min-width:700px){.bs-grade{grid-template-columns:repeat(3,1fr)}}
+.bs-c{display:flex;flex-direction:column;justify-content:space-between;min-height:96px;border-radius:14px;padding:12px;color:#fff;text-decoration:none;border:1.5px solid #C9A24A;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.bs-c b{font-family:Cinzel,Georgia,serif;font-size:15px;line-height:1.3}.bs-c small{font-size:12.5px;color:#F1E3BC;letter-spacing:.04em}
+.bs-c i{font-style:normal;align-self:flex-start;font-size:11.5px;letter-spacing:.1em;background:rgba(255,255,255,.16);border:1px solid rgba(226,196,122,.7);border-radius:99px;padding:2px 8px;margin-bottom:6px}
+.bs-c.cl{background:#FFFDF6;color:#1B2238}.bs-c.cl small{color:#6B6150}.bs-c.cl i{background:#F4E7C2;color:#7A1F2B;border-color:#C9A24A}
+.bs-sug{margin-top:12px;padding:12px;border:1px dashed #C9A24A;border-radius:12px;background:#FFF7E0}.bs-sug button{border:0;background:none;color:#7A1F2B;font:700 17px Georgia,serif;text-decoration:underline;cursor:pointer;padding:0}`;
+  document.head.appendChild(st);
+
+  // 1. Página Buscar: todos os cursos, salas, biblioteca e loja, em cartões coloridos
+  const painelBusca = () => {
+    const inp = document.getElementById("bsIn");
+    if (!inp) return;
+    const cursos = (typeof ativosCursos === "function" ? ativosCursos() : []);
+    const sig = cursos.map((c) => c.id + c.titulo + c.em_breve).join("|");
+    let p = document.getElementById("bsTudo");
+    if (p && p.dataset.sig === sig) return;
+    if (!p) { p = document.createElement("div"); p.id = "bsTudo"; p.className = "bs-tudo"; (document.getElementById("bsRes") || inp).insertAdjacentElement("afterend", p); }
+    p.dataset.sig = sig;
+    const formacao = cursos.filter((c) => c.tipo !== "extra"), extras = cursos.filter((c) => c.tipo === "extra");
+    const card = (c) => `<a class="bs-c" href="#curso-${esc(c.id)}" style="background:${cor(c)}"><i>${c.em_breve ? "EM BREVE" : "CURSO"}</i><b>${esc(c.titulo)}</b><small>${esc(c.cat || (c.tipo === "extra" ? "Curso extra" : "Formação em Teologia"))}</small></a>`;
+    const atalho = (h, t, d, s) => `<a class="bs-c cl" href="${h}"><i>${s}</i><b>${t}</b><small>${d}</small></a>`;
+    p.innerHTML = `<h3>Todos os cursos da escola</h3><p style="margin:0 0 8px;color:#6B6150;font-size:15px">Toque no curso para ver as disciplinas.</p><h3 style="margin-top:6px">Formação em Teologia</h3><div class="bs-grade">${formacao.map(card).join("")}</div>
+      ${extras.length ? `<h3>Outros cursos</h3><div class="bs-grade">${extras.map(card).join("")}</div>` : ""}
+      <h3>Estudos e salas</h3><div class="bs-grade">
+        ${atalho("#salas", "Salas de estudo", "Pregação, Escola Dominical, apologética e mais", "GRÁTIS")}
+        ${atalho("#estudos", "Biblioteca gratuita", "Esboços, estudos, revistas e apostilas", "GRÁTIS")}
+        ${atalho("#videoaulas", "Videoaulas", "As aulas em vídeo da escola", "VÍDEO")}
+        ${atalho("#loja", "Loja ETU", "Livros e apostilas avulsas", "LOJA")}
+        ${atalho("#matricula", "Matrícula", "Como se matricular e pagar", "MATRÍCULA")}
+        ${atalho("#desafio", "Desafio Bíblico", "Perguntas e respostas da Bíblia", "JOGO")}</div>`;
+  };
+
+  // 2. Busca: livros da loja e "você quis dizer…" quando a palavra vem com erro
+  const lev = (a, b) => { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; const d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
+  const vocab = () => {
+    const t = [];
+    try { ativosCursos().forEach((c) => { t.push(c.titulo); discsOf(c.id).forEach((d) => t.push(d.nome)); }); } catch (e) {}
+    try { (S.estudos || []).forEach((e) => t.push(e.titulo)); } catch (e) {}
+    try { etuCatalogo().forEach((p) => t.push(p.disc)); } catch (e) {}
+    ["Trindade", "Espírito Santo", "Cristologia", "Escatologia", "Salvação", "Bíblia", "Pregação", "Soteriologia", "Pneumatologia", "Angelologia", "Eclesiologia", "Bibliologia", "Gênesis", "Apocalipse", "Daniel"].forEach((x) => t.push(x));
+    const w = {}; t.join(" ").split(/[^A-Za-zÀ-ÿ]+/).filter((x) => x.length > 3).forEach((x) => { w[sem(x)] = w[sem(x)] || x; });
+    return w;
+  };
+  const origBuscar = buscar;
+  buscar = function () {
+    origBuscar();
+    const R = document.getElementById("bsRes"), q = sem(((document.getElementById("bsIn") || {}).value || "").trim());
+    if (!R || q.length < 2) return;
+    let livros = [];
+    try { livros = etuCatalogo().filter((p) => p.pronta && sem(p.disc + " " + (p.sub || "")).includes(q)); } catch (e) {}
+    if (livros.length) {
+      const nada = /Nada encontrado/.test(R.textContent);
+      const html = livros.map((p) => `<a href="#loja"><small>LOJA · LIVRO</small><b>${esc(p.disc)}</b><span>${esc(p.sub || "")} · ${etuBRL(p.preco)}</span></a>`).join("");
+      if (nada) R.innerHTML = `<p style="color:var(--muted);margin:14px 0 4px">${livros.length} resultado${livros.length === 1 ? "" : "s"}</p>` + html; else R.insertAdjacentHTML("beforeend", html);
+    }
+    if (/Nada encontrado/.test(R.textContent)) {
+      const W = vocab(), pal = q.split(/\s+/);
+      let troca = false;
+      const nova = pal.map((p) => { if (p.length < 4 || W[p]) return W[p] || p; let best = "", bd = 3; Object.keys(W).forEach((k) => { const d = lev(p, k); if (d < bd) { bd = d; best = k; } }); if (best) { troca = true; return W[best]; } return p; }).join(" ");
+      if (troca) {
+        R.insertAdjacentHTML("beforeend", `<div class="bs-sug">Você quis dizer: <button type="button" id="bsSugB">${esc(nova.charAt(0).toUpperCase() + nova.slice(1))}</button>?</div>`);
+        document.getElementById("bsSugB").onclick = () => { const i = document.getElementById("bsIn"); i.value = nova; buscar(); };
+      }
+    }
+  };
+  try { const i = document.getElementById("bsIn"); if (i) i.oninput = () => buscar(); } catch (e) {}
+
+  // 3. Matrícula: todos os cursos aparecem; os que ainda não abriram ficam marcados "em breve"
+  const origFill = fillSelects;
+  fillSelects = function () {
+    origFill();
+    const cursos = ativosCursos(), f = cursos.filter((c) => c.tipo !== "extra"), x = cursos.filter((c) => c.tipo === "extra");
+    const op = (c) => { const fechado = c.em_breve || (c.tipo === "extra" && !lessonsOf(c.id).length); return `<option value="${esc(c.id)}"${fechado ? " disabled" : ""}>${esc(c.titulo)}${fechado ? " (em breve)" : ""}</option>`; };
+    ["#sCurso", "#mCursoSel"].forEach((id) => {
+      const el = document.querySelector(id); if (!el) return;
+      const v = el.value;
+      el.innerHTML = `<option value="" disabled>Escolha o curso</option><optgroup label="Formação em Teologia">${f.map(op).join("")}</optgroup>${x.length ? `<optgroup label="Outros cursos">${x.map(op).join("")}</optgroup>` : ""}`;
+      const ok = [...el.options].filter((o) => o.value && !o.disabled);
+      el.value = v && ok.some((o) => o.value === v) ? v : (ok[0] ? ok[0].value : "");
+      if (!el.value) el.selectedIndex = 0;
+    });
+  };
+  try { fillSelects(); } catch (e) {}
+  setInterval(() => { try { const v = document.querySelector('[data-view="busca"]'); if (v && !v.classList.contains("hidden")) painelBusca(); } catch (e) {} }, 800);
+})();
