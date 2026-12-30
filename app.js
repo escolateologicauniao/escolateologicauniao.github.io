@@ -2137,7 +2137,7 @@ function videoBox(v, title, raw) {
 }
 async function stageHTML(a, cid) {
   if (!a) return { html: `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz">Aulas em preparação</span></div></div>` };
-  if (!etuAdm() && etuDiscTrancada(cid, a.disc_ordem || 1)) return { html: `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz" style="color:#E2C47A">DISCIPLINA TRANCADA</span></div></div><h3>${esc(a.titulo)}</h3><div class="seq-lock"><b>🔒 Esta disciplina está fechada no momento</b><p>A Direção da escola fechou temporariamente esta disciplina. Em breve ela estará disponível. O seu progresso fica guardado.</p></div>` };
+  if (!etuAdm() && (etuDiscTrancada(cid, a.disc_ordem || 1) || etuLibSt("a:" + a.id) === "trancado")) return { html: `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz" style="color:#E2C47A">DISCIPLINA TRANCADA</span></div></div><h3>${esc(a.titulo)}</h3><div class="seq-lock"><b>🔒 Esta disciplina está fechada no momento</b><p>A Direção da escola fechou temporariamente esta disciplina. Em breve ela estará disponível. O seu progresso fica guardado.</p></div>` };
   const full = hasAccess(cid) || etuLibAula(cid, a);
   const seqBloq = full && !a.previa && !etuSeqOk(cid, a);
   const readbar = `<div class="readbar" aria-label="Ajustes de leitura">Leitura: <button type="button" data-fs="-1" aria-label="Diminuir texto">A−</button><button type="button" data-fs="1" aria-label="Aumentar texto">A+</button><button type="button" data-night style="min-width:120px">${document.body.classList.contains("night") ? "Modo claro" : "Modo noturno"}</button></div>`;
@@ -6183,7 +6183,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 165 · 29/12/2026";
+  var VERSAO = "Versão 166 · 30/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -14806,4 +14806,191 @@ async function etuMeusLivros(box) {
   const tenta = () => { if (!S.profile || S.profile.is_admin) return; const a = document.getElementById("alunoAviso"); if (a) etuMeusLivros(a); const l = document.getElementById("lojaBox"); if (l) etuMeusLivros(l); };
   window.addEventListener("hashchange", () => setTimeout(tenta, 600));
   setTimeout(tenta, 2500);
+})();
+
+/* ===== Quadro de Liberações (Versão 166) =====
+   Cada material com o seu nome; ao tocar, a lista de todos os alunos para liberar ou trancar um por um ou todos de uma vez.
+   Chave nova: a:<aula> (uma aula avulsa, por exemplo de presente). */
+(function () {
+  const oAula = etuLibAula;
+  etuLibAula = function (cid, a) {
+    if (!a || !S.profile || S.profile.is_admin || S.profile.bloqueado) return false;
+    const st = etuLibSt("a:" + a.id);
+    if (st === "liberado") return true;
+    if (st === "trancado") return false;
+    return oAula(cid, a);
+  };
+  const oCurso = etuLibCurso;
+  etuLibCurso = function (cid) { return oCurso(cid) || (S.libs || []).some((x) => x.item.indexOf("a:") === 0 && etuLibSt(x.item) === "liberado" && lessonsOf(cid).some((a) => "a:" + a.id === x.item)); };
+})();
+
+const QL_CSS = `.ql-nav{display:flex;gap:6px;align-items:center;margin:4px 0 10px;flex-wrap:wrap;font-size:14px}.ql-nav a{color:#7A1E2C;cursor:pointer;text-decoration:underline}
+.ql-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid #E4D8B8;background:#fff;border-radius:12px;padding:11px 12px;margin:7px 0;font:inherit;cursor:pointer;color:#1B2238}.ql-it b{display:block;font-size:16px;color:#0F1E3D}.ql-it small{display:block;color:#7a7262;font-size:13px}.ql-it .ic{font-size:22px;flex:none}.ql-it .seta{margin-left:auto;color:#C9A24A;font-size:20px;flex:none}
+.ql-sec{margin:14px 0 4px;font-weight:700;color:#7A1E2C;letter-spacing:.04em;font-size:14px;text-transform:uppercase}
+.ql-al{border:1px solid #E4D8B8;border-radius:12px;padding:9px 11px;margin:6px 0;background:#fff}.ql-al b{font-size:15.5px;color:#0F1E3D}.ql-al small{display:block;color:#7a7262;font-size:12.5px}
+.ql-st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle}.ql-st.ok{background:#E3F2E8;color:#1F6B45}.ql-st.no{background:#FBE7E7;color:#B23A3A}.ql-st.pd{background:#EEE9DC;color:#6b6352}
+.ql-top{background:#0F1E3D;color:#F3E6C4;border-radius:12px;padding:12px;margin:6px 0 10px}.ql-top b{color:#E2C47A;font-size:17px;display:block}.ql-top small{color:#d9cfb4}`;
+function qlCss() { etuLibCss(); if (document.getElementById("qlCss")) return; const s = document.createElement("style"); s.id = "qlCss"; s.textContent = QL_CSS; document.head.appendChild(s); }
+
+let QL_CAM = [], QL_LIBS = [];
+async function etuQuadroLib(cam) {
+  qlCss();
+  await etuLibCarregaLoja();
+  try { S.alunos = await API.alunos(); } catch (e) {}
+  try { QL_LIBS = await API.todasLibs(); } catch (e) { alert(e.message); QL_LIBS = []; }
+  QL_CAM = cam || [];
+  modal(`<div id="qlBox"></div><div class="acts"><button class="btn btn-line" data-close>Fechar</button></div>`, (r) => { qlDesenha(r); });
+}
+window.etuQuadroLib = etuQuadroLib;
+
+function qlAlunos() { return (S.alunos || []).filter((a) => !a.is_admin).sort((x, y) => String(x.nome || "").localeCompare(String(y.nome || ""), "pt")); }
+function qlNome(k) {
+  const p = k.split(":"), t = p[0], v = p.slice(1).join(":");
+  if (t === "c") { const c = curso(v); return c ? c.titulo : v; }
+  if (t === "d") { const [cid, n] = v.split("|"); const c = curso(cid), d = discsOf(cid).find((x) => String(x.n) === n); return (c ? c.titulo + " · " : "") + "Disciplina " + n + (d ? " — " + d.nome : ""); }
+  if (t === "a") { const a = S.aulas.find((x) => x.id === v); return a ? (curso(a.curso_id) || {}).titulo + " · Aula " + a.ordem + " — " + a.titulo : "Aula"; }
+  if (t === "ap") { const pr = (etuProdutos() || []).find((x) => "ap:" + x.curso + "|" + x.ordem === k); return pr ? "Loja · " + pr.disc : "Apostila da Loja"; }
+  if (t === "lv") { const e = (window.ETU_LIVROS_LOJA || []).find((x) => "lv:" + x.id === k); return e ? "Loja · " + e.titulo : "Livro da Loja"; }
+  if (t === "s") { const s = ETU_SALAS.find((x) => x.id === v); return s ? "Sala · " + s.nome : "Sala"; }
+  if (t === "e") { let nm = "Apostila"; ETU_SALAS.forEach((s) => { try { const e = (etuDaSala(s, true) || []).find((x) => String(x.id) === v); if (e) nm = s.nome + " · " + e.titulo; } catch (x) {} }); return nm; }
+  return k;
+}
+function qlEstado(u, k) {
+  if (k.indexOf("c:") === 0) { const m = (u.matriculas || []).find((x) => x.curso_id === k.slice(2)); return !m ? "" : isActive(m) ? "liberado" : "trancado"; }
+  const r = QL_LIBS.find((x) => x.user_id === u.id && x.item === k);
+  return r ? r.status : "";
+}
+function qlTag(st) { return st === "liberado" ? '<span class="ql-st ok">🔓 LIBERADO</span>' : st === "trancado" ? '<span class="ql-st no">🔒 TRANCADO</span>' : '<span class="ql-st pd">PADRÃO</span>'; }
+function qlConta(k) { const al = qlAlunos(); const lib = al.filter((u) => qlEstado(u, k) === "liberado").length, tr = al.filter((u) => qlEstado(u, k) === "trancado").length; return `${lib} liberado${lib === 1 ? "" : "s"} · ${tr} trancado${tr === 1 ? "" : "s"}`; }
+
+function qlDesenha(r) {
+  r = r || document.querySelector("#qlBox") && document.querySelector("#qlBox").closest(".box, .modal, [role=dialog]") || document;
+  const box = (r.querySelector ? r : document).querySelector("#qlBox"); if (!box) return;
+  const cam = QL_CAM, ir = (c) => `data-qlir='${esc(JSON.stringify(c))}'`;
+  const it = (c, ic, t, s) => `<button type="button" class="ql-it" ${ir(c)}><span class="ic">${ic}</span><span><b>${esc(t)}</b>${s ? `<small>${s}</small>` : ""}</span><span class="seta">›</span></button>`;
+  const item = (k, ic, t, s) => `<button type="button" class="ql-it" data-qlk="${esc(k)}"><span class="ic">${ic}</span><span><b>${esc(t)}</b><small>${s ? esc(s) + " · " : ""}${qlConta(k)}</small></span><span class="seta">👥</span></button>`;
+  let nav = `<div class="ql-nav"><a ${ir([])}>Quadro</a>`, h = "";
+  if (!cam.length) {
+    h = `<h3>🗝️ Quadro de Liberações</h3><p style="color:var(--muted);margin:4px 0 10px">Tudo o que a escola oferece, com o nome. Toque num material para ver <b>todos os alunos</b> e liberar ou trancar um por um, ou todos de uma vez.</p>
+      ${it(["cursos"], "🎓", "Cursos", "Básico, Médio, Bacharel e especializações · cursos inteiros, disciplinas e aulas")}
+      ${it(["loja"], "📚", "Loja", "Cada livro e apostila da Loja")}
+      ${it(["salas"], "🏫", "Salas", "Cada sala inteira e cada apostila da sala")}
+      ${it(["alunos"], "👤", "Por aluno", "Escolha o aluno e veja tudo dele")}`;
+  } else if (cam[0] === "cursos" && cam.length === 1) {
+    nav += ` › <a ${ir(["cursos"])}>Cursos</a>`;
+    h = `<div class="ql-sec">Cursos</div>` + CURSOS.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0)).map((c) => it(["cursos", c.id], "🎓", c.titulo, discsOf(c.id).length + " disciplinas · " + lessonsOf(c.id).length + " aulas")).join("");
+  } else if (cam[0] === "cursos" && cam.length === 2) {
+    const c = curso(cam[1]); nav += ` › <a ${ir(["cursos"])}>Cursos</a> › <a ${ir(cam)}>${esc(c ? c.titulo : "")}</a>`;
+    h = `<div class="ql-sec">O curso inteiro</div>${item("c:" + cam[1], "🎓", "Curso inteiro — " + (c ? c.titulo : ""), "Matrícula: aulas, provas, certificado e carteirinha")}
+      <div class="ql-sec">Disciplinas</div>` + discsOf(cam[1]).map((d) => item("d:" + cam[1] + "|" + d.n, "📘", "Disciplina " + d.n + " — " + d.nome, "Toda a disciplina") + (d.aulas.length ? it(["cursos", cam[1], String(d.n)], "▶️", "Aulas da Disciplina " + d.n, d.aulas.length + " aula(s) · liberar uma aula avulsa") : "")).join("");
+  } else if (cam[0] === "cursos" && cam.length === 3) {
+    const c = curso(cam[1]), d = discsOf(cam[1]).find((x) => String(x.n) === cam[2]);
+    nav += ` › <a ${ir(["cursos"])}>Cursos</a> › <a ${ir(cam.slice(0, 2))}>${esc(c ? c.titulo : "")}</a> › <a ${ir(cam)}>Disciplina ${esc(cam[2])}</a>`;
+    h = `<div class="ql-sec">Aulas · ${esc(d ? d.nome : "")}</div>` + (d ? d.aulas : []).map((a) => item("a:" + a.id, "▶️", "Aula " + a.ordem + " — " + a.titulo, a.previa ? "Grátis para todos" : "")).join("");
+  } else if (cam[0] === "loja") {
+    nav += ` › <a ${ir(["loja"])}>Loja</a>`;
+    const pr = etuProdutos() || [], lv = window.ETU_LIVROS_LOJA || [];
+    h = `<div class="ql-sec">Apostilas das disciplinas</div>` + (pr.map((p) => item("ap:" + p.curso + "|" + p.ordem, "📗", p.disc, p.cursoT)).join("") || "<p>Nenhuma.</p>") +
+      `<div class="ql-sec">Livros</div>` + (lv.map((e) => item("lv:" + e.id, "📕", e.titulo, "")).join("") || "<p>Nenhum livro colocado ainda.</p>");
+  } else if (cam[0] === "salas" && cam.length === 1) {
+    nav += ` › <a ${ir(["salas"])}>Salas</a>`;
+    h = `<div class="ql-sec">Salas</div>` + ETU_SALAS.filter((x) => !x.href).map((s) => it(["salas", s.id], "🏫", s.n + ". " + s.nome, s.sub || "")).join("");
+  } else if (cam[0] === "salas" && cam.length === 2) {
+    const s = ETU_SALAS.find((x) => x.id === cam[1]); nav += ` › <a ${ir(["salas"])}>Salas</a> › <a ${ir(cam)}>${esc(s ? s.nome : "")}</a>`;
+    let l = []; try { l = etuDaSala(s, true) || []; } catch (e) {}
+    h = `<div class="ql-sec">A sala inteira</div>${item("s:" + cam[1], "🏫", "Sala inteira — " + (s ? s.nome : ""), "")}<div class="ql-sec">Apostilas desta sala</div>` + (l.map((e) => item("e:" + e.id, "📄", e.titulo, "")).join("") || "<p>Nenhuma apostila nesta sala ainda.</p>");
+  } else if (cam[0] === "alunos") {
+    nav += ` › <a ${ir(["alunos"])}>Por aluno</a>`;
+    h = `<input id="qlBusca" placeholder="Buscar aluno pelo nome" style="margin-bottom:8px">` + qlAlunos().map((u) => `<button type="button" class="ql-it ql-alb" data-qlal="${esc(u.id)}" data-nome="${esc(String(u.nome || "").toLowerCase())}"><span class="ic">👤</span><span><b>${esc(u.nome || "(sem nome)")}</b><small>${esc(u.email || "")}</small></span><span class="seta">›</span></button>`).join("");
+  }
+  box.innerHTML = nav + "</div>" + h;
+  box.querySelectorAll("[data-qlir]").forEach((b) => b.onclick = () => { QL_CAM = JSON.parse(b.dataset.qlir); qlDesenha(); });
+  box.querySelectorAll("[data-qlk]").forEach((b) => b.onclick = () => qlItem(b.dataset.qlk));
+  box.querySelectorAll("[data-qlal]").forEach((b) => b.onclick = () => { const u = (S.alunos || []).find((x) => x.id === b.dataset.qlal); if (u) dlgAcesso(u); });
+  const bu = box.querySelector("#qlBusca"); if (bu) bu.oninput = () => { const t = bu.value.trim().toLowerCase(); box.querySelectorAll(".ql-alb").forEach((x) => x.style.display = !t || x.dataset.nome.includes(t) ? "" : "none"); };
+}
+
+/* Um material: todos os alunos */
+function qlItem(k) {
+  const box = document.querySelector("#qlBox"); if (!box) return;
+  const curso_ = k.indexOf("c:") === 0, cidDo = curso_ ? k.slice(2) : k.indexOf("d:") === 0 ? k.slice(2).split("|")[0] : k.indexOf("a:") === 0 ? ((S.aulas.find((a) => "a:" + a.id === k) || {}).curso_id || "") : k.indexOf("ap:") === 0 ? k.slice(3).split("|")[0] : "";
+  let filtro = "todos";
+  const desenha = () => {
+    let al = qlAlunos();
+    if (filtro === "mat" && cidDo) al = al.filter((u) => (u.matriculas || []).some((m) => m.curso_id === cidDo && isActive(m)));
+    if (filtro === "lib") al = al.filter((u) => qlEstado(u, k) === "liberado");
+    if (filtro === "tr") al = al.filter((u) => qlEstado(u, k) === "trancado");
+    const lbl = curso_ ? ["Sem acesso", "🔓 Liberado", "🔒 Suspenso"] : ["Padrão", "🔓 Liberar", "🔒 Trancar"];
+    box.innerHTML = `<div class="ql-nav"><a data-qlvolta>‹ Voltar</a></div>
+      <div class="ql-top"><b>${esc(qlNome(k))}</b><small>${qlConta(k)} · ${qlAlunos().length} aluno(s) inscritos</small></div>
+      <div class="lb-mass"><button type="button" class="btn btn-gold btn-sm" data-qlall="liberado">🔓 Liberar para todos da lista</button><button type="button" class="btn btn-red btn-sm" data-qlall="trancado">🔒 Trancar todos da lista</button><button type="button" class="btn btn-line btn-sm" data-qlall="">↺ ${curso_ ? "Tirar o acesso de todos" : "Todos no padrão"}</button></div>
+      <label style="margin-top:8px">Mostrar</label><select id="qlFil"><option value="todos">Todos os alunos</option>${cidDo ? `<option value="mat">Só os matriculados neste curso</option>` : ""}<option value="lib">Só os liberados</option><option value="tr">Só os trancados</option></select>
+      <label style="margin-top:8px">Liberado até (opcional, vale para os próximos que o senhor liberar)</label><input type="date" id="qlAte">
+      <input id="qlBuscaA" placeholder="Buscar aluno pelo nome" style="margin:10px 0 4px">
+      <div id="qlLista">${al.map((u) => { const st = qlEstado(u, k); return `<div class="ql-al" data-u="${esc(u.id)}" data-nome="${esc(String(u.nome || "").toLowerCase())}"><b>${esc(u.nome || "(sem nome)")}</b>${qlTag(st)}<small>${esc(u.email || "")}</small><div class="lb-seg"><button type="button" data-v="" class="${st === "" ? "on" : ""}">${lbl[0]}</button><button type="button" data-v="liberado" class="${st === "liberado" ? "on" : ""}">${lbl[1]}</button><button type="button" data-v="trancado" class="${st === "trancado" ? "on" : ""}">${lbl[2]}</button></div></div>`; }).join("") || "<p>Nenhum aluno nesta lista.</p>"}</div><div class="msg" id="qlMsg"></div>`;
+    box.querySelector("#qlFil").value = filtro;
+    box.querySelector("#qlFil").onchange = (e) => { filtro = e.target.value; desenha(); };
+    box.querySelector("[data-qlvolta]").onclick = () => qlDesenha();
+    const bu = box.querySelector("#qlBuscaA"); bu.oninput = () => { const t = bu.value.trim().toLowerCase(); box.querySelectorAll(".ql-al").forEach((x) => x.style.display = !t || x.dataset.nome.includes(t) ? "" : "none"); };
+    const aplica = async (us, v) => {
+      const ate = box.querySelector("#qlAte").value || null;
+      if (curso_) {
+        const cid = k.slice(2);
+        for (const u of us) {
+          const m = (u.matriculas || []).find((x) => x.curso_id === cid);
+          if (v === "liberado") await API.setMatricula(u.id, cid, "ativo", ate || (m && m.expira_em) || null);
+          else if (v === "trancado") await API.setMatricula(u.id, cid, "bloqueado", (m && m.expira_em) || null);
+          else if (m) await API.delMatricula(u.id, cid);
+        }
+        S.alunos = await API.alunos();
+      } else {
+        if (v) await API.setLibs(us.map((u) => ({ user_id: u.id, item: k, status: v, expira_em: v === "liberado" ? ate : null })));
+        else await API.delLibs(us.map((u) => u.id), k);
+        QL_LIBS = await API.todasLibs();
+      }
+    };
+    box.querySelectorAll(".ql-al .lb-seg button").forEach((b) => b.onclick = async () => {
+      const el = b.closest(".ql-al"), u = (S.alunos || []).find((x) => x.id === el.dataset.u); if (!u) return;
+      el.querySelectorAll(".lb-seg button").forEach((x) => x.classList.toggle("on", x === b));
+      try { await aplica([u], b.dataset.v); etuCkAviso((b.dataset.v === "liberado" ? "🔓 LIBERADO — " : b.dataset.v === "trancado" ? "🔒 TRANCADO — " : "↺ ") + (u.nome || "")); desenha(); }
+      catch (e) { show(box.querySelector("#qlMsg"), e.message, "err"); }
+    });
+    box.querySelectorAll("[data-qlall]").forEach((b) => b.onclick = () => {
+      const us = [...box.querySelectorAll(".ql-al")].filter((x) => x.style.display !== "none").map((x) => (S.alunos || []).find((u) => u.id === x.dataset.u)).filter(Boolean);
+      if (!us.length) return;
+      const v = b.dataset.qlall;
+      confirmBox(`${v === "liberado" ? "Liberar" : v === "trancado" ? "Trancar" : curso_ ? "Tirar o acesso de" : "Voltar ao padrão"} “${qlNome(k)}” para ${us.length} aluno(s)?`, async () => {
+        try { await aplica(us, v); etuCkAviso("✓ Aplicado para " + us.length + " aluno(s)"); desenha(); }
+        catch (e) { show(box.querySelector("#qlMsg"), e.message, "err"); }
+      });
+    });
+  };
+  desenha();
+}
+
+/* Onde abrir o Quadro: Central de Chaves (início e aba Alunos) e atalho da Direção */
+(function () {
+  const poe = () => {
+    const home = document.querySelector(".ck .ck-home");
+    if (home && !home.querySelector("[data-ql-abre]")) {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.qlAbre = "1";
+      b.innerHTML = "<span>🗝️</span><b>Quadro de Liberações</b><small>Cada curso, disciplina, aula, livro, sala e apostila com o nome</small><em>Todos os alunos: liberar ou trancar um por um ou todos</em>";
+      home.prepend(b);
+    }
+    const lm = document.getElementById("ckLibMassa");
+    if (lm && !document.getElementById("ckQuadro")) {
+      const b = document.createElement("button"); b.type = "button"; b.id = "ckQuadro"; b.className = "btn btn-navy"; b.style.cssText = "width:100%;margin:0 0 10px"; b.dataset.qlAbre = "1";
+      b.textContent = "🗝️ Quadro de Liberações (por material, com todos os alunos)";
+      lm.before(b);
+    }
+    const qa = document.getElementById("qaAdmin");
+    if (qa && etuAdm() && !qa.querySelector(".qa-ql")) {
+      const ref = qa.querySelector(".qa-chaves"); const b = document.createElement("button"); b.type = "button";
+      b.className = (ref ? ref.className.replace(/qa-(tv|bib|luz)/g, "") : "") + " qa-ql"; b.dataset.qlAbre = "1";
+      b.innerHTML = "<b>🗝️ Quadro de Liberações</b><span>Cursos, disciplinas, aulas, Loja, salas e apostilas: liberar ou trancar para cada aluno ou para todos.</span>";
+      if (ref) ref.after(b); else qa.prepend(b);
+    }
+  };
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-ql-abre]"); if (b) { e.preventDefault(); e.stopPropagation(); try { const x = document.querySelector(".ck [data-close]"); if (x && b.closest(".ck")) x.click(); } catch (er) {} etuQuadroLib(); } }, true);
+  new MutationObserver(poe).observe(document.documentElement, { childList: true, subtree: true });
 })();
