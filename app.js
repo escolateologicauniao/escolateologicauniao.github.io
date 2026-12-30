@@ -691,6 +691,12 @@ function SupaBackend() {
     async bibLista() {
       return err(await sb2.from("assistente_biblioteca").select("id,area,titulo,descricao,modo,escopo,aprovado,liberados,trechos,criado_em").order("area").order("titulo"));
     },
+    async bibBusca(q, lim) {
+      return err(await sb2.from("assistente_trechos").select("id,biblio_id,ordem,texto").textSearch("busca", q, { config: "portuguese", type: "websearch" }).limit(lim || 40));
+    },
+    async bibTrechos(id) {
+      return err(await sb2.from("assistente_trechos").select("ordem,texto").eq("biblio_id", id).order("ordem"));
+    },
     async bibNovo(m, partes) {
       const r = await sb2.from("assistente_biblioteca").insert({ area: m.area, titulo: m.titulo, descricao: m.descricao || "", modo: m.modo || "consulta", escopo: m.escopo || "alunos", aprovado: !!m.aprovado, trechos: partes.length }).select("id").single();
       err(r); const id = r.data.id;
@@ -893,6 +899,24 @@ function SupaBackend() {
     },
     async delMatricula(uid, cid) {
       err(await sb2.from("matriculas").delete().eq("user_id", uid).eq("curso_id", cid));
+    },
+    async minhasLibs(uid) {
+      const r = await sb2.from("liberacoes").select("item,status,expira_em").eq("user_id", uid);
+      if (r.error) return [];
+      return r.data || [];
+    },
+    async todasLibs() {
+      const r = await sb2.from("liberacoes").select("user_id,item,status,expira_em");
+      if (r.error) throw new Error(/liberacoes/.test(r.error.message) ? "Falta rodar o arquivo 22_liberacoes.sql no Supabase." : r.error.message);
+      return r.data || [];
+    },
+    async setLibs(rows) {
+      if (!rows.length) return;
+      for (let i = 0; i < rows.length; i += 200) err(await sb2.from("liberacoes").upsert(rows.slice(i, i + 200).map((x) => ({ user_id: x.user_id, item: x.item, status: x.status, expira_em: x.expira_em || null })), { onConflict: "user_id,item" }));
+    },
+    async delLibs(uids, item) {
+      if (!uids.length) return;
+      for (let i = 0; i < uids.length; i += 200) err(await sb2.from("liberacoes").delete().eq("item", item).in("user_id", uids.slice(i, i + 200)));
     },
     async setBloqueio(uid, bloq) {
       err(await sb2.from("perfis").update({ bloqueado: bloq }).eq("id", uid));
@@ -1212,6 +1236,10 @@ function DemoBackend() {
     async alunos() {
       return db.users.slice().reverse().map((u) => __spreadProps(__spreadValues({}, u), { matriculas: db.matriculas.filter((m) => m.user_id === u.id) }));
     },
+    async minhasLibs(id) { return (db.libs || []).filter((x) => x.user_id === id); },
+    async todasLibs() { return db.libs || []; },
+    async setLibs(rows) { db.libs = db.libs || []; rows.forEach((r) => { db.libs = db.libs.filter((x) => !(x.user_id === r.user_id && x.item === r.item)); db.libs.push(Object.assign({}, r)); }); try { save(); } catch (e) {} },
+    async delLibs(uids, item) { db.libs = (db.libs || []).filter((x) => !(x.item === item && uids.includes(x.user_id))); try { save(); } catch (e) {} },
     async setMatricula(u, c, s, e) {
       const m = db.matriculas.find((m2) => m2.user_id === u && m2.curso_id === c);
       if (m) {
@@ -1632,6 +1660,7 @@ async function refreshUser() {
   S.user = await API.session();
   S.profile = S.user ? await API.profile(S.user.id) : null;
   S.mats = S.user ? await API.minhasMatriculas(S.user.id) : [];
+  try { S.libs = S.user && API.minhasLibs ? await API.minhasLibs(S.user.id) : []; } catch (e) { S.libs = []; }
   S.prog = S.user ? await API.progresso(S.user.id) : [];
   S.tent = S.user ? await API.tentativas(S.user.id) : [];
   await atualizarDocumentosPessoais();
@@ -1859,7 +1888,7 @@ function renderAluno() {
   if (avs.includes("aviso-pag bloq") && !p.bloqueado) aviso = avs;
   else aviso += avs;
   $("#alunoAviso").innerHTML = aviso;
-  const lista = p.is_admin ? ativosCursos() : ativosCursos().filter((c) => hasAccess(c.id) || S.mats.some((m) => m.curso_id === c.id) || c.id === p.interesse || S.aulas.some((a) => a.curso_id === c.id && a.previa));
+  const lista = p.is_admin ? ativosCursos() : ativosCursos().filter((c) => hasAccess(c.id) || S.mats.some((m) => m.curso_id === c.id) || c.id === p.interesse || S.aulas.some((a) => a.curso_id === c.id && a.previa) || etuLibCurso(c.id));
   $("#myCourses").innerHTML = lista.map((c) => courseCard(c, "aluno")).join("");
   $("#myAccount").innerHTML = `<b>${esc(p.nome || "")}</b><br>${esc(((_b = S.user) == null ? void 0 : _b.email) || "")}${p.telefone ? "<br>" + esc(p.telefone) : ""}`;
   $("#myFoto").src = p.foto || BRASAO;
@@ -1947,7 +1976,7 @@ function etuDiscDe(cid, aid) {
   return discsOf(cid).find((d) => d.aulas.some((x) => x.id === aid));
 }
 function etuVlCard(cid, a, current, ok, extra) {
-    const pago = (a.previa && (curso(cid) || {}).em_breve !== true) || ok;
+    const pago = (a.previa && (curso(cid) || {}).em_breve !== true) || ok || etuLibAula(cid, a);
     const seq = pago ? etuSeqOk(cid, a) : true;
     const open = pago && seq;
     const done = S.prog.includes(a.id);
@@ -2109,7 +2138,7 @@ function videoBox(v, title, raw) {
 async function stageHTML(a, cid) {
   if (!a) return { html: `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz">Aulas em preparação</span></div></div>` };
   if (!etuAdm() && etuDiscTrancada(cid, a.disc_ordem || 1)) return { html: `<div class="video"><div class="ph"><img src="${BRASAO}" alt=""><span class="cz" style="color:#E2C47A">DISCIPLINA TRANCADA</span></div></div><h3>${esc(a.titulo)}</h3><div class="seq-lock"><b>🔒 Esta disciplina está fechada no momento</b><p>A Direção da escola fechou temporariamente esta disciplina. Em breve ela estará disponível. O seu progresso fica guardado.</p></div>` };
-  const full = hasAccess(cid);
+  const full = hasAccess(cid) || etuLibAula(cid, a);
   const seqBloq = full && !a.previa && !etuSeqOk(cid, a);
   const readbar = `<div class="readbar" aria-label="Ajustes de leitura">Leitura: <button type="button" data-fs="-1" aria-label="Diminuir texto">A−</button><button type="button" data-fs="1" aria-label="Aumentar texto">A+</button><button type="button" data-night style="min-width:120px">${document.body.classList.contains("night") ? "Modo claro" : "Modo noturno"}</button></div>`;
   if (seqBloq) {
@@ -2171,7 +2200,7 @@ async function stageHTML(a, cid) {
 }
 async function mountPlayer(container, cid, list, previewOnly, onChange) {
   var _a;
-  let cur = S.aula && list.some((a) => a.id === S.aula) ? S.aula : (_a = list.find((a) => (a.previa || hasAccess(cid)) && etuSeqOk(cid, a) && !S.prog.includes(a.id)) || list.find((a) => a.previa || hasAccess(cid)) || list[0]) == null ? void 0 : _a.id;
+  let cur = S.aula && list.some((a) => a.id === S.aula) ? S.aula : (_a = list.find((a) => (a.previa || hasAccess(cid) || etuLibAula(cid, a)) && etuSeqOk(cid, a) && !S.prog.includes(a.id)) || list.find((a) => a.previa || hasAccess(cid) || etuLibAula(cid, a)) || list[0]) == null ? void 0 : _a.id;
   async function draw() {
     window.__etuLkRedraw = () => { if (document.body.contains(container)) draw(); };
     window.__etuLkLote = list.map((x) => "a" + x.id);
@@ -2287,7 +2316,7 @@ async function mountPlayer(container, cid, list, previewOnly, onChange) {
         const nx = box.querySelector("#nextLes");
         if (nx) nx.onclick = () => {
           const i = list.findIndex((x) => x.id === cur);
-          const n = list.slice(i + 1).find((x) => x.previa || hasAccess(cid));
+          const n = list.slice(i + 1).find((x) => x.previa || hasAccess(cid) || etuLibAula(cid, x));
           if (n) {
             cur = n.id;
             S.aula = cur;
@@ -4259,7 +4288,7 @@ function renderVideoaulas() {
   $("#vLista").innerHTML = discsOf(V_CURSO).filter((d) => d.aulas.length).map((d) => `
     <h3 class="cz" style="font-size:15px;color:var(--navy);margin-top:6px"><span style="color:var(--goldd);font-size:12px;letter-spacing:.16em">DISCIPLINA ${d.n}</span><br>${esc(d.nome)}</h3>
     <div class="vgrid">${d.aulas.map((a) => {
-    const livre = a.previa || ok;
+    const livre = a.previa || ok || etuLibAula(V_CURSO, a);
     const done = S.prog.includes(a.id);
     return `<button type="button" class="vcard" data-va="${a.id}" aria-label="Assistir: ${esc(a.titulo)}">
         <span class="vthumb"><img class="br" src="${BRASAO}" alt=""><span class="num">AULA ${a.ordem}</span>
@@ -6154,7 +6183,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 162 · 27/12/2026";
+  var VERSAO = "Versão 165 · 29/12/2026";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -12157,7 +12186,7 @@ function etuDiscPagina(cid, d) {
   const k = esc(d.n + "|" + d.nome);
   const horas = d.aulas.reduce((t, a) => t + (+a.horas || 0), 0);
   const nQ = d.aulas.filter((a) => (S._qn || {})[a.id] > 0 || bestOf(a.id)).length;
-  const tr = !breve && (etuDiscTrancada(cid, d.n) || !ok);
+  const tr = !breve && (etuDiscTrancada(cid, d.n) || (!ok && !etuLibDiscOk(cid, d.n)));
   const vazio = (txt, sub, ic, em) => `<div class="sp-row sp-vazio"><span class="sp-th sp-v"><img src="${BRASAO}" alt=""><b class="sp-nr">—</b><span class="sp-ic">${ic}</span></span><span class="sp-tx"><b>${txt}</b><small>${sub}</small><em>${em || (breve ? "Em breve" : "Em preparação")}</em></span></div>`;
   const sec = (ic, t, n, corpo) => `<div class="sp-seg"><div class="sp-sh"><h4><span>${ic}</span>${t}</h4><small>${n}</small></div><div class="sp-list">${corpo}</div></div>`;
   const linhaAula = (a, ic, sub) => `<button type="button" class="sp-row" data-cgaula="${k}|${a.id}"><span class="sp-th"><img src="${BRASAO}" alt=""><b class="sp-nr">${a.ordem}</b><span class="sp-ic">${ic}</span></span><span class="sp-tx"><b>Aula ${a.ordem} — ${esc(a.titulo)}</b><small>${sub}</small><em class="${tr && !a.previa ? "lk" : "ok"}">${tr && !a.previa ? "🔒 Desbloquear" : "Abrir"}</em></span></button>`;
@@ -14372,4 +14401,409 @@ nav.main a[data-ic]::before{content:attr(data-ic);display:inline-block;width:30p
   };
   try { fillSelects(); } catch (e) {}
   setInterval(() => { try { const v = document.querySelector('[data-view="busca"]'); if (v && !v.classList.contains("hidden")) painelBusca(); } catch (e) {} }, 800);
+})();
+
+/* ===== Bereano: cartões de perguntas e respostas (Motor Mestre ETU) ===== */
+(function () {
+  const ARQ = "bereano-banco.json";
+  let BANCO = null;
+  const LS = "etu-bereano-progresso";
+  const lerP = () => { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch (e) { return {}; } };
+  const gravaP = (p) => { try { localStorage.setItem(LS, JSON.stringify(p)); } catch (e) {} };
+  const adm = () => typeof etuAdm === "function" && etuAdm();
+  const e_ = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  async function carrega() {
+    if (BANCO) return BANCO;
+    const r = await fetch(ARQ + "?v=" + (typeof VERSAO === "string" ? encodeURIComponent(VERSAO) : "1"));
+    if (!r.ok) throw new Error("sem banco");
+    BANCO = await r.json(); return BANCO;
+  }
+  function itensDe(est) { return (BANCO.itens || []).filter((i) => i.id.indexOf(est + "_") === 0 && (i.revisado || adm())); }
+  function caixa() {
+    const wrap = document.querySelector('[data-view="bereia"] .block .wrap'); if (!wrap) return null;
+    let c = wrap.querySelector("#brCartoes");
+    if (!c) {
+      c = document.createElement("div"); c.id = "brCartoes";
+      c.style.cssText = "margin:26px 0;background:#FBF6E6;border:1.5px solid #C9A24A;border-radius:14px;padding:18px";
+      wrap.insertBefore(c, wrap.children[2] || null);
+    }
+    return c;
+  }
+  function inicio() {
+    const c = caixa(); if (!c) return;
+    const P = lerP();
+    const ests = (BANCO.estudos || []).map((s) => { const L = itensDe(s.id); const ok = L.filter((i) => (P[i.id] || 0) >= 2).length; return { s, L, ok }; }).filter((x) => x.L.length);
+    c.innerHTML = `<h3 style="margin:0 0 4px;font-family:'Cinzel',serif;color:#13224A">🃏 Cartões de revisão</h3>
+      <p style="margin:0 0 12px;color:#55607a">Pergunte, pense na resposta e depois confira. O que você já sabe sai da frente; o que ainda não sabe volta mais vezes.</p>
+      ${adm() ? '<p style="margin:0 0 10px;font-size:14px;color:#7A1F2B">🔒 Direção: você vê também os cartões ainda não revisados (marcados com ⚠). Os alunos só veem os revisados.</p>' : ""}
+      ${ests.length ? ests.map((x) => `<button type="button" data-br="${e_(x.s.id)}" style="display:block;width:100%;text-align:left;margin:0 0 10px;background:#fff;border:1px solid #D9C48A;border-radius:12px;padding:12px 14px;font:inherit;cursor:pointer"><b style="color:#13224A">${e_(x.s.titulo)}</b><br><span style="font-size:14px;color:#55607a">${e_(x.s.doutrina)} · ${e_(x.s.nivel)} · ${x.L.length} cartões · já sabe ${x.ok}</span><div style="height:6px;background:#EEE3C4;border-radius:9px;margin-top:8px"><div style="height:6px;border-radius:9px;background:#C9A24A;width:${Math.round(100 * x.ok / x.L.length)}%"></div></div></button>`).join("") : '<p>Os cartões estão sendo preparados.</p>'}`;
+    c.querySelectorAll("[data-br]").forEach((b) => b.onclick = () => estudar(b.dataset.br));
+  }
+  function estudar(est) {
+    const c = caixa(); const P = lerP();
+    const L = itensDe(est).slice().sort((a, b) => (P[a.id] || 0) - (P[b.id] || 0) || a.id.localeCompare(b.id));
+    let k = 0, acertos = 0;
+    const mostra = (aberto) => {
+      if (k >= L.length) {
+        c.innerHTML = `<h3 style="margin:0 0 8px;color:#13224A">Rodada concluída</h3><p>Você marcou que sabia <b>${acertos}</b> de <b>${L.length}</b> cartões.</p><button type="button" class="btn btn-gold btn-sm" data-v="1">Voltar aos estudos</button> <button type="button" class="btn btn-line btn-sm" data-r="1">Nova rodada</button>`;
+        c.querySelector("[data-v]").onclick = inicio; c.querySelector("[data-r]").onclick = () => estudar(est); return;
+      }
+      const it = L[k];
+      const t = it.termo_tecnico ? `<p style="margin:8px 0 0;font-size:14.5px"><b>Termo:</b> <i>${e_(it.termo_tecnico.palavra)}</i>, isto é, ${e_(it.termo_tecnico.significa)}.</p>` : "";
+      const det = [it.verdade && `<b>Verdade:</b> ${e_(it.verdade)}`, it.defesa && `<b>Como defender:</b> ${e_(it.defesa)}`, it.aplicacao && `<b>Como aplicar:</b> ${e_(it.aplicacao)}`].filter(Boolean).map((x) => `<p style="margin:6px 0 0;font-size:14.5px">${x}</p>`).join("");
+      c.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:13px;color:#55607a"><span>${e_(it.texto)} · “${e_(it.parte)}”</span><span>${k + 1} de ${L.length}</span></div>
+        <div style="background:#13224A;color:#F4ECD8;border-radius:12px;padding:18px;margin:10px 0"><span style="color:#E2C47A;font-weight:700">${e_(it.letra)}.</span> ${!it.revisado ? "⚠ " : ""}<b style="font-size:18px">${e_(it.pergunta)}</b></div>
+        ${aberto ? `<div style="background:#fff;border:1px solid #D9C48A;border-radius:12px;padding:14px"><p style="margin:0"><b style="color:#13224A">R.</b> ${e_(it.resposta)}</p>${it.textos && it.textos.length ? `<p style="margin:6px 0 0;font-size:14px;color:#55607a">📖 ${it.textos.map(e_).join(" · ")}</p>` : ""}${det}${t}</div>
+          <div style="display:flex;gap:10px;margin-top:12px"><button type="button" class="btn btn-line btn-sm" data-n="1" style="flex:1">🔁 Rever depois</button><button type="button" class="btn btn-gold btn-sm" data-s="1" style="flex:1">✓ Eu sabia</button></div>`
+        : `<button type="button" class="btn btn-gold" data-a="1" style="width:100%">Mostrar a resposta</button>`}
+        <p style="text-align:center;margin:12px 0 0"><button type="button" data-x="1" style="background:none;border:0;color:#7A1F2B;font:inherit;text-decoration:underline;cursor:pointer">Sair dos cartões</button></p>`;
+      const q = (s) => c.querySelector(s);
+      if (q("[data-a]")) q("[data-a]").onclick = () => mostra(true);
+      if (q("[data-s]")) q("[data-s]").onclick = () => { const p = lerP(); p[it.id] = (p[it.id] || 0) + 1; gravaP(p); acertos++; k++; mostra(false); };
+      if (q("[data-n]")) q("[data-n]").onclick = () => { const p = lerP(); p[it.id] = 0; gravaP(p); k++; mostra(false); };
+      q("[data-x]").onclick = inicio;
+      c.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    mostra(false);
+  }
+  async function abre() {
+    if (location.hash.replace("#", "") !== "bereia") return;
+    try { await carrega(); inicio(); } catch (e) { const c = caixa(); if (c && adm()) c.innerHTML = '<p>🔒 Direção: o arquivo <b>bereano-banco.json</b> ainda não foi enviado ao GitHub.</p>'; else if (c) c.remove(); }
+  }
+  addEventListener("hashchange", () => setTimeout(abre, 60));
+  if (document.readyState !== "loading") setTimeout(abre, 400); else addEventListener("DOMContentLoaded", () => setTimeout(abre, 400));
+})();
+
+
+/* ===== Sala Bereia: Mesa de Pesquisa da Direção (Comando Geral ETU) ===== */
+(function () {
+  const adm = () => typeof etuAdm === "function" && etuAdm();
+  const e_ = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const FORMAS = ["Estudo completo (os 14 passos)", "Resposta direta (pergunta e resposta)", "Pregação (do banco ao púlpito)", "Aula", "Apostila", "Banca e debate", "Catálogo dos textos usados pelos negadores", "Escola Bíblica Dominical", "Cartões do Bereano"];
+  const NIVEIS = ["Básico", "Médio", "Avançado", "Aprofundamento"];
+  const ANAL = ["Todas as análises do Comando Geral", "Análise de nomes (significado e aplicação)", "A palavra no original", "Gramática do português na defesa da fé", "Desdobramento A, B, C", "Paralelos entre os Testamentos", "Texto difícil", "Símbolos, objetos, números e tempos", "Lugares e geografia", "Personagens", "Interrogativa (as perguntas da Bíblia)", "Imperativa (ordens e convites)", "Promessas e cumprimentos", "Religiões e seitas", "Escatológica", "Cultura bíblica", "Progressiva homilética", "Colheita doutrinária"];
+  const PUB = ["Todos os públicos", "Novo convertido e membro", "Jovens e família", "Líderes e obreiros", "Pastores e pregadores", "Professores", "Apologistas"];
+  let L = null;
+  const sel = (id, arr) => `<select id="${id}" style="width:100%;padding:10px;border:1px solid #D9C48A;border-radius:10px;font:inherit;margin-bottom:10px">${arr.map((x) => `<option>${e_(x)}</option>`).join("")}</select>`;
+  function caixa() {
+    const wrap = document.querySelector('[data-view="bereia"] .block .wrap'); if (!wrap) return null;
+    let c = wrap.querySelector("#brMesa");
+    if (!c) { c = document.createElement("div"); c.id = "brMesa"; c.style.cssText = "margin:26px 0;background:#fff;border:2px solid #13224A;border-radius:14px;padding:18px"; wrap.insertBefore(c, wrap.children[1] || null); }
+    return c;
+  }
+  function marca(t, q) {
+    let h = e_(t); q.split(/\s+/).filter((w) => w.length > 2).forEach((w) => { const r = new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi"); h = h.replace(r, "<mark>$1</mark>"); });
+    return h;
+  }
+  function inicio() {
+    const c = caixa(); if (!c) return;
+    c.innerHTML = `<h3 style="margin:0 0 4px;font-family:'Cinzel',serif;color:#13224A">🔎 Mesa de Pesquisa da Direção</h3>
+      <p style="margin:0 0 12px;color:#55607a;font-size:15px">🔒 Só a Direção vê. Pesquise no Comando Geral e em tudo o que está guardado na Biblioteca do Assistente, ou monte um pedido no padrão da escola.</p>
+      <div style="display:flex;gap:8px;margin-bottom:8px"><input id="mpQ" placeholder="Ex.: duas naturezas, Mateus 27.46, anacronismo" style="flex:1;padding:12px;border:1px solid #D9C48A;border-radius:10px;font:inherit"><button type="button" class="btn btn-gold btn-sm" id="mpB">Pesquisar</button></div>
+      <div id="mpAtalhos" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+      <div id="mpR"></div>
+      <details style="margin-top:14px;border-top:1px solid #EEE3C4;padding-top:10px"><summary style="cursor:pointer;font-weight:700;color:#7A1F2B">🧭 Montar um pedido no padrão do Comando Geral</summary>
+        <div style="margin-top:10px">
+        <label style="font-weight:700">Texto, frase, palavra ou tema</label><input id="mpT" placeholder="Ex.: Mateus 27.46 — Deus meu, Deus meu" style="width:100%;padding:10px;border:1px solid #D9C48A;border-radius:10px;font:inherit;margin:4px 0 10px">
+        <label style="font-weight:700">Forma</label>${sel("mpF", FORMAS)}
+        <label style="font-weight:700">Nível</label>${sel("mpN", NIVEIS)}
+        <label style="font-weight:700">Análise</label>${sel("mpA", ANAL)}
+        <label style="font-weight:700">Público da aplicação</label>${sel("mpP", PUB)}
+        <button type="button" class="btn btn-gold" id="mpG" style="width:100%">Montar o pedido</button>
+        <textarea id="mpO" rows="9" style="width:100%;margin-top:10px;padding:10px;border:1px solid #D9C48A;border-radius:10px;font:inherit;display:none"></textarea>
+        <button type="button" class="btn btn-line btn-sm" id="mpC" style="display:none;margin-top:6px;width:100%">📋 Copiar o pedido</button>
+        <p style="font-size:13px;color:#55607a;margin:6px 0 0">Cole o pedido no Assistente ETU (botão AJUDA), no aplicativo PUIM–ETU ou numa conversa com o Claude.</p></div></details>`;
+    const q = c.querySelector("#mpQ"), r = c.querySelector("#mpR");
+    const busca = async (termo) => {
+      termo = (termo || q.value).trim(); if (!termo) return; q.value = termo; r.innerHTML = "<p>Pesquisando…</p>";
+      try {
+        if (!L) L = await API.bibLista();
+        const T = await API.bibBusca(termo, 40);
+        const tit = (id) => { const m = L.find((x) => x.id === id); return m ? m.titulo : "Material"; };
+        if (!T.length) { r.innerHTML = `<p>Nada encontrado para “${e_(termo)}”. Tente outra palavra.</p>${L.length ? "" : '<p>A Biblioteca ainda está vazia: guarde o Comando Geral em Painel → Assistente ETU · Biblioteca → Colocar material.</p>'}`; return; }
+        r.innerHTML = `<p style="font-size:14px;color:#55607a">${T.length} trecho(s) encontrado(s).</p>` + T.map((t) => { const ix = t.texto.toLowerCase().indexOf(termo.toLowerCase().split(/\s+/)[0]); const ini = Math.max(0, ix - 160); const pv = (ini ? "…" : "") + t.texto.slice(ini, ini + 520) + "…"; return `<div style="border:1px solid #EEE3C4;border-radius:10px;padding:10px;margin:0 0 8px;background:#FBF6E6"><b style="color:#13224A">${e_(tit(t.biblio_id))}</b> <small style="color:#55607a">· parte ${t.ordem}</small><div style="font-size:15px;margin-top:4px;white-space:pre-wrap">${marca(pv, termo)}</div><button type="button" class="btn btn-line btn-sm" data-ab="${t.biblio_id}" data-or="${t.ordem}" style="margin-top:6px">Abrir o texto completo</button></div>`; }).join("");
+      } catch (x) { r.innerHTML = `<p>${/relation|does not exist|schema cache/i.test(x.message) ? "A Biblioteca do Assistente ainda não foi criada no banco." : e_(x.message)}</p>`; }
+    };
+    r.onclick = async (ev) => {
+      const b = ev.target.closest("[data-ab]"); if (!b) return;
+      const id = +b.dataset.ab, or = +b.dataset.or; const m = (L || []).find((x) => x.id === id);
+      r.innerHTML = "<p>Abrindo…</p>";
+      try {
+        const P = await API.bibTrechos(id);
+        r.innerHTML = `<button type="button" class="btn btn-line btn-sm" id="mpV">← Voltar à pesquisa</button><h4 style="color:#7A1F2B;margin:10px 0">${e_(m ? m.titulo : "")}</h4>` + P.map((p) => `<div id="mp${p.ordem}" style="white-space:pre-wrap;font-size:15.5px;line-height:1.55;padding:6px 0;border-bottom:1px dashed #EEE3C4;${p.ordem === or ? "background:#FFF6D6" : ""}">${e_(p.texto)}</div>`).join("");
+        r.querySelector("#mpV").onclick = () => busca();
+        const al = r.querySelector("#mp" + or); if (al) al.scrollIntoView({ block: "center" });
+      } catch (x) { r.innerHTML = e_(x.message); }
+    };
+    c.querySelector("#mpB").onclick = () => busca();
+    q.onkeydown = (ev) => { if (ev.key === "Enter") busca(); };
+    const at = c.querySelector("#mpAtalhos");
+    ["Comando Geral", "totalidade", "chaves de interpretação", "duas naturezas", "negadores", "Pais da Igreja", "anacronismo", "falácia lexical", "ordem alfabética", "banco ao púlpito", "Bereano"].forEach((w) => { const b = document.createElement("button"); b.type = "button"; b.textContent = w; b.style.cssText = "border:1px solid #D9C48A;background:#FBF6E6;border-radius:20px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer"; b.onclick = () => busca(w); at.appendChild(b); });
+    c.querySelector("#mpG").onclick = () => {
+      const v = (id) => c.querySelector(id).value;
+      const t = v("#mpT").trim() || "[texto ou tema]";
+      const txt = `Siga o Comando Geral da Escola Teológica União (28/12/2026).
+Texto ou tema: ${t}
+Forma: ${v("#mpF")}
+Nível: ${v("#mpN")} (Curso Livre de Teologia)
+Análise: ${v("#mpA")}
+Público da aplicação: ${v("#mpP")}
+
+Trabalhe com a totalidade do texto, na ordem, sem resumir nem pular: palavras, verbos, pronomes, nomes, números, lugares, objetos, tempos, pessoas e o silêncio do texto. Divida o versículo em partes a, b, c. Toda pergunta com a resposta direta logo abaixo, depois por que é assim (chave de interpretação e textos rastreados de Gênesis a Apocalipse), por que não é assim (o equívoco, quem ensina e de onde surgiu) e a aplicação. Cada termo técnico seguido do que significa. Paralelismo do Antigo e do Novo Testamento lado a lado, cada texto explicado. Distinga literal, figurado, simbólico, tipológico, alegórico e analogia; descritivo e normativo; para Israel, para a Igreja ou para todos. Quadro das verdades (onde está, como defender, como aplicar), "O que aprendemos?" em ordem alfabética, do banco ao púlpito e perguntas de A a E. Nunca invente fonte, capítulo, citação ou versículo; ARC nos textos centrais.`;
+      const o = c.querySelector("#mpO"); o.value = txt; o.style.display = "block"; c.querySelector("#mpC").style.display = "block";
+    };
+    c.querySelector("#mpC").onclick = async () => { const o = c.querySelector("#mpO"); try { await navigator.clipboard.writeText(o.value); c.querySelector("#mpC").textContent = "✓ Copiado"; } catch (x) { o.select(); document.execCommand("copy"); c.querySelector("#mpC").textContent = "✓ Copiado"; } };
+  }
+  function abre() {
+    if (location.hash.replace("#", "") !== "bereia") return;
+    if (!adm()) { const x = document.getElementById("brMesa"); if (x) x.remove(); return; }
+    inicio();
+  }
+  addEventListener("hashchange", () => setTimeout(abre, 80));
+  if (document.readyState !== "loading") setTimeout(abre, 500); else addEventListener("DOMContentLoaded", () => setTimeout(abre, 500));
+})();
+
+/* ===== Liberações individuais (Versão 165) =====
+   Chaves: d:<curso>|<n> disciplina inteira · ap:<curso>|<n> apostila da disciplina (Loja) ·
+           lv:<estudo> livro da Loja · s:<sala> sala · e:<estudo> apostila de sala */
+function etuLibSt(item) {
+  if (!S.profile || S.profile.is_admin) return null;
+  const r = (S.libs || []).find((x) => x.item === item);
+  if (!r) return null;
+  if (r.status === "liberado" && r.expira_em && r.expira_em < today()) return null;
+  return r.status;
+}
+function etuLibAula(cid, a) {
+  if (!a || !S.profile || S.profile.is_admin || S.profile.bloqueado) return false;
+  return etuLibSt("d:" + cid + "|" + (a.disc_ordem || 1)) === "liberado";
+}
+function etuLibDiscOk(cid, n) {
+  if (!S.profile || S.profile.bloqueado) return false;
+  return etuLibSt("d:" + cid + "|" + n) === "liberado";
+}
+function etuLibCurso(cid) {
+  return (S.libs || []).some((x) => x.status === "liberado" && x.item.indexOf("d:" + cid + "|") === 0 && etuLibSt(x.item) === "liberado");
+}
+(function () {
+  const oDisc = etuDiscTrancada, oSala = etuSalaTrancada, oAp = etuApTrancada;
+  etuDiscTrancada = function (cid, n) { const st = etuLibSt("d:" + cid + "|" + n); if (st === "trancado") return true; if (st === "liberado") return false; return oDisc(cid, n); };
+  etuSalaTrancada = function (x) { const st = x && etuLibSt("s:" + x.id); if (st === "trancado") return true; if (st === "liberado") return false; return oSala(x); };
+  etuApTrancada = function (e) { const st = e && etuLibSt("e:" + e.id); if (st === "trancado") return true; if (st === "liberado") return false; return oAp(e); };
+})();
+
+/* Lista de tudo o que pode ser liberado ou trancado */
+function etuLibCatalogo() {
+  const g = [];
+  const cursos = CURSOS.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+  cursos.forEach((c) => {
+    const ds = discsOf(c.id);
+    if (ds.length) g.push({ grupo: "Disciplinas · " + c.titulo, aba: "disc", itens: ds.map((d) => ({ k: "d:" + c.id + "|" + d.n, t: "Disciplina " + d.n + " — " + d.nome, s: "Aulas, vídeos, apostila e provas desta disciplina" })) });
+  });
+  const prods = typeof etuProdutos === "function" ? etuProdutos() : [];
+  const lv = window.ETU_LIVROS_LOJA || [];
+  const loja = prods.map((p) => ({ k: "ap:" + p.curso + "|" + p.ordem, t: p.disc, s: "Loja · apostila de " + p.cursoT })).concat(lv.map((e) => ({ k: "lv:" + e.id, t: e.titulo, s: "Loja · livro" })));
+  if (loja.length) g.push({ grupo: "Livros e apostilas da Loja", aba: "loja", itens: loja });
+  const salas = (typeof ETU_SALAS !== "undefined" ? ETU_SALAS : []).filter((x) => !x.href);
+  if (salas.length) g.push({ grupo: "Salas", aba: "salas", itens: salas.map((x) => ({ k: "s:" + x.id, t: x.n + ". " + x.nome, s: x.sub || "" })) });
+  salas.forEach((x) => {
+    let l = [];
+    try { l = etuDaSala(x, true) || []; } catch (e) {}
+    if (l.length) g.push({ grupo: "Apostilas · " + x.nome, aba: "aps", itens: l.map((e) => ({ k: "e:" + e.id, t: e.titulo, s: x.nome })) });
+  });
+  return g;
+}
+async function etuLibCarregaLoja() {
+  if ((window.ETU_LIVROS_LOJA || []).length) return;
+  try { const l = await API.estudos(); window.ETU_LIVROS_LOJA = (l || []).filter((e) => /loja/i.test(e.tipo || "")); } catch (e) {}
+}
+const ETU_LIB_CSS = `.lb-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin:8px 0;border-bottom:1px solid #E4D8B8}.lb-tabs button{flex:none;border:1.5px solid #C9A24A;background:#FFFDF6;color:#1B2238;border-radius:20px;padding:7px 13px;font:inherit;font-size:15px;cursor:pointer}.lb-tabs button.on{background:#0F1E3D;color:#F3E6C4}
+.lb-g{margin:12px 0 4px;font-weight:700;color:#7A1E2C;font-size:15px;letter-spacing:.03em}.lb-it{border:1px solid #E4D8B8;border-radius:12px;padding:10px 12px;margin:7px 0;background:#fff}.lb-it b{display:block;color:#0F1E3D;font-size:16px}.lb-it small{color:#7a7262;font-size:13px}
+.lb-seg{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.lb-seg button{border:1.5px solid #C9C0A8;background:#fff;border-radius:9px;padding:6px 11px;font:inherit;font-size:14px;cursor:pointer;color:#1B2238}.lb-seg button.on[data-v=""]{background:#EEE9DC;border-color:#9C927A}.lb-seg button.on[data-v=liberado]{background:#E3F2E8;border-color:#1F6B45;color:#1F6B45;font-weight:700}.lb-seg button.on[data-v=trancado]{background:#FBE7E7;border-color:#B23A3A;color:#B23A3A;font-weight:700}
+.lb-ate{margin-top:6px;display:none;align-items:center;gap:8px;font-size:14px}.lb-ate.on{display:flex}.lb-ate input{max-width:170px;padding:6px}.lb-mass{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}.lb-aj{background:#FFF7E0;border:1px dashed #C9A24A;border-radius:10px;padding:8px 10px;font-size:14.5px;margin:8px 0}`;
+function etuLibCss() { if (document.getElementById("etuLibCss")) return; const st = document.createElement("style"); st.id = "etuLibCss"; st.textContent = ETU_LIB_CSS; document.head.appendChild(st); }
+function etuLibItemHTML(it, r) {
+  const v = r ? r.status : "";
+  return `<div class="lb-it" data-lb="${esc(it.k)}"><b>${esc(it.t)}</b>${it.s ? `<small>${esc(it.s)}</small>` : ""}
+    <div class="lb-seg"><button type="button" data-v="" class="${v === "" ? "on" : ""}">Padrão</button><button type="button" data-v="liberado" class="${v === "liberado" ? "on" : ""}">🔓 Liberar</button><button type="button" data-v="trancado" class="${v === "trancado" ? "on" : ""}">🔒 Trancar</button></div>
+    <label class="lb-ate ${v === "liberado" ? "on" : ""}">Até <input type="date" value="${r && r.expira_em ? r.expira_em : ""}"> <small>(vazio = sem prazo)</small></label></div>`;
+}
+function etuLibLigaSeg(root) {
+  root.querySelectorAll(".lb-it").forEach((el) => el.querySelectorAll(".lb-seg button").forEach((b) => b.onclick = () => {
+    el.querySelectorAll(".lb-seg button").forEach((x) => x.classList.toggle("on", x === b));
+    el.querySelector(".lb-ate").classList.toggle("on", b.dataset.v === "liberado");
+  }));
+}
+function etuLibValor(el) { const b = el.querySelector(".lb-seg button.on"); return { status: b ? b.dataset.v : "", expira_em: el.querySelector(".lb-ate input").value || null }; }
+
+/* Janela de acesso de um aluno: cursos + tudo o que existe */
+dlgAcesso = async function (a) {
+  etuLibCss();
+  await etuLibCarregaLoja();
+  let libs = [];
+  try { libs = (await API.todasLibs()).filter((x) => x.user_id === a.id); } catch (e) { alert(e.message); }
+  const plus = (d) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
+  const cat = etuLibCatalogo();
+  const rowsCurso = CURSOS.map((c) => {
+    const m = a.matriculas.find((x) => x.curso_id === c.id);
+    return `<div class="panel" style="padding:14px;margin:10px 0"><b class="cz" style="font-size:13px;color:var(--navy)">${esc(c.titulo)}</b>
+      <div class="grid2"><div><label for="st-${c.id}">Situação</label><select id="st-${c.id}">
+        <option value="">Sem acesso</option><option value="ativo" ${(m && m.status) === "ativo" ? "selected" : ""}>Liberado</option><option value="bloqueado" ${(m && m.status) === "bloqueado" ? "selected" : ""}>Suspenso</option></select></div>
+      <div><label for="ex-${c.id}">Acesso até</label><input type="date" id="ex-${c.id}" value="${(m && m.expira_em) || ""}"></div></div>
+      <div class="chips" style="margin-top:8px"><button type="button" class="btn btn-line btn-sm" data-d="7" data-c="${c.id}">Prévia 7 dias</button><button type="button" class="btn btn-line btn-sm" data-d="30" data-c="${c.id}">30 dias</button><button type="button" class="btn btn-line btn-sm" data-d="365" data-c="${c.id}">1 ano</button></div></div>`;
+  }).join("");
+  const abas = [["cursos", "🎓 Cursos"], ["disc", "📘 Disciplinas"], ["loja", "📚 Loja"], ["salas", "🏫 Salas"], ["aps", "📄 Apostilas das salas"]];
+  const corpoAba = (ab) => {
+    if (ab === "cursos") return `<div class="lb-aj">O curso inteiro: aulas, provas, certificado e carteirinha. Para abrir ou trancar só uma parte, use as outras abas.</div>${rowsCurso}`;
+    const gs = cat.filter((g) => g.aba === ab);
+    if (!gs.length) return `<p class="lb-aj">Nada cadastrado aqui ainda.</p>`;
+    return `<div class="lb-aj"><b>Padrão</b>: segue a regra geral (matrícula e chaves da escola). <b>Liberar</b>: abre só para este aluno, mesmo sem matrícula. <b>Trancar</b>: fecha só para este aluno, mesmo matriculado.</div>
+      <div class="lb-mass"><button type="button" class="btn btn-gold btn-sm" data-lbm="liberado">🔓 Liberar tudo desta aba</button><button type="button" class="btn btn-red btn-sm" data-lbm="trancado">🔒 Trancar tudo desta aba</button><button type="button" class="btn btn-line btn-sm" data-lbm="">↺ Tudo no padrão</button></div>` +
+      gs.map((g) => `<div class="lb-g">${esc(g.grupo)}</div>` + g.itens.map((it) => etuLibItemHTML(it, libs.find((x) => x.item === it.k))).join("")).join("");
+  };
+  const estado = {};
+  const guarda = (r) => r.querySelectorAll(".lb-it").forEach((el) => { estado[el.dataset.lb] = etuLibValor(el); });
+  modal(`<h3>Acesso de ${esc(a.nome)}</h3><p style="margin:6px 0 0;color:var(--muted);font-size:16px">Libere ou tranque, só para este aluno, cursos inteiros, disciplinas, livros da Loja, salas e apostilas.</p>
+    <div class="lb-tabs">${abas.map(([k, t], i) => `<button type="button" data-lbt="${k}" class="${i ? "" : "on"}">${t}</button>`).join("")}</div>
+    <div id="lbCorpo">${corpoAba("cursos")}</div>
+    <p style="margin:12px 0 0"><button type="button" class="btn btn-line btn-sm" id="lbTodos">👥 Liberar ou trancar para todos os alunos</button></p>
+    <div class="acts"><button class="btn btn-line" data-close>Cancelar</button><button class="btn btn-gold" id="salvarAc">Salvar</button></div><div class="msg" id="lbMsg"></div>`, (r, close) => {
+    const cursoVals = {};
+    const guardaCursos = () => CURSOS.forEach((c) => { const s = r.querySelector("#st-" + c.id); if (s) cursoVals[c.id] = { st: s.value, ex: r.querySelector("#ex-" + c.id).value }; });
+    const ligaCursos = () => {
+      r.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { r.querySelector("#st-" + b.dataset.c).value = "ativo"; r.querySelector("#ex-" + b.dataset.c).value = plus(+b.dataset.d); });
+      CURSOS.forEach((c) => { const v = cursoVals[c.id], s = r.querySelector("#st-" + c.id); if (v && s) { s.value = v.st; r.querySelector("#ex-" + c.id).value = v.ex; } });
+    };
+    const liga = () => {
+      etuLibLigaSeg(r);
+      r.querySelectorAll(".lb-it").forEach((el) => { const v = estado[el.dataset.lb]; if (!v) return; el.querySelectorAll(".lb-seg button").forEach((x) => x.classList.toggle("on", x.dataset.v === v.status)); el.querySelector(".lb-ate").classList.toggle("on", v.status === "liberado"); el.querySelector(".lb-ate input").value = v.expira_em || ""; });
+      r.querySelectorAll("[data-lbm]").forEach((b) => b.onclick = () => r.querySelectorAll(".lb-it").forEach((el) => { el.querySelectorAll(".lb-seg button").forEach((x) => x.classList.toggle("on", x.dataset.v === b.dataset.lbm)); el.querySelector(".lb-ate").classList.toggle("on", b.dataset.lbm === "liberado"); }));
+      ligaCursos();
+    };
+    liga();
+    r.querySelectorAll("[data-lbt]").forEach((b) => b.onclick = () => {
+      guarda(r); guardaCursos();
+      r.querySelectorAll("[data-lbt]").forEach((x) => x.classList.toggle("on", x === b));
+      r.querySelector("#lbCorpo").innerHTML = corpoAba(b.dataset.lbt);
+      liga();
+    });
+    r.querySelector("#lbTodos").onclick = () => { close(); etuLibMassa(); };
+    r.querySelector("#salvarAc").onclick = async () => {
+      const bt = r.querySelector("#salvarAc"); bt.disabled = true;
+      try {
+        guarda(r); guardaCursos();
+        for (const c of CURSOS) {
+          const v = cursoVals[c.id]; if (!v) continue;
+          const had = a.matriculas.some((m) => m.curso_id === c.id);
+          if (v.st) await API.setMatricula(a.id, c.id, v.st, v.ex);
+          else if (had) await API.delMatricula(a.id, c.id);
+        }
+        const up = [], del = [];
+        Object.keys(estado).forEach((k) => { const v = estado[k], old = libs.find((x) => x.item === k); if (v.status) { if (!old || old.status !== v.status || (old.expira_em || null) !== (v.status === "liberado" ? v.expira_em : null)) up.push({ user_id: a.id, item: k, status: v.status, expira_em: v.status === "liberado" ? v.expira_em : null }); } else if (old) del.push(k); });
+        await API.setLibs(up);
+        for (const k of del) await API.delLibs([a.id], k);
+        close();
+        try { etuCkAviso("✓ Acesso de " + (a.nome || "aluno") + " salvo"); } catch (e) {}
+        renderAdmin();
+      } catch (e) { bt.disabled = false; show(r.querySelector("#lbMsg"), e.message, "err"); }
+    };
+  });
+};
+
+/* Liberar ou trancar para todos de uma vez */
+async function etuLibMassa() {
+  etuLibCss();
+  await etuLibCarregaLoja();
+  if (!S.alunos || !S.alunos.length) { try { S.alunos = await API.alunos(); } catch (e) {} }
+  const cat = etuLibCatalogo();
+  const op = `<optgroup label="Cursos inteiros">${CURSOS.map((c) => `<option value="c:${esc(c.id)}">${esc(c.titulo)}</option>`).join("")}</optgroup>` + cat.map((g) => `<optgroup label="${esc(g.grupo)}">${g.itens.map((it) => `<option value="${esc(it.k)}">${esc(it.t)}</option>`).join("")}</optgroup>`).join("");
+  modal(`<h3>👥 Liberar ou trancar para todos</h3><p style="margin:6px 0 10px;color:var(--muted);font-size:16px">Escolha o material, para quem e o que fazer. Vale na hora.</p>
+    <label>1. Material</label><select id="lmItem">${op}</select>
+    <label style="margin-top:12px">2. Para quem</label><select id="lmPub"><option value="mat">Todos os matriculados (com acesso ativo) num curso</option><option value="todos">Todos os alunos inscritos</option></select>
+    <div id="lmCursoBox"><label style="margin-top:8px">Curso</label><select id="lmCurso">${CURSOS.map((c) => `<option value="${esc(c.id)}">${esc(c.titulo)}</option>`).join("")}</select></div>
+    <label style="margin-top:12px">3. O que fazer</label><select id="lmAc"><option value="liberado">🔓 Liberar para todos</option><option value="trancado">🔒 Trancar para todos</option><option value="">↺ Voltar todos ao padrão</option></select>
+    <label style="margin-top:12px" id="lmAteL">Liberado até (vazio = sem prazo)</label><input type="date" id="lmAte">
+    <p class="lb-aj" id="lmConta"></p>
+    <div class="acts"><button class="btn btn-line" data-close>Cancelar</button><button class="btn btn-gold" id="lmOk">Aplicar</button></div><div class="msg" id="lmMsg"></div>`, (r, close) => {
+    const alvo = () => {
+      const al = (S.alunos || []).filter((u) => !u.is_admin);
+      if (r.querySelector("#lmPub").value === "todos") return al;
+      const cid = r.querySelector("#lmCurso").value;
+      return al.filter((u) => (u.matriculas || []).some((m) => m.curso_id === cid && isActive(m)));
+    };
+    const atualiza = () => {
+      const it = r.querySelector("#lmItem").value, curso = it.indexOf("c:") === 0, ac = r.querySelector("#lmAc").value;
+      if (curso && r.querySelector("#lmPub").value === "mat") r.querySelector("#lmCurso").value = it.slice(2);
+      r.querySelector("#lmCursoBox").style.display = r.querySelector("#lmPub").value === "mat" ? "" : "none";
+      r.querySelector("#lmAte").style.display = r.querySelector("#lmAteL").style.display = ac === "liberado" ? "" : "none";
+      const n = alvo().length, txt = r.querySelector("#lmItem").selectedOptions[0].textContent;
+      r.querySelector("#lmConta").innerHTML = `<b>${n}</b> aluno${n === 1 ? "" : "s"} · “${esc(txt)}” → <b>${ac === "liberado" ? "LIBERADO" : ac === "trancado" ? "TRANCADO" : "PADRÃO"}</b>${curso ? "<br>Curso inteiro: liberar cria ou ativa a matrícula; trancar suspende a matrícula; padrão não muda as matrículas." : ""}`;
+    };
+    ["#lmItem", "#lmPub", "#lmCurso", "#lmAc"].forEach((s) => r.querySelector(s).onchange = atualiza);
+    atualiza();
+    r.querySelector("#lmOk").onclick = () => {
+      const it = r.querySelector("#lmItem").value, ac = r.querySelector("#lmAc").value, ate = r.querySelector("#lmAte").value || null, us = alvo();
+      if (!us.length) { show(r.querySelector("#lmMsg"), "Nenhum aluno nesse grupo.", "err"); return; }
+      confirmBox(`Aplicar para ${us.length} aluno(s)?`, async () => {
+        try {
+          if (it.indexOf("c:") === 0) {
+            const cid = it.slice(2);
+            for (const u of us) {
+              const m = (u.matriculas || []).find((x) => x.curso_id === cid);
+              if (ac === "liberado") await API.setMatricula(u.id, cid, "ativo", ate || (m && m.expira_em) || null);
+              else if (ac === "trancado" && m) await API.setMatricula(u.id, cid, "bloqueado", m.expira_em || null);
+            }
+          } else if (ac) await API.setLibs(us.map((u) => ({ user_id: u.id, item: it, status: ac, expira_em: ac === "liberado" ? ate : null })));
+          else await API.delLibs(us.map((u) => u.id), it);
+          close();
+          try { etuCkAviso("✓ Aplicado para " + us.length + " aluno(s)"); } catch (e) {}
+          try { renderAdmin(); } catch (e) {}
+        } catch (e) { alert(e.message); }
+      });
+    };
+  });
+}
+window.etuLibMassa = etuLibMassa;
+
+/* Botão na Central de Chaves (aba Alunos) */
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-lib-massa]"); if (b) { e.preventDefault(); etuLibMassa(); } }, true);
+(function () {
+  const poe = () => {
+    const corpo = document.querySelector(".ck #ckBusca");
+    if (corpo && !document.getElementById("ckLibMassa")) {
+      const b = document.createElement("button"); b.type = "button"; b.id = "ckLibMassa"; b.className = "btn btn-gold"; b.style.cssText = "width:100%;margin:0 0 10px"; b.dataset.libMassa = "1";
+      b.textContent = "👥 Liberar ou trancar para todos (cursos, disciplinas, Loja, salas)";
+      corpo.before(b);
+    }
+  };
+  new MutationObserver(poe).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+/* Meus livros liberados: aparece para o aluno na Minha Área e na Loja */
+async function etuMeusLivros(box) {
+  const libs = (S.libs || []).filter((x) => (x.item.indexOf("ap:") === 0 || x.item.indexOf("lv:") === 0) && etuLibSt(x.item) === "liberado");
+  if (!libs.length || !box || box.querySelector(".ml-box")) return;
+  await etuLibCarregaLoja();
+  const prods = typeof etuProdutos === "function" ? etuProdutos() : [];
+  const itens = libs.map((x) => {
+    if (x.item.indexOf("lv:") === 0) { const e = (window.ETU_LIVROS_LOJA || []).find((y) => "lv:" + y.id === x.item); return e ? { k: x.item, t: e.titulo, url: e.pdf_url } : null; }
+    const p = prods.find((y) => "ap:" + y.curso + "|" + y.ordem === x.item); return p ? { k: x.item, t: p.disc, cid: p.curso, n: p.ordem } : null;
+  }).filter(Boolean);
+  if (!itens.length) return;
+  const d = document.createElement("div"); d.className = "panel ml-box"; d.style.cssText = "margin:14px 0;border:2px solid #C9A24A";
+  d.innerHTML = `<b class="cz" style="color:var(--navy)">📚 Meus livros liberados</b><div style="margin-top:8px">${itens.map((i) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #E4D8B8;padding:8px 0"><span>${esc(i.t)}</span><button type="button" class="btn btn-gold btn-sm" data-ml="${esc(i.k)}">Ler</button></div>`).join("")}</div>`;
+  box.prepend(d);
+  d.querySelectorAll("[data-ml]").forEach((b) => b.onclick = async () => {
+    const i = itens.find((x) => x.k === b.dataset.ml); if (!i) return;
+    try {
+      let url = i.url;
+      if (!url && i.cid) { const aula = lessonsOf(i.cid).find((a) => (a.disc_ordem || 1) === i.n); if (aula) { const c = await API.conteudo(aula.id); url = c && c.pdf_url; } }
+      if (!url) { alert("O arquivo deste livro ainda não foi colocado. Fale com a Direção."); return; }
+      etuLeitorProtegido(url, i.t, true);
+    } catch (e) { alert("Não foi possível abrir agora: " + e.message); }
+  });
+}
+(function () {
+  const tenta = () => { if (!S.profile || S.profile.is_admin) return; const a = document.getElementById("alunoAviso"); if (a) etuMeusLivros(a); const l = document.getElementById("lojaBox"); if (l) etuMeusLivros(l); };
+  window.addEventListener("hashchange", () => setTimeout(tenta, 600));
+  setTimeout(tenta, 2500);
 })();

@@ -1,0 +1,482 @@
+{
+ "versao": "1",
+ "estudos": [
+  {
+   "id": "gn1_1a",
+   "titulo": "Teologia do Versículo — Gênesis 1.1a: “No princípio”",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico"
+  }
+ ],
+ "itens": [
+  {
+   "id": "gn1_1a_001",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "A",
+   "pergunta": "Quantas palavras tem Gênesis 1.1 no hebraico?",
+   "resposta": "Sete. A primeira frase da Bíblia é curta, mas responde de onde tudo veio.",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_002",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "B",
+   "pergunta": "O que significa a palavra “princípio” no hebraico?",
+   "resposta": "Começo, o que vem à frente; ela nasce da palavra “cabeça”.",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_003",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "C",
+   "pergunta": "Essa palavra tem um único sentido na Bíblia?",
+   "resposta": "Não. Pode indicar começo, primícias, o melhor, o primeiro vigor, o fundamento e o estado inicial de uma vida.",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_004",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "D",
+   "pergunta": "Qual desses sentidos está ativo em Gênesis 1.1?",
+   "resposta": "O começo absoluto no tempo. O contexto da criação de “os céus e a terra” decide.",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_005",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "E",
+   "pergunta": "Por que não se pode juntar todos os sentidos no mesmo versículo?",
+   "resposta": "Porque o contexto ativa um sentido; somar todos seria erro de leitura (falácia lexical).",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false,
+   "termo_tecnico": {
+    "palavra": "falácia lexical",
+    "significa": "somar, num mesmo texto, todos os sentidos que a palavra tem em outros textos"
+   }
+  },
+  {
+   "id": "gn1_1a_006",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "F",
+   "pergunta": "Como funciona “No princípio” na gramática do português?",
+   "resposta": "É adjunto adverbial de tempo: diz quando Deus criou. “No” é a junção da preposição “em” com o artigo “o”.",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false,
+   "termo_tecnico": {
+    "palavra": "adjunto adverbial de tempo",
+    "significa": "o termo da frase que diz quando a ação acontece"
+   }
+  },
+  {
+   "id": "gn1_1a_007",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "G",
+   "pergunta": "Se Deus criou “no princípio”, Deus teve princípio?",
+   "resposta": "Não. O princípio pertence à criação; Deus é de eternidade a eternidade (Salmos 90.2).",
+   "textos": [
+    "Salmos 90.2"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_008",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "H",
+   "pergunta": "O tempo já existia antes da criação?",
+   "resposta": "Não. Agostinho ensinou nas Confissões (livro 11) que Deus criou o mundo com o tempo, e não dentro de um tempo anterior.",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_009",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "I",
+   "pergunta": "Qual texto do Novo Testamento repete “no princípio”?",
+   "resposta": "João 1.1. Quando o princípio começou, o Verbo já era.",
+   "textos": [
+    "João 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_010",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "J",
+   "pergunta": "Isso ensina que Jesus é eterno?",
+   "resposta": "Sim. Tudo o que teve princípio foi feito por Ele (João 1.3); quem fez tudo não foi feito.",
+   "textos": [
+    "João 1.3"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_011",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "L",
+   "pergunta": "Qual é a leitura de Rashi, e por que a ETU não a segue?",
+   "resposta": "“No princípio de Deus criar...”. A ETU segue a leitura absoluta, confirmada pela tradução grega antiga, por João 1.1, por Isaías 46.10 e pela pausa marcada pelos massoretas.",
+   "textos": [
+    "João 1.1",
+    "Isaías 46.10"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false,
+   "termo_tecnico": {
+    "palavra": "massoretas",
+    "significa": "copistas judeus que puseram no texto hebraico os sinais de vogais e de leitura"
+   }
+  },
+  {
+   "id": "gn1_1a_012",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "M",
+   "pergunta": "Que erro Hermógenes cometeu, e quem respondeu?",
+   "resposta": "Ensinou matéria eterna. Tertuliano respondeu que a matéria eterna seria outro deus.",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false,
+   "termo_tecnico": {
+    "palavra": "dualismo",
+    "significa": "a ideia de que existem dois princípios eternos, por exemplo Deus e a matéria"
+   }
+  },
+  {
+   "id": "gn1_1a_013",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "N",
+   "pergunta": "O que o mormonismo ensina sobre os elementos?",
+   "resposta": "Que são eternos (Doutrina e Convênios 93.33). A Bíblia ensina que tudo fora de Deus teve princípio (Hebreus 11.3).",
+   "textos": [
+    "Convênios 93.33",
+    "Hebreus 11.3"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false,
+   "termo_tecnico": {
+    "palavra": "criação do nada",
+    "significa": "Deus criou sem usar nenhuma matéria que já existisse"
+   }
+  },
+  {
+   "id": "gn1_1a_014",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "O",
+   "pergunta": "Como Apocalipse fecha o círculo de Gênesis 1.1?",
+   "resposta": "Jesus diz: “Eu sou o Princípio e o Fim” (Apocalipse 22.13). O Deus que abriu a história a fecha.",
+   "textos": [
+    "Apocalipse 22.13"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_015",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "P",
+   "pergunta": "Que pergunta Deus fez a Jó sobre o princípio?",
+   "resposta": "“Onde estavas tu quando eu fundava a terra?” (Jó 38.4).",
+   "textos": [
+    "Jó 38.4"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_016",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "Q",
+   "pergunta": "Por que o princípio importa para a vida cristã?",
+   "resposta": "Porque quem tem origem em Deus tem também nele o seu sentido, a sua norma e o seu destino.",
+   "textos": [
+    "Gênesis 1.1"
+   ],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_017",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "R",
+   "pergunta": "Onde a Bíblia ensina que deus é anterior a tudo?",
+   "resposta": "Salmos 90.2; Gênesis 21.33; Deuteronômio 33.27.",
+   "textos": [
+    "Salmos 90.2",
+    "Gênesis 21.33",
+    "Deuteronômio 33.27"
+   ],
+   "verdade": "Deus é anterior a tudo",
+   "defesa": "Contra o mundo eterno de Aristóteles e do naturalismo: o que começa a existir tem causa, e só Deus não começou.",
+   "aplicacao": "Dê a Deus o primeiro lugar no dia, nas decisões e nos planos (Mateus 6.33).",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_018",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "S",
+   "pergunta": "Onde a Bíblia ensina que deus criou do nada?",
+   "resposta": "Hebreus 11.3; Romanos 4.17; Salmos 33.6,9.",
+   "textos": [
+    "Hebreus 11.3",
+    "Romanos 4.17",
+    "Salmos 33.6,9"
+   ],
+   "verdade": "Deus criou do nada",
+   "defesa": "Contra a matéria eterna de Platão, de Hermógenes e do mormonismo: se a matéria fosse eterna, haveria outro deus.",
+   "aplicacao": "Onde não há nada, Deus pode fazer algo novo (Isaías 43.19).",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_019",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "T",
+   "pergunta": "Onde a Bíblia ensina que deus é o Senhor do tempo?",
+   "resposta": "Gênesis 1.1; Eclesiastes 3.11; Isaías 46.10.",
+   "textos": [
+    "Gênesis 1.1",
+    "Eclesiastes 3.11",
+    "Isaías 46.10"
+   ],
+   "verdade": "Deus é o Senhor do tempo",
+   "defesa": "Contra o tempo cíclico e o eterno retorno: a história é uma linha com começo e alvo.",
+   "aplicacao": "Seja mordomo do tempo: “Ensina-nos a contar os nossos dias” (Salmos 90.12).",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_020",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "U",
+   "pergunta": "Onde a Bíblia ensina que deus é o dono de tudo?",
+   "resposta": "Gênesis 14.19; Salmos 24.1; Neemias 9.6.",
+   "textos": [
+    "Gênesis 14.19",
+    "Salmos 24.1",
+    "Neemias 9.6"
+   ],
+   "verdade": "Deus é o dono de tudo",
+   "defesa": "Contra o panteísmo: o dono não é a propriedade; o Criador não é a criação.",
+   "aplicacao": "As primícias pertencem a Deus (Provérbios 3.9).",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_021",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "V",
+   "pergunta": "Onde a Bíblia ensina que cristo é eterno e Criador?",
+   "resposta": "João 1.1-3; Colossenses 1.16-17; Hebreus 1.10.",
+   "textos": [
+    "João 1.1-3",
+    "Colossenses 1.16-17",
+    "Hebreus 1.10"
+   ],
+   "verdade": "Cristo é eterno e Criador",
+   "defesa": "Contra o arianismo e as Testemunhas de Jeová: quem fez todas as coisas não está entre as coisas feitas.",
+   "aplicacao": "Adore a Cristo como Deus: “Senhor meu, e Deus meu!” (João 20.28).",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_022",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "X",
+   "pergunta": "Onde a Bíblia ensina que a história tem começo e fim?",
+   "resposta": "Gênesis 1.1; 2 Pedro 3.5-7; Apocalipse 22.13.",
+   "textos": [
+    "Gênesis 1.1",
+    "2 Pedro 3.5-7",
+    "Apocalipse 22.13"
+   ],
+   "verdade": "A história tem começo e fim",
+   "defesa": "Contra o materialismo que vê o universo sem propósito: o Deus do princípio conduz ao fim.",
+   "aplicacao": "Viva em santidade, esperando o fim (2 Pedro 3.11).",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_023",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "Z",
+   "pergunta": "Onde a Bíblia ensina que o homem é criatura, e não o centro?",
+   "resposta": "Jó 38.4; Atos 17.24-28; Eclesiastes 12.1.",
+   "textos": [
+    "Jó 38.4",
+    "Atos 17.24-28",
+    "Eclesiastes 12.1"
+   ],
+   "verdade": "O homem é criatura, e não o centro",
+   "defesa": "Contra o humanismo que faz do homem a medida de tudo: quem não estava no princípio não julga o Criador.",
+   "aplicacao": "Humildade diante de Deus e prestação de contas a Ele (Eclesiastes 12.14).",
+   "revisado": false
+  },
+  {
+   "id": "gn1_1a_024",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "A",
+   "pergunta": "O que é panteísmo, e por que Gênesis 1.1 o contradiz?",
+   "resposta": "Panteísmo diz que Deus e a natureza são a mesma coisa. Gênesis 1.1 mostra Deus antes da criação e acima dela: quem cria não é a obra.",
+   "textos": [
+    "Gênesis 1.1",
+    "Romanos 1.25",
+    "Atos 17.24"
+   ],
+   "verdade": "Deus é distinto da criação",
+   "defesa": "O dono não é a propriedade.",
+   "aplicacao": "Adorar o Criador, e não a criatura.",
+   "revisado": false,
+   "termo_tecnico": {
+    "palavra": "panteísmo",
+    "significa": "a ideia de que Deus e a natureza são a mesma coisa"
+   }
+  },
+  {
+   "id": "gn1_1a_025",
+   "texto": "Gênesis 1.1a",
+   "parte": "No princípio",
+   "doutrina": "Teologia Propriamente Dita",
+   "nivel": "Básico",
+   "letra": "B",
+   "pergunta": "Por que é anacronismo chamar os Pais da Igreja de dispensacionalistas?",
+   "resposta": "Porque o dispensacionalismo é um sistema formulado muitos séculos depois deles; os Pais entram como testemunhas da sua época.",
+   "textos": [],
+   "verdade": "",
+   "defesa": "",
+   "aplicacao": "Usar as fontes com honestidade.",
+   "revisado": false,
+   "termo_tecnico": {
+    "palavra": "anacronismo",
+    "significa": "colocar ideias de uma época numa época em que elas ainda não existiam"
+   }
+  }
+ ]
+}
