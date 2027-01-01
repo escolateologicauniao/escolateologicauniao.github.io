@@ -4609,9 +4609,9 @@ $("#fLogin").onsubmit = async (e) => {
     await API.signIn($("#lEmail").value.trim(), $("#lPass").value);
     await refreshUser();
     if ((_a = S.profile) == null ? void 0 : _a.is_admin) {
-      await API.signOut();
-      await refreshUser();
-      return show(m, "Esta conta pertence à Direção e não entra pela Área do Aluno. A Direção tem acesso próprio e separado.", "err");
+      try { sessionStorage.setItem("etu_pin_ok", String(Date.now())); } catch (e2) {}
+      location.hash = "admin";
+      return;
     }
     if ((_b = S.profile) == null ? void 0 : _b.bloqueado) show(m, "Seu acesso está suspenso. Fale com a direção.", "err");
     location.hash = ((_c = S.profile) == null ? void 0 : _c.is_admin) ? "admin" : "aluno";
@@ -6339,7 +6339,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 175 · 01/01/2027";
+  var VERSAO = "Versão 176 · 01/01/2027";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
