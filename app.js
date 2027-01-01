@@ -3916,13 +3916,15 @@ async function drawContab() {
         const jaPago = etuDasPago(L, R.comp);
         rapRes.innerHTML = `<div style="border:1px solid #A7D3B1;background:#F3FAF4;border-radius:10px;padding:10px 12px;margin-top:10px">
           <b>Encontrei um pagamento de DAS do MEI.</b> Confira e toque em confirmar:
-          <div class="grid2" style="margin-top:6px"><div><label for="rdMes">Mês da guia (período de apuração)</label><select id="rdMes">${MES_OPT(R.comp)}</select></div><div><label for="rdVal">Valor pago (R$)</label><input id="rdVal" inputmode="decimal" value="${esc(R.valor || "")}"></div></div>
+          <div class="grid2" style="margin-top:6px"><div><label for="rdMes">Mês da guia (período de apuração)</label><select id="rdMes">${R.compFonte ? "" : '<option value="" selected>— escolha o mês da guia —</option>'}${MES_OPT(R.compFonte ? R.comp : "")}</select></div><div><label for="rdVal">Valor pago (R$)</label><input id="rdVal" inputmode="decimal" value="${esc(R.valor || "")}"></div></div>
           <div class="grid2"><div><label for="rdData">Data do pagamento</label><input id="rdData" type="date" value="${esc(R.data || today())}"></div><div><label>Comprovante que será guardado</label><div style="padding:8px 0;font-size:14.5px">${esc(R.arquivo.name)}</div></div></div>
-          ${R.compFonte ? `<p style="margin:4px 0 0;font-size:14px;color:#1E5E33">Mês encontrado ${esc(R.compFonte)}.</p>` : aviso("Não encontrei o mês da guia no arquivo. Confira o mês acima (ele está no print da guia ou no aplicativo MEI). Dica: escolha junto o print da guia, que eu leio o mês sozinho.")}
+          <div id="rdAviso">${R.compFonte ? `<p style="margin:4px 0 0;font-size:14px;color:#1E5E33">✓ Mês encontrado ${esc(R.compFonte)}.</p>` : aviso("Não encontrei o mês da guia no arquivo. Escolha o mês acima (ele está no print da guia ou no aplicativo MEI). Dica: escolha junto o print da guia, que eu leio o mês sozinho.")}</div>
           ${jaPago ? aviso("Atenção: o DAS deste mês já aparece como pago (" + esc(jaPago) + "). Confira para não registrar duas vezes.") : ""}
           <div class="msg hidden" id="mRd"></div><div class="res"><button class="btn btn-gold btn-sm" type="button" id="rdOk">Confirmar e registrar tudo</button><button class="btn btn-line btn-sm" type="button" id="rdNao">Cancelar</button></div></div>`;
         $("#rdNao").onclick = () => { rapRes.innerHTML = ""; rapIn.value = ""; };
+        $("#rdMes").onchange = () => { const sel = $("#rdMes"), t = sel.options[sel.selectedIndex].text; if (sel.value) { $("#rdAviso").innerHTML = `<p style="margin:4px 0 0;font-size:14px;color:#1E5E33">✓ Mês conferido pelo senhor: ${esc(t)}.</p>`; const j = etuDasPago(L, sel.value); if (j) $("#rdAviso").innerHTML += aviso("Atenção: o DAS de " + esc(t) + " já aparece como pago (" + esc(j) + "). Confira para não registrar duas vezes."); } };
         $("#rdOk").onclick = async () => {
+          if (!$("#rdMes").value) { show($("#mRd"), "Escolha o mês da guia antes de confirmar.", "err"); $("#rdMes").focus(); return; }
           const bt = $("#rdOk"), m = $("#rdMes").value, v = numBR($("#rdVal").value), dt = $("#rdData").value || today(), mm = $("#mRd");
           if (!(v > 0)) { show(mm, "Digite o valor pago, como está no comprovante.", "err"); return; }
           bt.disabled = true;
@@ -6292,7 +6294,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 169 · 01/01/2027";
+  var VERSAO = "Versão 170 · 01/01/2027";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
