@@ -3826,7 +3826,21 @@ async function drawContab() {
     const a = alunos.find((x) => x.id === c.user_id) || {};
     return `<tr><td>${esc(a.nome || "Aluno")}</td><td>${esc(((_a2 = curso(c.curso_id)) == null ? void 0 : _a2.titulo) || c.curso_id)}</td><td>${c.valor ? brl(numBR(c.valor)) : "—"}</td><td>${fmtDate((c.criado_em || "").slice(0, 10))}</td><td><button class="btn btn-navy btn-sm" data-lancar="${esc(c.id)}" type="button">Lançar no caixa</button></td></tr>`;
   }).join("")}</tbody></table></div></div>` : ""}
-   <div class="cx-sec"><h4>Novo lançamento</h4>
+   <div class="cx-sec" id="cxRapido"><h4>Lançamento rápido</h4>
+    <div style="border:2px solid #C9A24A;border-radius:12px;padding:12px 14px;margin-bottom:12px;background:#FFFBF0">
+     <b style="font-size:17px">Leitura automática do comprovante</b>
+     <p style="margin:4px 0 8px;font-size:15px">Escolha o comprovante do pagamento (PDF ou print). Se tiver, escolha junto o print da guia do DAS ou o recibo da declaração anual. A plataforma lê, descobre se é o DAS do mês ou a declaração anual, preenche tudo e mostra para o senhor confirmar com um toque.</p>
+     <label for="rapArqs">Comprovante e guia (pode escolher mais de um)</label><input id="rapArqs" type="file" accept="application/pdf,image/*" multiple>
+     <div class="msg hidden" id="mRap"></div><div id="rapRes"></div></div>
+    <p style="margin:0 0 8px;font-size:15px;color:var(--muted)">Ou toque no que o senhor vai registrar: a plataforma preenche o tipo, a categoria, o documento e a descrição. O senhor só confere o valor, anexa o comprovante e toca em “Registrar no caixa”.</p>
+    <div class="res" style="flex-wrap:wrap"><button class="btn btn-gold btn-sm" type="button" data-rap="das">DAS do MEI (guia de todo mês)</button><button class="btn btn-line btn-sm" type="button" data-rap="dasn">Declaração anual do MEI</button><button class="btn btn-line btn-sm" type="button" data-rap="mens">Mensalidade de aluno</button><button class="btn btn-line btn-sm" type="button" data-rap="conta">Conta ou boleto da escola</button></div>
+    <div id="rapDas" class="hidden" style="border:1px solid #E1D4B2;border-radius:10px;padding:10px 12px;margin-top:10px;background:#fff">
+     <b>De qual mês é a guia do DAS?</b>
+     <p style="margin:4px 0 6px;font-size:14px;color:var(--muted)">Veja na guia ou no aplicativo MEI o “período de apuração” (ex.: outubro de 2026). Não é o dia em que pagou.</p>
+     <div class="grid2"><div><label for="rapMes">Mês da guia</label><input id="rapMes" type="month"></div><div><label for="rapVal">Valor pago (R$)</label><input id="rapVal" inputmode="decimal" placeholder="0,00"></div></div>
+     <div class="res"><button class="btn btn-gold btn-sm" type="button" id="rapOk">Preencher o lançamento</button></div></div>
+   </div>
+   <div class="cx-sec" id="cxNovo"><h4>Novo lançamento</h4>
     <div class="grid3"><div><label for="cxTipo">Tipo</label><select id="cxTipo"><option value="entrada">Entrada (dinheiro que entrou)</option><option value="saida">Saída (dinheiro que saiu)</option></select></div>
      <div><label for="cxData">Data</label><input id="cxData" type="date" value="${mes === hoje.slice(0, 7) ? hoje : mes + "-01"}"></div>
      <div><label for="cxValor">Valor (R$)</label><input id="cxValor" inputmode="decimal" placeholder="0,00"></div></div>
@@ -3857,6 +3871,101 @@ async function drawContab() {
   const fc = () => cat.innerHTML = CX_CAT[tp.value].map((c) => `<option>${esc(c)}</option>`).join("");
   tp.onchange = fc;
   fc();
+  (() => {
+    const setCat = (v) => { const o = [...cat.options].find((x) => x.value === v || x.text === v); if (o) cat.value = o.value; };
+    const vai = (el) => { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.style.boxShadow = "0 0 0 3px #C9A24A"; setTimeout(() => el.style.boxShadow = "", 2200); setTimeout(() => el.focus({ preventScroll: true }), 500); };
+    const ini = (tipo, categoria, doc, desc) => { tp.value = tipo; fc(); setCat(categoria); $("#cxForma").value = "Pix"; $("#cxDoc").value = doc; $("#cxDesc").value = desc; };
+    const d0 = new Date(); d0.setMonth(d0.getMonth() - 1);
+    $("#rapMes").value = d0.toISOString().slice(0, 7);
+    document.querySelectorAll("[data-rap]").forEach((b) => b.onclick = () => {
+      const k = b.dataset.rap;
+      $("#rapDas").classList.toggle("hidden", k !== "das");
+      if (k === "das") vai($("#rapMes"));
+      else if (k === "dasn") { const c = document.getElementById("etuDasnCard"); if (c) vai(c); else alert("Abra o Contador da Direção, no item 3, para registrar a declaração anual com o recibo."); }
+      else if (k === "mens") { ini("entrada", "Mensalidades", "", "Mensalidade de "); vai($("#cxDesc")); }
+      else if (k === "conta") { ini("saida", "Aluguel, água, luz e telefone", "", ""); vai($("#cxCat")); }
+    });
+    $("#rapOk").onclick = () => {
+      const m = $("#rapMes").value;
+      if (!/^\d{4}-\d{2}$/.test(m)) { alert("Escolha o mês da guia."); return; }
+      const [a, mm] = m.split("-").map(Number), nome = MESES[mm - 1] + " de " + a;
+      const venc = new Date(mm === 12 ? a + 1 : a, mm === 12 ? 0 : mm, 20), pago = new Date(($("#cxData").value || today()) + "T12:00:00");
+      ini("saida", "Impostos e taxas", "DAS " + m, "DAS do MEI — competência " + nome + (pago > venc ? " (pago com juros e multa)" : "") + " — Receita Federal");
+      if ($("#rapVal").value) $("#cxValor").value = $("#rapVal").value;
+      $("#rapDas").classList.add("hidden");
+      vai($("#cxValor").value ? $("#cxArq") : $("#cxValor"));
+    };
+    const rapIn = $("#rapArqs"), rapRes = $("#rapRes"), mRap = $("#mRap");
+    rapIn.onchange = async () => {
+      const fs = [...(rapIn.files || [])];
+      rapRes.innerHTML = "";
+      if (!fs.length) return;
+      show(mRap, "Lendo " + (fs.length > 1 ? "os " + fs.length + " arquivos" : "o arquivo") + "… (prints podem levar alguns segundos)", "ok");
+      let textos = [];
+      try {
+        for (const f of fs) textos.push({ f, t: await etuTextoArquivo(f) });
+      } catch (e) {
+        show(mRap, "Não consegui ler o arquivo: " + e.message + ". Use os botões abaixo e preencha à mão.", "err");
+        return;
+      }
+      const R = etuLerComprovante(textos, L);
+      mRap.classList.add("hidden");
+      const MES_OPT = (sel) => { const out = []; const d = new Date(); for (let i = 0; i < 24; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1), k = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"); out.push(`<option value="${k}" ${k === sel ? "selected" : ""}>${MESES[x.getMonth()]} de ${x.getFullYear()}</option>`); } return out.join(""); };
+      const aviso = (t) => `<p style="margin:6px 0 0;font-size:14.5px;color:#7A1B2B">${t}</p>`;
+      if (R.tipo === "das") {
+        const jaPago = etuDasPago(L, R.comp);
+        rapRes.innerHTML = `<div style="border:1px solid #A7D3B1;background:#F3FAF4;border-radius:10px;padding:10px 12px;margin-top:10px">
+          <b>Encontrei um pagamento de DAS do MEI.</b> Confira e toque em confirmar:
+          <div class="grid2" style="margin-top:6px"><div><label for="rdMes">Mês da guia (período de apuração)</label><select id="rdMes">${MES_OPT(R.comp)}</select></div><div><label for="rdVal">Valor pago (R$)</label><input id="rdVal" inputmode="decimal" value="${esc(R.valor || "")}"></div></div>
+          <div class="grid2"><div><label for="rdData">Data do pagamento</label><input id="rdData" type="date" value="${esc(R.data || today())}"></div><div><label>Comprovante que será guardado</label><div style="padding:8px 0;font-size:14.5px">${esc(R.arquivo.name)}</div></div></div>
+          ${R.compFonte ? `<p style="margin:4px 0 0;font-size:14px;color:#1E5E33">Mês encontrado ${esc(R.compFonte)}.</p>` : aviso("Não encontrei o mês da guia no arquivo. Confira o mês acima (ele está no print da guia ou no aplicativo MEI). Dica: escolha junto o print da guia, que eu leio o mês sozinho.")}
+          ${jaPago ? aviso("Atenção: o DAS deste mês já aparece como pago (" + esc(jaPago) + "). Confira para não registrar duas vezes.") : ""}
+          <div class="msg hidden" id="mRd"></div><div class="res"><button class="btn btn-gold btn-sm" type="button" id="rdOk">Confirmar e registrar tudo</button><button class="btn btn-line btn-sm" type="button" id="rdNao">Cancelar</button></div></div>`;
+        $("#rdNao").onclick = () => { rapRes.innerHTML = ""; rapIn.value = ""; };
+        $("#rdOk").onclick = async () => {
+          const bt = $("#rdOk"), m = $("#rdMes").value, v = numBR($("#rdVal").value), dt = $("#rdData").value || today(), mm = $("#mRd");
+          if (!(v > 0)) { show(mm, "Digite o valor pago, como está no comprovante.", "err"); return; }
+          bt.disabled = true;
+          try {
+            show(mm, "Guardando o comprovante…", "ok");
+            const anexo = await etuEnviarComprovante(R.arquivo, dt.slice(0, 7));
+            const [a, n] = m.split("-").map(Number), venc = new Date(n === 12 ? a + 1 : a, n === 12 ? 0 : n, 20), pago = new Date(dt + "T12:00:00");
+            const reg = { tipo: "saida", data: dt, categoria: "Impostos e taxas", descricao: "DAS do MEI — competência " + MESES[n - 1] + " de " + a + (pago > venc ? " (pago com juros e multa)" : "") + " — Receita Federal", valor: v, forma: "Pix", documento: "DAS " + m };
+            if (anexo) reg.anexo = anexo;
+            await API.salvarLancamento(reg);
+            try { etuFechGrava(m, { das: fmtDate(dt) }); } catch (e) {}
+            drawContab();
+          } catch (e) { bt.disabled = false; show(mm, e.message, "err"); }
+        };
+      } else if (R.tipo === "dasn") {
+        const anoAtual = new Date().getFullYear();
+        rapRes.innerHTML = `<div style="border:1px solid #A7D3B1;background:#F3FAF4;border-radius:10px;padding:10px 12px;margin-top:10px">
+          <b>Encontrei o recibo da Declaração Anual do MEI (DASN-SIMEI).</b> Confira e toque em confirmar:
+          <div class="grid2" style="margin-top:6px"><div><label for="rnAno">Ano declarado (ano-calendário)</label><select id="rnAno">${[anoAtual - 1, anoAtual - 2, anoAtual - 3, anoAtual - 4].map((y) => `<option ${y === R.anoRef ? "selected" : ""}>${y}</option>`).join("")}</select></div><div><label for="rnData">Data do envio</label><input id="rnData" type="date" value="${esc(R.data || today())}"></div></div>
+          <p style="margin:4px 0 0;font-size:14.5px">Recibo que será guardado: <b>${esc(R.arquivo.name)}</b></p>
+          ${R.anoRef ? "" : aviso("Não encontrei o ano declarado no arquivo. Confira o ano acima.")}
+          <div class="msg hidden" id="mRn"></div><div class="res"><button class="btn btn-gold btn-sm" type="button" id="rnOk">Confirmar e registrar a declaração</button><button class="btn btn-line btn-sm" type="button" id="rnNao">Cancelar</button></div></div>`;
+        $("#rnNao").onclick = () => { rapRes.innerHTML = ""; rapIn.value = ""; };
+        $("#rnOk").onclick = async () => {
+          const bt = $("#rnOk"), mm = $("#mRn"), dt = $("#rnData").value || today();
+          bt.disabled = true;
+          try {
+            show(mm, "Guardando o recibo…", "ok");
+            const rec = await etuEnviarComprovante(R.arquivo, dt.slice(0, 7));
+            await API.salvarDeclaracaoMei({ ano_ref: +$("#rnAno").value, enviada_em: dt, recibo: rec });
+            drawContab();
+          } catch (e) { bt.disabled = false; show(mm, e.message, "err"); }
+        };
+      } else {
+        ini("saida", "Outras saídas", "", R.desc || "");
+        if (R.valor) $("#cxValor").value = R.valor;
+        if (R.data) $("#cxData").value = R.data;
+        try { const dtf = new DataTransfer(); dtf.items.add(R.arquivo); $("#cxArq").files = dtf.files; } catch (e) {}
+        rapRes.innerHTML = `<div style="border:1px solid #E1D4B2;background:#fff;border-radius:10px;padding:10px 12px;margin-top:10px"><b>Não é DAS nem declaração anual.</b> Preenchi no Novo lançamento o que consegui ler${R.valor ? " (valor R$ " + esc(R.valor) + ")" : ""}. Confira o tipo, a categoria e a descrição, e toque em “Registrar no caixa”.</div>`;
+        vai($("#cxCat"));
+      }
+    };
+  })();
   $("#cxMes").onchange = (e) => {
     CX.mes = e.target.value || today().slice(0, 7);
     drawContab();
@@ -6183,7 +6292,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 167 · 01/01/2027";
+  var VERSAO = "Versão 169 · 01/01/2027";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -15004,3 +15113,68 @@ function qlItem(k) {
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-ql-abre]"); if (b) { e.preventDefault(); e.stopPropagation(); try { const x = document.querySelector(".ck [data-close]"); if (x && b.closest(".ck")) x.click(); } catch (er) {} etuQuadroLib(); } }, true);
   new MutationObserver(poe).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+async function etuTextoArquivo(f) {
+  if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) {
+    const pdfjs = await etuCarregaPdfjs();
+    const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+    let t = "";
+    for (let i = 1; i <= Math.min(doc.numPages, 4); i++) {
+      const pg = await doc.getPage(i), c = await pg.getTextContent();
+      t += c.items.map((x) => x.str).join(" ") + "\n";
+    }
+    return t;
+  }
+  if (!window.Tesseract) await new Promise((ok, falha) => {
+    const sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    sc.onload = ok; sc.onerror = () => falha(new Error("sem internet para ler a imagem"));
+    document.head.appendChild(sc);
+  });
+  const r = await window.Tesseract.recognize(f, "por");
+  return (r && r.data && r.data.text) || "";
+}
+function etuLerComprovante(textos, L) {
+  const MN = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const tudo = textos.map((x) => x.t).join("\n").replace(/[ \t]+/g, " ");
+  const low = tudo.toLowerCase();
+  const pega = (re, t) => { const m = (t || tudo).match(re); return m; };
+  const iso = (d) => { const q = d.split("/"); return q[2] + "-" + q[1] + "-" + q[0]; };
+  const compr = textos.find((x) => /comprovante|pix enviado|autentica|transa[cç][aã]o|pagamento efetuado|pago em/i.test(x.t)) || textos.find((x) => /pdf/i.test(x.f.type)) || textos[0];
+  const R = { arquivo: compr.f };
+  const vm = pega(/valor(?: do pagamento| pago| total)?\s*:?\s*R\$\s*([\d.]+,\d{2})/i, compr.t) || pega(/R\$\s*([\d.]+,\d{2})/, compr.t) || pega(/R\$\s*([\d.]+,\d{2})/);
+  if (vm) R.valor = vm[1];
+  const datas = [...compr.t.matchAll(/(\d{2}\/\d{2}\/\d{4})/g)].map((m) => ({ d: m[1], ctx: compr.t.slice(Math.max(0, m.index - 40), m.index).toLowerCase() }));
+  const dp = datas.find((x) => /pix enviado|pago em|pagamento|efetuad|transa|data/.test(x.ctx) && !/venc|limite|nasc/.test(x.ctx)) || datas.find((x) => !/venc|limite|nasc/.test(x.ctx));
+  if (dp) R.data = iso(dp.d);
+  if (/dasn|declara[cç][aã]o anual/i.test(tudo)) {
+    R.tipo = "dasn";
+    const am = pega(/ano[- ]?calend[aá]rio\s*:?\s*(\d{4})/i) || pega(/(?:exerc[ií]cio|ano de|refer[eê]ncia)\s*:?\s*(\d{4})/i);
+    if (am) R.anoRef = +am[1];
+    else if (R.data) R.anoRef = +R.data.slice(0, 4) - 1;
+    return R;
+  }
+  if (/receita federal|simples nacional|\bdas\b|documento de arrecada|\bmei\b|8589\d{4}/i.test(tudo)) {
+    R.tipo = "das";
+    let m = pega(/per[ií]odo de apura[cç][aã]o\s*:?\s*(\d{2})\/(\d{4})/i) || pega(/\bPA\s*:?\s*(\d{2})\/(\d{4})/);
+    if (m) { R.comp = m[2] + "-" + m[1]; R.compFonte = "no período de apuração da guia"; }
+    if (!R.comp) {
+      m = low.match(new RegExp("(" + MN.join("|") + ")\\s*(?:de|\\/)?\\s*(20\\d{2})"));
+      if (m) { R.comp = m[2] + "-" + String(MN.indexOf(m[1]) + 1).padStart(2, "0"); R.compFonte = "no nome do mês da guia (" + m[1] + " de " + m[2] + ")"; }
+    }
+    if (!R.comp) {
+      m = pega(/vencimento\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+      if (m) { const d = new Date(+m[3], +m[2] - 2, 1); R.comp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); R.compFonte = "pela data de vencimento da guia (" + m[1] + "/" + m[2] + "/" + m[3] + ")"; }
+    }
+    if (!R.comp) {
+      const h = new Date();
+      for (let i = 12; i >= 1; i--) { const d = new Date(h.getFullYear(), h.getMonth() - i, 1), k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); if (!etuDasPago(L, k) && (L || []).some((l) => (l.data || "") <= k + "-31")) { R.comp = k; break; } }
+      if (!R.comp) { const d = new Date(h.getFullYear(), h.getMonth() - 1, 1); R.comp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+    }
+    return R;
+  }
+  R.tipo = "outro";
+  const nm = pega(/(?:recebedor|favorecido|benefici[aá]rio)\s*(?:nome)?\s*:?\s*([A-ZÀ-Ú][A-ZÀ-Ú0-9 .&-]{3,50})/);
+  R.desc = nm ? "Pagamento a " + nm[1].trim() : "";
+  return R;
+}
