@@ -6339,7 +6339,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 172 · 01/01/2027";
+  var VERSAO = "Versão 174 · 01/01/2027";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -6738,19 +6738,21 @@ function etuFechamento(P, L) {
       <div class="msg hidden" id="mDas"></div>
       <div class="res"><button class="btn btn-gold btn-sm" type="button" id="dasReg">Registrar pagamento do DAS</button><a class="btn btn-line btn-sm" href="https://www.gov.br/empresas-e-negocios/pt-br/empreendedor" target="_blank" rel="noopener">Abrir o Portal do Empreendedor</a></div>
       <p style="margin:8px 0 0;font-size:14px;color:#5b6070">Dica: no aplicativo MEI dá para cadastrar o débito automático do DAS.</p>`}</div>
-    <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff"><b>Quadro do ano de ${ano}</b>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
-      ${[...Array((/* @__PURE__ */ new Date()).getMonth() + 1)].map((_, i) => {
-    const k = ano + "-" + String(i + 1).padStart(2, "0"), rec = L.filter((l) => l.tipo === "entrada" && (l.data || "").startsWith(k)).reduce((x, l) => x + numBR(l.valor), 0), pg = etuDasPago(L, k), atual = i === (/* @__PURE__ */ new Date()).getMonth();
-    return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid #eee;border-radius:8px;padding:8px 10px;font-size:15px"><b style="flex:1 1 90px">${MESES[i]}</b><span style="flex:0 0 auto">${brl(rec)}</span><span style="flex:1 1 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${atual ? '<span style="color:#5b6070;font-size:14px">DAS vence no dia 20 do mês seguinte</span>' : pg ? '<span style="color:#1F6B45;font-weight:700">✓ DAS pago</span>' : `<button class="btn btn-line btn-sm" type="button" data-dasm="${k}">Registrar DAS</button>`}<button class="btn btn-line btn-sm" type="button" data-relm="${k}">Relatório PDF</button></span></div>`;
-  }).join("")}
-      </div><p style="margin:8px 0 0;font-size:14px;color:#5b6070">Os pagamentos do DAS ficam guardados no caixa da escola e aparecem em qualquer aparelho em que a Direção entrar.</p></div>
+    <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff" id="etuQuadro"></div>
     <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff" id="etuDasnCard"></div>
     <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff"><b>4. Nota fiscal</b>
       <p style="margin:6px 0 0;font-size:15px">O MEI emite nota fiscal de serviço quando o pagador é empresa (CNPJ) ou quando o aluno pedir. Ao lançar uma entrada com nota, escreva no campo Documento o número começando por “NF” (ex.: NF 123); o relatório separa sozinho as receitas com e sem nota.</p></div>
+    <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff" id="etuLembretes"><b>Lembretes no celular</b>
+      <p style="margin:6px 0 8px;font-size:15px">Toque uma vez em cada botão para criar o lembrete na sua Agenda Google. Ele se repete sozinho e avisa no celular, sem custo e sem depender de abrir a plataforma.</p>
+      <div class="res"><a class="btn btn-gold btn-sm" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("ETU — Pagar o DAS do MEI")}&details=${encodeURIComponent("Pagar a guia DAS do mês anterior (vence no dia 20). Depois, colocar o comprovante na Leitura automática do Contador da plataforma.")}&dates=${(() => { const d = new Date(); d.setDate(15); if (new Date().getDate() > 15) d.setMonth(d.getMonth() + 1); const f = (x) => x.getFullYear() + String(x.getMonth() + 1).padStart(2, "0") + String(x.getDate()).padStart(2, "0"); const e = new Date(d); e.setDate(16); return f(d) + "/" + f(e); })()}&recur=${encodeURIComponent("RRULE:FREQ=MONTHLY;BYMONTHDAY=15")}">Lembrete mensal do DAS (dia 15)</a>
+      <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("ETU — Declaração Anual do MEI (DASN)")}&details=${encodeURIComponent("Enviar a Declaração Anual do MEI do ano anterior (prazo 31 de maio). Use o resumo do ano no Contador da plataforma e guarde o recibo lá.")}&dates=${new Date().getFullYear() + (new Date().getMonth() > 3 ? 1 : 0)}0501/${new Date().getFullYear() + (new Date().getMonth() > 3 ? 1 : 0)}0502&recur=${encodeURIComponent("RRULE:FREQ=YEARLY")}">Lembrete anual da declaração (1º de maio)</a>
+      <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/5561995211432?text=${encodeURIComponent("Lembrete ETU — obrigações do MEI:\n" + (pend.length ? pend.map((x) => "• " + x.t + " (" + x.p + ")").join("\n") : "Tudo em dia.") + "\n\nAbrir: https://escolateologicauniao.github.io")}">Mandar as pendências para o meu WhatsApp</a></div>
+      <p style="margin:6px 0 0;font-size:13.5px;color:#5b6070">O botão do WhatsApp prepara a mensagem com as pendências de hoje; é só tocar em enviar. Mensagem automática sem tocar exigiria um serviço pago de WhatsApp.</p></div>
     <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff" id="etuArqComp"><b>5. Arquivo de comprovantes</b>
       <p style="margin:6px 0 8px;font-size:15px">Todos os comprovantes anexados aos lançamentos, guardados na plataforma e organizados por ano e mês. Para anexar: ao fazer um lançamento novo, escolha o arquivo no campo “Comprovante”; para um lançamento já feito, toque em “Anexar comprovante” na lista do mês. Guarde por 5 anos.</p>
-      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div><label for="arqAno">Ano</label><select id="arqAno">${[...new Set([ano].concat(L.map((l) => (l.data || "").slice(0, 4)).filter(Boolean)))].sort().reverse().map((a) => `<option ${a === ano ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div><label for="arqAno">Ano</label><select id="arqAno">${[...new Set([ano].concat(L.map((l) => (l.data || "").slice(0, 4)).filter(Boolean)))].sort().reverse().map((a) => `<option ${a === ano ? "selected" : ""}>${a}</option>`).join("")}</select></div><div><label for="arqMes">Mês</label><select id="arqMes"><option value="">Todos</option>${MESES.map((m, i) => `<option value="${String(i + 1).padStart(2, "0")}">${m}</option>`).join("")}</select></div><div><label for="arqTipo">Tipo</label><select id="arqTipo"><option value="">Todos</option><option value="das">DAS do MEI</option><option value="dasn">Declaração anual</option><option value="saida">Outras saídas</option><option value="entrada">Entradas</option></select></div></div>
+      <div class="res" style="margin-top:8px"><button class="btn btn-gold btn-sm" type="button" id="arqPdfSel">Baixar em PDF o que está filtrado</button><button class="btn btn-navy btn-sm" type="button" id="arqDossie">Dossiê completo do MEI do ano (PDF)</button></div>
+      <div class="msg hidden" id="mArqPdf"></div>
       <div id="arqLista" style="margin-top:10px"></div></div>
     <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff" id="etuContas"><b>6. Boletos e guias a pagar</b>
       <div id="ctBox" style="margin-top:8px"></div></div>
@@ -6823,13 +6825,19 @@ function etuFechamento(P, L) {
       dr.disabled = false;
     });
   };
+  function arqFiltrados() {
+    const a = $("#arqAno").value, mm = $("#arqMes").value, tp = $("#arqTipo").value, pref = a + (mm ? "-" + mm : "");
+    let C = L.filter((l) => l.anexo && (l.data || "").startsWith(pref)).map((l) => ({ data: l.data, titulo: (l.tipo === "entrada" ? "Entrada" : "Saída") + " · " + (l.categoria || ""), desc: l.descricao || "", valor: numBR(l.valor), anexo: l.anexo, tipo: /^DAS \d{4}-\d{2}$/.test((l.documento || "").trim()) ? "das" : l.tipo }));
+    (window.etuDasnL || []).filter((x) => x.recibo && (x.enviada_em || "").startsWith(pref)).forEach((x) => C.push({ data: x.enviada_em, titulo: "Declaração anual do MEI (DASN-SIMEI)", desc: "Ano-calendário " + x.ano_ref + " · recibo de entrega", valor: null, anexo: x.recibo, tipo: "dasn" }));
+    if (tp) C = C.filter((c) => c.tipo === tp);
+    return C.sort((x, y) => x.data < y.data ? 1 : -1);
+  }
   function arqLista() {
-    const a = $("#arqAno").value, box = $("#arqLista");
-    const C = L.filter((l) => l.anexo && (l.data || "").startsWith(a)).sort((x, y) => x.data < y.data ? 1 : -1);
+    const a = $("#arqAno").value, box = $("#arqLista"), C = arqFiltrados();
     const sem = L.filter((l) => !l.anexo && l.tipo === "saida" && (l.data || "").startsWith(a)).length;
-    let h = sem ? `<p style="margin:0 0 8px;font-size:14.5px;color:#7A1B2B">${sem} saída(s) de ${a} ainda sem comprovante anexado. Abra o mês na lista de lançamentos e toque em “Anexar comprovante”.</p>` : "";
+    let h = sem ? `<p style="margin:0 0 8px;font-size:14.5px;color:#7A5A12">${sem} saída(s) de ${a} ainda sem comprovante anexado. Use “Anexar comprovante” no Quadro do ano ou na lista de lançamentos.</p>` : "";
     if (!C.length) {
-      box.innerHTML = h + '<p style="margin:0;color:#5b6070">Nenhum comprovante anexado em ' + a + ".</p>";
+      box.innerHTML = h + '<p style="margin:0;color:#5b6070">Nenhum comprovante encontrado com esse filtro.</p>';
       return;
     }
     const porMes = {};
@@ -6837,23 +6845,108 @@ function etuFechamento(P, L) {
       const k = l.data.slice(0, 7);
       (porMes[k] = porMes[k] || []).push(l);
     });
-    h += Object.keys(porMes).sort().reverse().map((k) => `<details ${k === today().slice(0, 7) ? "open" : ""} style="border:1px solid #eee;border-radius:8px;padding:8px 10px;margin-bottom:6px"><summary style="cursor:pointer;font-weight:700">${MESES[+k.slice(5) - 1]} — ${porMes[k].length} comprovante(s)</summary>
-      ${porMes[k].map((l) => `<div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-top:1px solid #f0f0f0;padding:7px 0;font-size:15px"><span style="flex:1 1 180px">${fmtDate(l.data)} · <b>${l.tipo === "entrada" ? "Entrada" : "Saída"}</b> · ${esc(l.categoria || "")}<br><span style="color:#5b6070;font-size:14px">${esc(l.descricao || "")}</span></span><b>${brl(numBR(l.valor))}</b><button class="btn btn-navy btn-sm" type="button" data-arqver="${esc(l.anexo)}">Abrir</button></div>`).join("")}</details>`).join("");
+    h += `<p style="margin:0 0 6px;font-size:14.5px"><b>${C.length}</b> comprovante(s) encontrado(s).</p>` + Object.keys(porMes).sort().reverse().map((k) => `<details ${k === today().slice(0, 7) || $("#arqMes").value ? "open" : ""} style="border:1px solid #eee;border-radius:8px;padding:8px 10px;margin-bottom:6px"><summary style="cursor:pointer;font-weight:700">${MESES[+k.slice(5) - 1]} de ${k.slice(0, 4)} — ${porMes[k].length} comprovante(s)</summary>
+      ${porMes[k].map((l) => `<div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-top:1px solid #f0f0f0;padding:7px 0;font-size:15px"><span style="flex:1 1 180px">${fmtDate(l.data)} · <b>${esc(l.titulo)}</b><br><span style="color:#5b6070;font-size:14px">${esc(l.desc)}</span></span>${l.valor != null ? `<b>${brl(l.valor)}</b>` : ""}<button class="btn btn-navy btn-sm" type="button" data-arqver="${esc(l.anexo)}">Abrir</button><button class="btn btn-line btn-sm" type="button" data-arqbx="${esc(l.anexo)}">Baixar</button></div>`).join("")}</details>`).join("");
     box.innerHTML = h;
     box.querySelectorAll("[data-arqver]").forEach((b) => b.onclick = () => etuAbrirComprovante(b.dataset.arqver));
+    box.querySelectorAll("[data-arqbx]").forEach((b) => b.onclick = () => etuBaixarComprovante(b.dataset.arqbx));
   }
   $("#arqAno").onchange = arqLista;
+  $("#arqMes").onchange = arqLista;
+  $("#arqTipo").onchange = arqLista;
   arqLista();
+  $("#arqPdfSel").onclick = async () => {
+    const C = arqFiltrados().slice().reverse(), m = $("#mArqPdf"), a = $("#arqAno").value, mm = $("#arqMes").value;
+    if (!C.length) return show(m, "Nenhum comprovante com esse filtro.", "err");
+    const per = mm ? MESES[+mm - 1] + " de " + a : "ano de " + a;
+    await etuPdfComprovantes("Comprovantes — " + per, [["Período", per], ["Quantidade", String(C.length)], ["Total", brl(C.reduce((x, c) => x + (c.valor || 0), 0))]], C, "ETU-comprovantes-" + a + (mm ? "-" + mm : "") + ".pdf", m);
+  };
+  $("#arqDossie").onclick = async () => {
+    const a = $("#arqAno").value, m = $("#mArqPdf"), hojeK = today().slice(0, 7);
+    const meses = [...Array(12)].map((_, i) => a + "-" + String(i + 1).padStart(2, "0")).filter((k) => k < hojeK);
+    const linhas = [["Empresa", "Escola Teológica União — MEI"], ["Ano", a]];
+    meses.forEach((k) => { const l = L.find((x) => x.tipo === "saida" && (x.documento || "").trim() === "DAS " + k); const rec = L.filter((x) => x.tipo === "entrada" && (x.data || "").startsWith(k)).reduce((s2, x) => s2 + numBR(x.valor), 0); linhas.push(["DAS " + MESES[+k.slice(5) - 1], (l ? "pago em " + fmtDate(l.data) + " · " + brl(numBR(l.valor)) + (l.anexo ? " · comprovante anexo" : " · sem comprovante") : etuDasPago(L, k) ? "pago em " + etuDasPago(L, k) : "NÃO REGISTRADO") + " · receita do mês " + brl(rec)]); });
+    linhas.push(["Receita bruta do ano", brl(L.filter((x) => x.tipo === "entrada" && (x.data || "").startsWith(a)).reduce((s2, x) => s2 + numBR(x.valor), 0))]);
+    const dn = etuDasn(+a);
+    linhas.push(["Declaração anual " + a, dn ? "enviada" + (dn.enviada_em ? " em " + fmtDate(dn.enviada_em) : "") + (dn.recibo ? " · recibo anexo" : "") : "ainda não registrada (prazo: 31 de maio de " + (+a + 1) + ")"]);
+    const C = L.filter((l) => l.anexo && /^DAS \d{4}-\d{2}$/.test((l.documento || "").trim()) && (l.documento || "").includes(a + "-")).sort((x, y) => x.documento < y.documento ? -1 : 1).map((l) => ({ data: l.data, titulo: "DAS do MEI — " + l.documento.slice(4), desc: l.descricao || "", valor: numBR(l.valor), anexo: l.anexo }));
+    if (dn && dn.recibo) C.push({ data: dn.enviada_em || "", titulo: "Recibo da Declaração Anual " + a, desc: "", valor: null, anexo: dn.recibo });
+    await etuPdfComprovantes("Dossiê do MEI — ano de " + a, linhas, C, "ETU-dossie-MEI-" + a + ".pdf", m);
+  };
+  (function quadroAnos() {
+    const box = $("#etuQuadro");
+    if (!box) return;
+    const hojeK = today().slice(0, 7), anoAt = +hojeK.slice(0, 4);
+    const anosL = L.map((l) => +(l.data || "").slice(0, 4)).filter((x) => x >= 2025);
+    const ANOS = [];
+    for (let y = anoAt; y >= Math.min(2025, ...anosL.concat([anoAt])); y--) ANOS.push(y);
+    let sel = window.etuQuadroAno || anoAt;
+    const venc = (k) => { const y = +k.slice(0, 4), m = +k.slice(5); const d = new Date(y, m, 20); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-20"; };
+    const lancDe = (k) => L.find((l) => l.tipo === "saida" && (l.documento || "").trim() === "DAS " + k);
+    function desenha() {
+      const meses = [...Array(12)].map((_, i) => sel + "-" + String(i + 1).padStart(2, "0")).filter((k) => k <= hojeK);
+      const vencidos = meses.filter((k) => k < hojeK);
+      const pagos = vencidos.filter((k) => etuDasPago(L, k)), faltam = vencidos.filter((k) => !etuDasPago(L, k));
+      const semComp = pagos.filter((k) => { const l = lancDe(k); return l && !l.anexo; });
+      box.innerHTML = `<b>Quadro do ano — DAS mês a mês</b>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${ANOS.map((y) => `<button type="button" class="btn btn-sm ${y === sel ? "btn-navy" : "btn-line"}" data-qano="${y}">${y}</button>`).join("")}</div>
+      <div style="background:${faltam.length ? "#FBF6E6" : "#EAF5EC"};border:1px solid ${faltam.length ? "#E1C989" : "#A7D3B1"};border-radius:10px;padding:8px 12px;font-size:15px;margin-bottom:8px"><b style="color:${faltam.length ? "#7A5A12" : "#1E5E33"}">${sel}: ${pagos.length} de ${vencidos.length} DAS registrados como pagos${faltam.length ? "" : " ✓"}</b>${semComp.length ? `<div style="font-size:14px;margin-top:2px">${semComp.length} pago(s) ainda sem comprovante anexado (pode anexar quando encontrar).</div>` : ""}${faltam.length ? `<div style="font-size:14px;margin-top:2px">Se o aplicativo MEI já mostra esses meses como “Paga”, use o registro em lote logo abaixo.</div>` : ""}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:14px">Mostrar: ${[["", "Todos"], ["pagos", "Pagos"], ["faltam", "Faltando"], ["semcomp", "Sem comprovante"]].map(([v, t]) => `<button type="button" class="btn btn-sm ${(window.etuQuadroFiltro || "") === v ? "btn-navy" : "btn-line"}" data-qfil="${v}">${t}</button>`).join("")}</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+      ${meses.filter((k) => { const f = window.etuQuadroFiltro || ""; if (!f) return true; if (k === hojeK) return false; const pg = etuDasPago(L, k), lc = lancDe(k); return f === "pagos" ? !!pg : f === "faltam" ? !pg : !!(pg && (!lc || !lc.anexo)); }).map((k) => {
+        const i = +k.slice(5) - 1, rec = L.filter((l) => l.tipo === "entrada" && (l.data || "").startsWith(k)).reduce((x, l) => x + numBR(l.valor), 0), pg = etuDasPago(L, k), lc = lancDe(k), atual = k === hojeK;
+        return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border:1px solid #eee;border-radius:8px;padding:8px 10px;font-size:15px"><b style="flex:1 1 90px">${MESES[i]}</b><span style="flex:0 0 auto">Receita ${brl(rec)}</span><span style="flex:1 1 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${atual ? '<span style="color:#5b6070;font-size:14px">DAS vence no dia 20 do mês seguinte</span>' : pg ? `<span style="color:#1F6B45;font-weight:700">✓ DAS pago${lc ? " · " + brl(numBR(lc.valor)) : ""}</span>${lc ? (lc.anexo ? `<button class="btn btn-line btn-sm" type="button" data-arqver="${esc(lc.anexo)}">Ver comprovante</button>` : `<button class="btn btn-line btn-sm" type="button" data-qanx="${esc(lc.id)}">Anexar comprovante</button>`) : ""}` : `<button class="btn btn-line btn-sm" type="button" data-dasm="${k}">Registrar DAS</button>`}<button class="btn btn-line btn-sm" type="button" data-relm="${k}">Relatório PDF</button></span></div>`;
+      }).join("")}
+      </div>
+      ${faltam.length ? `<div style="border:1px dashed #C9A24A;border-radius:10px;padding:10px 12px;margin-top:10px;background:#FFFDF6"><b>Registrar em lote os meses já pagos</b>
+        <p style="margin:4px 0 8px;font-size:14.5px">Marque os meses que o aplicativo MEI mostra como “Paga” e informe o valor de cada guia (o valor aparece no aplicativo). Todos entram no caixa de uma vez, com a data do vencimento da guia. Os comprovantes podem ser anexados depois, mês a mês.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px">${faltam.map((k) => `<label style="display:flex;gap:6px;align-items:center;font-size:15px;margin:0"><input type="checkbox" class="qLote" value="${k}" checked> ${MESES[+k.slice(5) - 1]}</label>`).join("")}</div>
+        <div class="grid2"><div><label for="qLoteVal">Valor de cada guia (R$)</label><input id="qLoteVal" inputmode="decimal" placeholder="0,00"></div><div style="display:flex;align-items:end"><button class="btn btn-sm btn-line" type="button" id="qLoteTodos">Marcar / desmarcar todos</button></div></div>
+        <p style="margin:6px 0;font-size:13.5px;color:#5b6070">Se os valores forem diferentes (por exemplo, uma guia paga com juros), registre primeiro os meses de valor igual e depois os outros.</p>
+        <div class="msg hidden" id="mQLote"></div>
+        <div class="res"><button class="btn btn-gold btn-sm" type="button" id="qLoteOk">Registrar os meses marcados</button></div></div>` : ""}`;
+      box.querySelectorAll("[data-qfil]").forEach((b) => b.onclick = () => { window.etuQuadroFiltro = b.dataset.qfil; desenha(); });
+      box.querySelectorAll("[data-qano]").forEach((b) => b.onclick = () => { sel = window.etuQuadroAno = +b.dataset.qano; desenha(); });
+      box.querySelectorAll("[data-arqver]").forEach((b) => b.onclick = () => etuAbrirComprovante(b.dataset.arqver));
+      box.querySelectorAll("[data-relm]").forEach((b) => b.onclick = () => relMes(b.dataset.relm));
+      box.querySelectorAll("[data-qanx]").forEach((b) => b.onclick = () => etuPedirArquivo(async (f) => {
+        const l = L.find((x) => String(x.id) === b.dataset.qanx);
+        if (!l) return;
+        b.disabled = true; b.textContent = "Enviando…";
+        try { const n = await etuEnviarComprovante(f, (l.data || today()).slice(0, 7)); await API.anexoLancamento(l.id, n); drawContab(); }
+        catch (e) { b.disabled = false; b.textContent = "Anexar comprovante"; alert(e.message); }
+      }));
+      box.querySelectorAll("[data-dasm]").forEach((b) => b.onclick = () => {
+        const v = prompt("Valor pago do DAS de " + nm(b.dataset.dasm) + " (R$):");
+        if (v === null) return;
+        const dt = prompt("Data do pagamento (dia/mês/ano):", fmtDate(venc(b.dataset.dasm)));
+        if (dt === null) return;
+        const q = dt.split("/");
+        regDas(b.dataset.dasm, v, q.length === 3 ? q[2] + "-" + q[1].padStart(2, "0") + "-" + q[0].padStart(2, "0") : today(), null);
+      });
+      const tg = $("#qLoteTodos");
+      if (tg) tg.onclick = () => { const cb = [...box.querySelectorAll(".qLote")], on = cb.some((c) => !c.checked); cb.forEach((c) => c.checked = on); };
+      const ok = $("#qLoteOk");
+      if (ok) ok.onclick = async () => {
+        const m = $("#mQLote"), v = numBR($("#qLoteVal").value), ks = [...box.querySelectorAll(".qLote:checked")].map((c) => c.value);
+        if (!ks.length) return show(m, "Marque pelo menos um mês.", "err");
+        if (!(v > 0)) return show(m, "Digite o valor de cada guia, como aparece no aplicativo MEI.", "err");
+        if (!confirm("Registrar " + ks.length + " DAS de " + sel + " como pagos, R$ " + v.toFixed(2).replace(".", ",") + " cada?")) return;
+        ok.disabled = true;
+        try {
+          for (let j = 0; j < ks.length; j++) {
+            const k = ks[j];
+            show(m, "Registrando " + (j + 1) + " de " + ks.length + "…", "ok");
+            await API.salvarLancamento({ tipo: "saida", data: venc(k), categoria: "Impostos e taxas", descricao: "DAS do MEI — competência " + nm(k) + " (registrado em lote conforme o aplicativo MEI; data do vencimento)", valor: v, forma: "Pix", documento: "DAS " + k });
+            etuFechGrava(k, { das: fmtDate(venc(k)) });
+          }
+          drawContab();
+        } catch (e) { ok.disabled = false; show(m, e.message, "err"); }
+      };
+    }
+    desenha();
+  })();
   etuContasDesenha(L, nm);
-  d.querySelectorAll("[data-dasm]").forEach((b) => b.onclick = () => {
-    const v = prompt("Valor pago do DAS de " + nm(b.dataset.dasm) + " (R$):");
-    if (v === null) return;
-    const dt = prompt("Data do pagamento (dia/mês/ano):", (/* @__PURE__ */ new Date()).toLocaleDateString("pt-BR"));
-    if (dt === null) return;
-    const q = dt.split("/");
-    const iso = q.length === 3 ? q[2] + "-" + q[1].padStart(2, "0") + "-" + q[0].padStart(2, "0") : today();
-    regDas(b.dataset.dasm, v, iso, null);
-  });
   (function dasnCard() {
     const box = $("#etuDasnCard");
     if (!box) return;
@@ -6865,7 +6958,7 @@ function etuFechamento(P, L) {
         <div class="grid2"><div><label for="dasnData">Data do envio</label><input id="dasnData" type="date" value="${today()}"></div><div><label for="dasnArq">Recibo da declaração (PDF ou foto)</label><input id="dasnArq" type="file" accept="application/pdf,image/*"></div></div>
         <div class="msg hidden" id="mDasn"></div><div class="res"><button class="btn btn-gold btn-sm" type="button" id="dasnReg">Registrar declaração enviada</button><a class="btn btn-line btn-sm" href="https://www.gov.br/empresas-e-negocios/pt-br/empreendedor" target="_blank" rel="noopener">Abrir o Portal do Empreendedor</a></div>`}
       <div class="res" style="margin-top:6px"><button class="btn btn-line btn-sm" type="button" id="fechAno">Gerar resumo do ano de ${ref}</button></div>
-      ${hist.length ? `<div style="margin-top:8px;font-size:14.5px"><b>Declarações anteriores:</b> ${hist.map((h) => `${h.ano_ref} ✓${h.recibo ? ` <a href="#" data-dasnrec="${h.ano_ref}">recibo</a>` : ""}`).join(" · ")}</div>` : ""}
+      ${hist.length ? `<div style="margin-top:8px;font-size:14.5px"><b>Declarações anteriores:</b> ${hist.map((h) => `${h.ano_ref} ✓${h.recibo ? ` <a href="#" data-dasnrec="${h.ano_ref}">recibo</a> · <a href="#" data-dasnbx="${esc(h.recibo)}">baixar</a>` : ""}`).join(" · ")}</div>` : ""}
       ${CX.dasnErro ? `<p style="margin:6px 0 0;font-size:13.5px;color:#7A1B2B">Para guardar a declaração no banco de dados, rode o arquivo 12_declaracao_mei.sql no Supabase.</p>` : ""}`;
     const reg = $("#dasnReg");
     if (reg) reg.onclick = async () => {
@@ -6885,6 +6978,7 @@ function etuFechamento(P, L) {
         show(m, e.message, "err");
       }
     };
+    box.querySelectorAll("[data-dasnbx]").forEach((x) => x.onclick = (e) => { e.preventDefault(); etuBaixarComprovante(x.dataset.dasnbx); });
     const ver = $("#dasnVer");
     if (ver) ver.onclick = () => etuAbrirComprovante(d2.recibo);
     const an = $("#dasnAnexar");
@@ -15225,4 +15319,72 @@ function etuLerComprovante(textos, L) {
   const nm = pega(/(?:recebedor|favorecido|benefici[aá]rio)\s*(?:nome)?\s*:?\s*([A-ZÀ-Ú][A-ZÀ-Ú0-9 .&-]{3,50})/);
   R.desc = nm ? "Pagamento a " + nm[1].trim() : "";
   return R;
+}
+
+async function etuBaixarComprovante(nome) {
+  try {
+    const u = await API.linkCaixa(nome, true);
+    if (!u) throw new Error("Arquivo não encontrado.");
+    const a = document.createElement("a"); a.href = u; a.download = ""; document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { alert("Não foi possível baixar: " + e.message); }
+}
+function etuCarregaPdfLib() {
+  if (window.PDFLib) return Promise.resolve(window.PDFLib);
+  return new Promise((ok, falha) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+    s.onload = () => window.PDFLib ? ok(window.PDFLib) : falha(new Error("Biblioteca de PDF não carregou."));
+    s.onerror = () => falha(new Error("Sem internet para montar o PDF."));
+    document.head.appendChild(s);
+  });
+}
+async function etuImgParaPng(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => falha(new Error("imagem")); i.src = url; });
+    const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0);
+    return await new Promise((ok) => c.toBlob((b) => b.arrayBuffer().then(ok), "image/png"));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function etuPdfComprovantes(titulo, linhas, itens, arquivo, msg) {
+  const avisa = (t, k) => { if (msg) show(msg, t, k || "ok"); };
+  try {
+    avisa("Montando o PDF…");
+    const { PDFDocument, StandardFonts, rgb } = await etuCarregaPdfLib();
+    const doc = await PDFDocument.create(), fonte = await doc.embedFont(StandardFonts.Helvetica), negrito = await doc.embedFont(StandardFonts.HelveticaBold);
+    const limpa = (t) => String(t == null ? "" : t).replace(/[✓✔]/g, "").replace(/[^\x20-\x7E\u00A0-\u00FF—–“”‘’•…]/g, "");
+    const W = 595, H = 842, M = 50; let pg = doc.addPage([W, H]), y = H - M;
+    const quebra = (t, f, tam, larg) => { const pal = limpa(t).split(" "), out = []; let lin = ""; pal.forEach((p) => { const tst = lin ? lin + " " + p : p; if (f.widthOfTextAtSize(tst, tam) > larg && lin) { out.push(lin); lin = p; } else lin = tst; }); if (lin) out.push(lin); return out; };
+    const escreve = (t, f, tam, cor, x, larg) => { quebra(t, f, tam, larg || W - 2 * M).forEach((l) => { if (y < M + 20) { pg = doc.addPage([W, H]); y = H - M; } pg.drawText(l, { x: x || M, y, size: tam, font: f, color: cor || rgb(0.1, 0.13, 0.22) }); y -= tam + 5; }); };
+    escreve("ESCOLA TEOLÓGICA UNIÃO", negrito, 11, rgb(0.48, 0.36, 0.07));
+    escreve(titulo, negrito, 17, rgb(0.48, 0.11, 0.17)); y -= 4;
+    escreve("Gerado pela plataforma em " + new Date().toLocaleDateString("pt-BR") + ". Documento de organização interna da contabilidade.", fonte, 9, rgb(0.36, 0.38, 0.44)); y -= 8;
+    linhas.forEach(([k, v]) => { const yy = y; escreve(k, negrito, 10.5, null, M, 150); const y1 = y; y = yy; escreve(v, fonte, 10.5, null, M + 160, W - 2 * M - 160); y = Math.min(y, y1) - 2; });
+    if (itens.length) { y -= 8; escreve("Comprovantes anexados a seguir (" + itens.length + "):", negrito, 11); itens.forEach((c, i) => escreve((i + 1) + ". " + (c.data ? fmtDate(c.data) + " — " : "") + c.titulo + (c.valor != null ? " — " + brl(c.valor) : ""), fonte, 10)); }
+    let falhas = 0;
+    for (let i = 0; i < itens.length; i++) {
+      avisa("Juntando comprovante " + (i + 1) + " de " + itens.length + "…");
+      try {
+        const u = await API.linkCaixa(itens[i].anexo);
+        const r = await fetch(u); if (!r.ok) throw new Error("download");
+        const bl = await r.blob(), buf = await bl.arrayBuffer(), cab = new Uint8Array(buf.slice(0, 4));
+        if (cab[0] === 0x25 && cab[1] === 0x50 && cab[2] === 0x44 && cab[3] === 0x46) {
+          const src = await PDFDocument.load(buf, { ignoreEncryption: true });
+          (await doc.copyPages(src, src.getPageIndices())).forEach((p) => doc.addPage(p));
+        } else {
+          let img;
+          if (cab[0] === 0xFF && cab[1] === 0xD8) img = await doc.embedJpg(buf);
+          else if (cab[0] === 0x89 && cab[1] === 0x50) img = await doc.embedPng(buf);
+          else img = await doc.embedPng(await etuImgParaPng(bl));
+          const p = doc.addPage([W, H]), esc2 = Math.min((W - 2 * M) / img.width, (H - 2 * M - 30) / img.height, 1.5);
+          p.drawText(limpa((itens[i].data ? fmtDate(itens[i].data) + " — " : "") + itens[i].titulo), { x: M, y: H - M, size: 10, font: negrito });
+          p.drawImage(img, { x: (W - img.width * esc2) / 2, y: H - M - 20 - img.height * esc2, width: img.width * esc2, height: img.height * esc2 });
+        }
+      } catch (e) { falhas++; }
+    }
+    const bytes = await doc.save(), blob = new Blob([bytes], { type: "application/pdf" }), url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = arquivo; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    avisa("PDF pronto: " + arquivo + (falhas ? " (" + falhas + " comprovante(s) não puderam ser juntados; abra-os pelo botão Abrir)" : "") + ". Procure na pasta Downloads.");
+  } catch (e) { avisa("Não foi possível montar o PDF: " + e.message, "err"); }
 }
