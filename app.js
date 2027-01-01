@@ -6183,7 +6183,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 166 · 30/12/2026";
+  var VERSAO = "Versão 167 · 01/01/2027";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -6570,13 +6570,13 @@ function etuFechamento(P, L) {
   d.style.cssText = "border:2px solid #C9A24A;border-radius:12px;padding:16px 18px;background:#FFFDF6;color:#1B2238;margin-bottom:18px";
   d.innerHTML = `<h4 style="margin:0 0 6px">Contador da Direção</h4>
    <p style="margin:0 0 10px;font-size:15.5px;color:#4a4f5e">Lembretes das obrigações do MEI e fechamento mensal do caixa. Os relatórios saem prontos para salvar em PDF (no celular: Compartilhar → Imprimir → Salvar como PDF).</p>
-   ${pend.length ? `<div style="background:#FBEFEF;border:1px solid #E0B4B4;border-radius:10px;padding:10px 14px;margin-bottom:12px"><b style="color:#7A1B2B">Pendências agora</b><ul style="margin:6px 0 0;padding-left:20px">${pend.map((x) => `<li>${esc(x.t)} <i>(${esc(x.p)})</i></li>`).join("")}</ul></div>` : `<div style="background:#EAF5EC;border:1px solid #A7D3B1;border-radius:10px;padding:10px 14px;margin-bottom:12px"><b style="color:#1E5E33">Tudo em dia.</b> O relatório de ${esc(nm(ant))} está pronto e o DAS está registrado como pago.</div>`}
+   ${pend.length ? `<div style="background:#FBEFEF;border:1px solid #E0B4B4;border-radius:10px;padding:10px 14px;margin-bottom:12px"><b style="color:#7A1B2B">Pendências agora</b><ul style="margin:6px 0 0;padding-left:20px">${pend.map((x) => `<li><a href="#" data-pendir="${/Declara/.test(x.t) ? "etuDasnCard" : /DAS/.test(x.t) ? "etuDasCard" : "etuContas"}" style="color:inherit">${esc(x.t)}</a> <i>(${esc(x.p)})</i></li>`).join("")}</ul><p style="margin:6px 0 0;font-size:14px;color:#7A1B2B">Toque numa pendência para ir direto ao lugar de resolver e anexar o comprovante.</p></div>` : `<div style="background:#EAF5EC;border:1px solid #A7D3B1;border-radius:10px;padding:10px 14px;margin-bottom:12px"><b style="color:#1E5E33">Tudo em dia.</b> O relatório de ${esc(nm(ant))} está pronto e o DAS está registrado como pago.</div>`}
    <div style="display:grid;gap:10px">
     <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff"><b>1. Relatório Mensal de ${esc(nm(ant))}</b> — <span class="pill on">Pronto automaticamente</span>
       <p style="margin:6px 0 8px;font-size:15px">A plataforma monta sozinha o Relatório Mensal das Receitas Brutas com as entradas do caixa. Receita de ${esc(nm(ant))}: <b>${brl(L.filter((l) => l.tipo === "entrada" && (l.data || "").startsWith(ant)).reduce((x, l) => x + numBR(l.valor), 0))}</b>${L.some((l) => l.tipo === "entrada" && (l.data || "").startsWith(ant)) ? "" : " (mês sem vendas: o relatório sai com R$ 0,00, e isso está correto)"}. Salve o PDF e guarde por 5 anos.</p>
       <div class="res"><button class="btn btn-gold btn-sm" type="button" id="fechGerar">Salvar o relatório em PDF</button></div></div>
-    <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff"><b>2. DAS do MEI de ${esc(nm(ant))}</b> — ${etuDasPago(L, ant) ? `<span class="pill on">Pago (${esc(etuDasPago(L, ant))})</span>` : `<span class="pill lock">${(/* @__PURE__ */ new Date()).getDate() > 20 ? "Atrasado" : "A pagar até o dia 20"}</span>`}
-      ${etuDasPago(L, ant) ? '<p style="margin:6px 0 0;font-size:15px">Pagamento registrado no caixa. O comprovante deve ser guardado.</p>' : `<p style="margin:6px 0 8px;font-size:15px">O DAS é pago todo mês, mesmo sem vendas. Emita a guia no aplicativo MEI ou no Portal do Empreendedor${(/* @__PURE__ */ new Date()).getDate() > 20 ? " (como venceu, gere a guia nova: ela já vem com juros e multa)" : ""}. Depois de pagar, informe o valor abaixo: a plataforma lança a saída no caixa e dá baixa na pendência num toque só.</p>
+    <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff" id="etuDasCard"><b>2. DAS do MEI de ${esc(nm(ant))}</b> — ${etuDasPago(L, ant) ? `<span class="pill on">Pago (${esc(etuDasPago(L, ant))})</span>` : `<span class="pill lock">${(/* @__PURE__ */ new Date()).getDate() > 20 ? "Atrasado" : "A pagar até o dia 20"}</span>`}
+      ${etuDasPago(L, ant) ? (() => { const lc = L.find((l) => l.tipo === "saida" && (l.documento || "").trim() === "DAS " + ant); return lc && lc.anexo ? `<p style="margin:6px 0 8px;font-size:15px">Pagamento registrado no caixa, com o comprovante guardado.</p><div class="res"><button class="btn btn-line btn-sm" type="button" data-arqver="${esc(lc.anexo)}">Ver comprovante</button><a class="btn btn-line btn-sm" href="#" data-pendir="etuArqComp">Todos os comprovantes</a></div>` : '<p style="margin:6px 0 0;font-size:15px">Pagamento registrado no caixa, mas ainda <b>sem comprovante</b>. Abra o mês na lista de lançamentos e toque em “Anexar comprovante”; ele passa a aparecer no Arquivo de comprovantes (item 5).</p>'; })() : `<p style="margin:6px 0 8px;font-size:15px">O DAS é pago todo mês, mesmo sem vendas. Emita a guia no aplicativo MEI ou no Portal do Empreendedor${(/* @__PURE__ */ new Date()).getDate() > 20 ? " (como venceu, gere a guia nova: ela já vem com juros e multa)" : ""}. Depois de pagar, informe o valor abaixo: a plataforma lança a saída no caixa e dá baixa na pendência num toque só.</p>
       <div class="grid2"><div><label for="dasValor">Valor pago (R$)</label><input id="dasValor" inputmode="decimal" placeholder="0,00"></div><div><label for="dasData">Data do pagamento</label><input id="dasData" type="date" value="${today()}"></div></div>
       <label for="dasArq">Comprovante do pagamento (foto ou PDF)</label><input id="dasArq" type="file" accept="application/pdf,image/*">
       <div class="msg hidden" id="mDas"></div>
@@ -6628,6 +6628,16 @@ function etuFechamento(P, L) {
     if (relMes(ant)) etuFechGrava(ant, { fechado: (/* @__PURE__ */ new Date()).toLocaleDateString("pt-BR") });
   };
   d.querySelectorAll("[data-relm]").forEach((b) => b.onclick = () => relMes(b.dataset.relm));
+  d.querySelectorAll("[data-pendir]").forEach((a) => a.onclick = (ev) => {
+    ev.preventDefault();
+    const alvo = document.getElementById(a.dataset.pendir);
+    if (!alvo) return;
+    alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+    alvo.style.transition = "box-shadow .3s"; alvo.style.boxShadow = "0 0 0 3px #C9A24A";
+    setTimeout(() => { alvo.style.boxShadow = ""; }, 2200);
+    const campo = alvo.querySelector("input,select"); if (campo) setTimeout(() => campo.focus({ preventScroll: true }), 600);
+  });
+  d.querySelectorAll("#etuDasCard [data-arqver]").forEach((b) => b.onclick = () => etuAbrirComprovante(b.dataset.arqver));
   async function regDas(m, valor, data, msg, arq) {
     const v = numBR(valor);
     if (!(v > 0)) {
