@@ -3828,7 +3828,7 @@ async function drawContab() {
   }).join("")}</tbody></table></div></div>` : ""}
    <div class="cx-sec" id="cxRapido"><h4>Lançamento rápido</h4>
     <div style="border:2px solid #C9A24A;border-radius:12px;padding:12px 14px;margin-bottom:12px;background:#FFFBF0">
-     <b style="font-size:17px">Leitura automática do comprovante</b>
+     <b style="font-size:17px">Leitura automática do comprovante</b><span style="display:block;font-size:14px;color:#7A5A12;margin-top:2px">Agora também aceita vários comprovantes de DAS de uma vez: um por mês.</span>
      <p style="margin:4px 0 8px;font-size:15px">Escolha o comprovante do pagamento (PDF ou print). Se tiver, escolha junto o print da guia do DAS ou o recibo da declaração anual. A plataforma lê, descobre se é o DAS do mês ou a declaração anual, preenche tudo e mostra para o senhor confirmar com um toque.</p>
      <label for="rapArqs">Comprovante e guia (pode escolher mais de um)</label><input id="rapArqs" type="file" accept="application/pdf,image/*" multiple>
      <div class="msg hidden" id="mRap"></div><div id="rapRes"></div></div>
@@ -3906,6 +3906,51 @@ async function drawContab() {
         for (const f of fs) textos.push({ f, t: await etuTextoArquivo(f) });
       } catch (e) {
         show(mRap, "Não consegui ler o arquivo: " + e.message + ". Use os botões abaixo e preencha à mão.", "err");
+        return;
+      }
+      const lidos = textos.map((x) => Object.assign(etuLerComprovante([x], L), { txt: x.t }));
+      const pagos = lidos.filter((r) => r.tipo === "das" && r.valor && r.data);
+      const unicos = [];
+      pagos.forEach((r) => { if (!unicos.some((u) => u.valor === r.valor && u.data === r.data)) unicos.push(r); });
+      if (unicos.length >= 2 && unicos.length === new Set(lidos.filter((r) => r.tipo === "das").map((r) => r.valor + r.data)).size && !lidos.some((r) => r.tipo === "dasn")) {
+        mRap.classList.add("hidden");
+        const vmin = Math.min(...unicos.map((r) => numBR(r.valor)));
+        unicos.sort((a, b) => a.data < b.data ? -1 : 1);
+        const MES_OPT2 = (sel) => { const out = ['<option value="">— escolha —</option>']; const d = new Date(); for (let i = 0; i < 36; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1), k = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"); out.push(`<option value="${k}" ${k === sel ? "selected" : ""}>${MESES[x.getMonth()]} de ${x.getFullYear()}</option>`); } return out.join(""); };
+        unicos.forEach((r) => {
+          if (!r.compFonte) { const [a, m] = r.data.split("-").map(Number); const d = new Date(a, m - 2, 1); r.comp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); r.compFonte = ""; }
+          r.caro = numBR(r.valor) > vmin + 0.5;
+        });
+        rapRes.innerHTML = `<div style="border:1px solid #A7D3B1;background:#F3FAF4;border-radius:10px;padding:10px 12px;margin-top:10px">
+          <b>Encontrei ${unicos.length} pagamentos de DAS.</b> Confira o mês de cada um e toque em registrar todos.
+          <p style="margin:4px 0 8px;font-size:14px;color:#4a4f5e">O mês foi calculado pela data do pagamento (o DAS de um mês é pago no mês seguinte). Quando o valor é maior que os outros, a guia pode ter sido paga atrasada, com juros: confira o mês desses.</p>
+          ${unicos.map((r, i) => `<div style="border-top:1px solid #dfe9e0;padding:8px 0" data-lote="${i}">
+            <div style="font-size:14.5px"><b>${esc(fmtDate(r.data))}</b> · R$ ${esc(r.valor)} · <span style="color:#5b6070">${esc(r.arquivo.name)}</span></div>
+            <div class="grid2"><div><label>Mês da guia</label><select class="lMes">${MES_OPT2(r.comp)}</select></div><div class="lAv" style="font-size:14px;padding-top:26px">${r.compFonte ? `<span style="color:#1E5E33">✓ mês lido na guia</span>` : r.caro ? `<span style="color:#7A5A12">Valor maior: pode ser guia atrasada. Confira o mês.</span>` : `<span style="color:#1E5E33">✓ mês calculado pela data</span>`}${etuDasPago(L, r.comp) ? `<br><span style="color:#7A1B2B">Este mês já aparece como pago no caixa.</span>` : ""}</div></div></div>`).join("")}
+          <div class="msg hidden" id="mLote"></div><div class="res"><button class="btn btn-gold btn-sm" type="button" id="loteOk">Registrar todos os ${unicos.length} pagamentos</button><button class="btn btn-line btn-sm" type="button" id="loteNao">Cancelar</button></div></div>`;
+        rapRes.querySelectorAll(".lMes").forEach((sel) => sel.onchange = () => { const av = sel.closest("[data-lote]").querySelector(".lAv"), t = sel.options[sel.selectedIndex].text, j = sel.value && etuDasPago(L, sel.value); av.innerHTML = sel.value ? `<span style="color:#1E5E33">✓ conferido: ${esc(t)}</span>` + (j ? `<br><span style="color:#7A1B2B">Este mês já aparece como pago no caixa.</span>` : "") : ""; });
+        $("#loteNao").onclick = () => { rapRes.innerHTML = ""; rapIn.value = ""; };
+        $("#loteOk").onclick = async () => {
+          const bt = $("#loteOk"), mm = $("#mLote"), linhas = [...rapRes.querySelectorAll("[data-lote]")];
+          const meses = linhas.map((l) => l.querySelector(".lMes").value);
+          if (meses.some((m) => !m)) { show(mm, "Escolha o mês de todos os pagamentos.", "err"); return; }
+          if (new Set(meses).size !== meses.length) { show(mm, "Há dois pagamentos com o mesmo mês. Confira.", "err"); return; }
+          bt.disabled = true;
+          try {
+            for (let i = 0; i < unicos.length; i++) {
+              const r = unicos[i], m = meses[i];
+              if (etuDasPago(L, m)) continue;
+              show(mm, "Registrando " + (i + 1) + " de " + unicos.length + "…", "ok");
+              const anexo = await etuEnviarComprovante(r.arquivo, r.data.slice(0, 7));
+              const [a, n] = m.split("-").map(Number), venc = new Date(n === 12 ? a + 1 : a, n === 12 ? 0 : n, 20), pago = new Date(r.data + "T12:00:00");
+              const reg = { tipo: "saida", data: r.data, categoria: "Impostos e taxas", descricao: "DAS do MEI — competência " + MESES[n - 1] + " de " + a + (pago > venc ? " (pago com juros e multa)" : "") + " — Receita Federal", valor: numBR(r.valor), forma: "Pix", documento: "DAS " + m };
+              if (anexo) reg.anexo = anexo;
+              await API.salvarLancamento(reg);
+              try { etuFechGrava(m, { das: fmtDate(r.data) }); } catch (e) {}
+            }
+            drawContab();
+          } catch (e) { bt.disabled = false; show(mm, e.message, "err"); }
+        };
         return;
       }
       const R = etuLerComprovante(textos, L);
@@ -6294,7 +6339,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 170 · 01/01/2027";
+  var VERSAO = "Versão 172 · 01/01/2027";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -6681,7 +6726,7 @@ function etuFechamento(P, L) {
   d.style.cssText = "border:2px solid #C9A24A;border-radius:12px;padding:16px 18px;background:#FFFDF6;color:#1B2238;margin-bottom:18px";
   d.innerHTML = `<h4 style="margin:0 0 6px">Contador da Direção</h4>
    <p style="margin:0 0 10px;font-size:15.5px;color:#4a4f5e">Lembretes das obrigações do MEI e fechamento mensal do caixa. Os relatórios saem prontos para salvar em PDF (no celular: Compartilhar → Imprimir → Salvar como PDF).</p>
-   ${pend.length ? `<div style="background:#FBEFEF;border:1px solid #E0B4B4;border-radius:10px;padding:10px 14px;margin-bottom:12px"><b style="color:#7A1B2B">Pendências agora</b><ul style="margin:6px 0 0;padding-left:20px">${pend.map((x) => `<li><a href="#" data-pendir="${/Declara/.test(x.t) ? "etuDasnCard" : /DAS/.test(x.t) ? "etuDasCard" : "etuContas"}" style="color:inherit">${esc(x.t)}</a> <i>(${esc(x.p)})</i></li>`).join("")}</ul><p style="margin:6px 0 0;font-size:14px;color:#7A1B2B">Toque numa pendência para ir direto ao lugar de resolver e anexar o comprovante.</p></div>` : `<div style="background:#EAF5EC;border:1px solid #A7D3B1;border-radius:10px;padding:10px 14px;margin-bottom:12px"><b style="color:#1E5E33">Tudo em dia.</b> O relatório de ${esc(nm(ant))} está pronto e o DAS está registrado como pago.</div>`}
+   ${pend.length ? `<div style="${pend.some((x) => /atras/i.test(x.p || "")) ? "background:#FBEFEF;border:1px solid #E0B4B4" : "background:#FBF6E6;border:1px solid #E1C989"};border-radius:10px;padding:10px 14px;margin-bottom:12px"><b style="color:${pend.some((x) => /atras/i.test(x.p || "")) ? "#7A1B2B" : "#7A5A12"}">${pend.some((x) => /atras/i.test(x.p || "")) ? "Pendências agora (há item atrasado)" : "Próximas obrigações — tudo no prazo, nada atrasado ✓"}</b><ul style="margin:6px 0 0;padding-left:20px">${pend.map((x) => `<li><a href="#" data-pendir="${/Declara/.test(x.t) ? "etuDasnCard" : /DAS/.test(x.t) ? "etuDasCard" : "etuContas"}" style="color:inherit">${esc(x.t)}</a> <i>(${esc(x.p)})</i></li>`).join("")}</ul><p style="margin:6px 0 0;font-size:14px;color:#5b4a1e">Toque num item para ir direto ao lugar de resolver e anexar o comprovante.</p></div>` : `<div style="background:#EAF5EC;border:1px solid #A7D3B1;border-radius:10px;padding:10px 14px;margin-bottom:12px"><b style="color:#1E5E33">Tudo em dia.</b> O relatório de ${esc(nm(ant))} está pronto e o DAS está registrado como pago.</div>`}
    <div style="display:grid;gap:10px">
     <div style="border:1px solid #E1D4B2;border-radius:10px;padding:12px 14px;background:#fff"><b>1. Relatório Mensal de ${esc(nm(ant))}</b> — <span class="pill on">Pronto automaticamente</span>
       <p style="margin:6px 0 8px;font-size:15px">A plataforma monta sozinha o Relatório Mensal das Receitas Brutas com as entradas do caixa. Receita de ${esc(nm(ant))}: <b>${brl(L.filter((l) => l.tipo === "entrada" && (l.data || "").startsWith(ant)).reduce((x, l) => x + numBR(l.valor), 0))}</b>${L.some((l) => l.tipo === "entrada" && (l.data || "").startsWith(ant)) ? "" : " (mês sem vendas: o relatório sai com R$ 0,00, e isso está correto)"}. Salve o PDF e guarde por 5 anos.</p>
@@ -8218,7 +8263,8 @@ async function etuPainelNumeros(alunos, pendPag) {
   const card = (v, t, sub, ir, alerta) => `<div ${ir ? `data-ir="${ir}"` : ""} style="${alerta ? "background:#7A1B2B;border-color:#E4C677" : ""}"><b>${v}</b><span>${t}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
   $("#stats").innerHTML = card(pendPag, "Pix a conferir", pendPag ? "toque para conferir" : "tudo conferido", "pagamentos", pendPag > 0) + card(ativos, "Alunos ativos", alunos.length + " inscritos no total") + card(novos, "Novos neste mês", "", null) + card(brl(rec), "Receita do mês", "toque para abrir o caixa", "contab") + card(atras, "Mensalidades atrasadas", vence + " vencem em 7 dias", "mens", atras > 0) + card(provas, "Provas feitas no mês", "") + card(concl, "Cursos concluídos", "soma de todos os alunos") + (() => {
     const pd = etuPendencias(L);
-    return card(pd.length, "Pendências do MEI", pd.length ? pd.length === 1 ? esc(pd[0].t.replace(/ \(R\$[^)]*\)/, "")) : "toque para ver" : "tudo em dia ✓", "contab", pd.length > 0);
+    const atr = pd.filter((x) => /atras/i.test(x.p || ""));
+    return atr.length ? card(atr.length, "Pendências do MEI atrasadas", "toque para resolver", "contab", true) : card(pd.length, pd.length ? "Obrigações do MEI no prazo" : "Pendências do MEI", pd.length ? "nenhuma atrasada ✓ · toque para ver" : "tudo em dia ✓", "contab", false);
   })() + (() => {
     const ab = (window.etuContas || []).filter((c) => c.status !== "pago"), ve = ab.filter((c) => etuDiasPara(c.vencimento) <= 0).length;
     return card(ab.length, "Boletos e guias a pagar", ab.length ? ve ? ve + " vencido(s) ou vencendo hoje" : "próximo vence em " + fmtDate(ab.slice().sort((a, b) => a.vencimento < b.vencimento ? -1 : 1)[0].vencimento) : "tudo quitado ✓", "contab", ve > 0);
