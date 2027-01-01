@@ -1829,7 +1829,7 @@ async function route() {
   if (view === "depoimentos") renderDepoimentos();
   if (view === "documento") renderDoc(doc, cid);
   if (view === "previa") renderPrevia();
-  if (view === "admin") renderAdmin();
+  if (view === "admin") etuPinPortao(() => renderAdmin().then(() => { try { etuPinCartao(); } catch (e) {} }));
   if (view === "nova-senha" && !S.user && !recovering && !(API.demo && API.simulateRecovery())) {
     show($("#mNew"), "Abra esta página pelo link enviado ao seu e-mail.", "info");
   }
@@ -6339,7 +6339,7 @@ window.etuAtivarNotif = async function(m, depois) {
   if (depois) depois();
 };
 (function() {
-  var VERSAO = "Versão 174 · 01/01/2027";
+  var VERSAO = "Versão 175 · 01/01/2027";
   function estadoNotif() {
     if (!("Notification" in window)) return "não disponíveis neste aparelho";
     return Notification.permission === "granted" ? "ativadas ✓" : Notification.permission === "denied" ? "bloqueadas no celular" : "desativadas";
@@ -15387,4 +15387,73 @@ async function etuPdfComprovantes(titulo, linhas, itens, arquivo, msg) {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     avisa("PDF pronto: " + arquivo + (falhas ? " (" + falhas + " comprovante(s) não puderam ser juntados; abra-os pelo botão Abrir)" : "") + ". Procure na pasta Downloads.");
   } catch (e) { avisa("Não foi possível montar o PDF: " + e.message, "err"); }
+}
+
+/* Entrada rápida da Direção com PIN neste aparelho */
+function etuPinChave() { return "etu_pin_dir_" + ((S.user && S.user.id) || "x"); }
+function etuPinDados() { try { return JSON.parse(localStorage.getItem(etuPinChave()) || "null"); } catch (e) { return null; } }
+async function etuPinHash(pin, sal) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sal + "|" + pin + "|" + ((S.user && S.user.id) || "")));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+function etuPinLiberado() { try { return Date.now() - (+sessionStorage.getItem("etu_pin_ok") || 0) < 20 * 60 * 1000; } catch (e) { return false; } }
+function etuPinPortao(seguir) {
+  const d = etuPinDados();
+  if (!d || !(S.profile && S.profile.is_admin) || etuPinLiberado()) { seguir(); return; }
+  if (document.getElementById("etuPinTela")) return;
+  const t = document.createElement("div");
+  t.id = "etuPinTela";
+  t.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0F1B3D;color:#F5E9C8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center";
+  t.innerHTML = `<div style="font-family:Cinzel,serif;font-size:22px;letter-spacing:2px;margin-bottom:6px">DIREÇÃO ETU</div>
+    <div style="font-size:16px;margin-bottom:18px;opacity:.9">Digite o seu PIN para entrar</div>
+    <input id="etuPinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" style="font-size:30px;letter-spacing:10px;text-align:center;width:220px;padding:10px;border-radius:12px;border:2px solid #C9A24A;background:#FFFDF6;color:#1B2238">
+    <div id="etuPinMsg" style="min-height:24px;margin:10px 0;color:#F3B4B4;font-size:15px"></div>
+    <button id="etuPinOk" type="button" style="background:#C9A24A;color:#1B2238;border:0;border-radius:10px;padding:12px 34px;font-size:17px;font-weight:700">Entrar</button>
+    <button id="etuPinSenha" type="button" style="background:none;border:0;color:#E4C677;text-decoration:underline;margin-top:16px;font-size:15px">Entrar com e-mail e senha</button>`;
+  document.body.appendChild(t);
+  const inp = t.querySelector("#etuPinIn"), msg = t.querySelector("#etuPinMsg");
+  setTimeout(() => inp.focus(), 100);
+  const sair = async () => { localStorage.removeItem(etuPinChave()); t.remove(); try { await API.signOut(); } catch (e) {} location.hash = "#entrar"; location.reload(); };
+  const confere = async () => {
+    const dd = etuPinDados();
+    if (!dd) { t.remove(); seguir(); return; }
+    if ((await etuPinHash(inp.value.trim(), dd.sal)) === dd.h) {
+      dd.erros = 0; localStorage.setItem(etuPinChave(), JSON.stringify(dd));
+      try { sessionStorage.setItem("etu_pin_ok", String(Date.now())); } catch (e) {}
+      t.remove(); seguir();
+    } else {
+      dd.erros = (dd.erros || 0) + 1; localStorage.setItem(etuPinChave(), JSON.stringify(dd));
+      inp.value = "";
+      if (dd.erros >= 5) { msg.textContent = "PIN errado 5 vezes. Por segurança, entre com e-mail e senha."; setTimeout(sair, 1800); }
+      else msg.textContent = "PIN incorreto. Tentativas restantes: " + (5 - dd.erros);
+    }
+  };
+  t.querySelector("#etuPinOk").onclick = confere;
+  inp.onkeydown = (e) => { if (e.key === "Enter") confere(); };
+  t.querySelector("#etuPinSenha").onclick = sair;
+}
+function etuPinCartao() {
+  const st = document.getElementById("stats");
+  if (!st || !(S.profile && S.profile.is_admin)) return;
+  let c = document.getElementById("etuPinCfg");
+  if (!c) { c = document.createElement("div"); c.id = "etuPinCfg"; c.style.cssText = "border:1px solid #E1D4B2;border-radius:10px;padding:10px 14px;background:#FFFDF6;color:#1B2238;margin:12px 0;font-size:15px"; st.parentNode.insertBefore(c, st.nextSibling); }
+  const d = etuPinDados();
+  c.innerHTML = d ? `<b>Entrada rápida com PIN: ativada neste aparelho ✓</b><div style="margin-top:4px">Ao abrir a Direção, a plataforma pede só o seu PIN. <a href="#" id="etuPinTroca">Trocar PIN</a> · <a href="#" id="etuPinDesl">Desligar</a></div>`
+    : `<b>Entrada rápida com PIN</b><div style="margin:4px 0 8px">Crie um PIN de 4 a 8 números. Neste celular, a Direção passa a abrir só com o PIN, sem digitar e-mail e senha. Em outro aparelho continua pedindo e-mail e senha.</div><button class="btn btn-gold btn-sm" type="button" id="etuPinCria">Criar meu PIN</button>`;
+  const cria = async () => {
+    const a = prompt("Digite um PIN novo (4 a 8 números):");
+    if (a === null) return;
+    if (!/^\d{4,8}$/.test(a.trim())) return alert("O PIN precisa ter de 4 a 8 números.");
+    const b = prompt("Repita o PIN para confirmar:");
+    if (b === null) return;
+    if (a.trim() !== b.trim()) return alert("Os dois PINs não conferem. Tente de novo.");
+    const sal = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(etuPinChave(), JSON.stringify({ sal, h: await etuPinHash(a.trim(), sal), erros: 0 }));
+    try { sessionStorage.setItem("etu_pin_ok", String(Date.now())); } catch (e) {}
+    alert("PIN criado. Da próxima vez, a Direção abre só com ele neste celular.");
+    etuPinCartao();
+  };
+  const x1 = document.getElementById("etuPinCria"); if (x1) x1.onclick = cria;
+  const x2 = document.getElementById("etuPinTroca"); if (x2) x2.onclick = (e) => { e.preventDefault(); cria(); };
+  const x3 = document.getElementById("etuPinDesl"); if (x3) x3.onclick = (e) => { e.preventDefault(); if (confirm("Desligar a entrada com PIN neste aparelho?")) { localStorage.removeItem(etuPinChave()); etuPinCartao(); } };
 }
